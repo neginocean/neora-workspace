@@ -1,0 +1,1152 @@
+/**
+ * Neora Core — Frontend Glassmorphism Design System (RTL / LTR).
+ *
+ * Scoped strictly under `.neora-ui` using CSS logical properties so client
+ * WordPress themes cannot break Neora UI layouts and Neora styles never leak.
+ *
+ * @package NeoraStudio\NeoraCore
+ */
+
+.neora-ui {
+	/* Brand tokens (overridden dynamically by BrandingService inline CSS) */
+	--neora-primary: #4f46e5;
+	--neora-primary-rgb: 79, 70, 229;
+	--neora-primary-hover: #4338ca;
+	--neora-primary-soft: rgba(79, 70, 229, 0.12);
+	--neora-primary-border: rgba(79, 70, 229, 0.28);
+	--neora-primary-contrast: #ffffff;
+
+	/* Glassmorphism surfaces (Light-first) */
+	--neora-glass-bg: rgba(255, 255, 255, 0.72);
+	--neora-glass-bg-elevated: rgba(255, 255, 255, 0.88);
+	--neora-glass-bg-subtle: rgba(248, 250, 252, 0.62);
+	--neora-glass-border: rgba(255, 255, 255, 0.72);
+	--neora-glass-outline: rgba(15, 23, 42, 0.08);
+	--neora-glass-highlight: rgba(255, 255, 255, 0.85);
+	--neora-glass-blur: 18px;
+	--neora-glass-saturate: 165%;
+	--neora-glass-shadow:
+		0 20px 48px -18px rgba(15, 23, 42, 0.16),
+		0 2px 10px -2px rgba(15, 23, 42, 0.06),
+		inset 0 1px 0 var(--neora-glass-highlight);
+	--neora-glass-shadow-sm:
+		0 8px 24px -10px rgba(15, 23, 42, 0.12),
+		inset 0 1px 0 var(--neora-glass-highlight);
+
+
+
+
+	/* Typography & ink */
+	--neora-font-sans: "inter" , sans-serif;
+	--neora-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--neora-ink: #0f172a;
+	--neora-ink-muted: #475569;
+	--neora-ink-subtle: #64748b;
+
+	/* Semantic palette */
+	--neora-success: #059669;
+	--neora-success-soft: rgba(16, 185, 129, 0.14);
+	--neora-success-border: rgba(16, 185, 129, 0.32);
+	--neora-warning: #d97706;
+	--neora-warning-soft: rgba(245, 158, 11, 0.15);
+	--neora-warning-border: rgba(245, 158, 11, 0.34);
+	--neora-danger: #dc2626;
+	--neora-danger-soft: rgba(239, 68, 68, 0.13);
+	--neora-danger-border: rgba(239, 68, 68, 0.30);
+	--neora-info: #0284c7;
+	--neora-info-soft: rgba(14, 165, 233, 0.13);
+	--neora-info-border: rgba(14, 165, 233, 0.30);
+
+	/* Geometry & spacing */
+	--neora-radius-card: 20px;
+	--neora-radius-control: 12px;
+	--neora-radius-badge: 8px;
+	--neora-space-xs: 6px;
+	--neora-space-sm: 10px;
+	--neora-space-md: 16px;
+	--neora-space-lg: 24px;
+	--neora-space-xl: 32px;
+	/* Minimal Premium surface aliases & layout layers */
+	--neora-surface-card: rgba(255, 255, 255, 0.94);
+	--neora-surface-subtle: #f8fafc;
+	--neora-border-subtle: rgba(15, 23, 42, 0.08);
+	--neora-shadow-minimal:
+		0 1px 2px rgba(15, 23, 42, 0.04),
+		0 10px 28px -14px rgba(15, 23, 42, 0.10);
+	--neora-drawer-width: min(312px, 86vw);
+	--neora-z-backdrop: 99980;
+	--neora-z-drawer: 99985;
+	--neora-z-modal: 99990;
+	--neora-z-toast: 99999;
+
+	--neora-focus-ring: 0 0 0 3px rgba(var(--neora-primary-rgb), 0.24);
+	--neora-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+
+	font-family: var(--neora-font-sans);
+	color: var(--neora-ink);
+	font-size: 15px;
+	line-height: 1.6;
+	text-align: start;
+	-webkit-font-smoothing: antialiased;
+}
+
+.neora-ui,
+.neora-ui *,
+.neora-ui *::before,
+.neora-ui *::after {
+	box-sizing: border-box;
+}
+
+/* Optional dark glass mode */
+.neora-ui[data-neora-theme="dark"] {
+	--neora-glass-bg: rgba(15, 23, 42, 0.72);
+	--neora-glass-bg-elevated: rgba(15, 23, 42, 0.88);
+	--neora-glass-bg-subtle: rgba(30, 41, 59, 0.62);
+	--neora-glass-border: rgba(255, 255, 255, 0.14);
+	--neora-glass-outline: rgba(255, 255, 255, 0.10);
+	--neora-glass-highlight: rgba(255, 255, 255, 0.16);
+	--neora-glass-shadow:
+		0 24px 54px -18px rgba(2, 6, 23, 0.65),
+		inset 0 1px 0 var(--neora-glass-highlight);
+	--neora-ink: #f8fafc;
+	--neora-ink-muted: #cbd5e1;
+	--neora-ink-subtle: #94a3b8;
+	--neora-primary-soft: rgba(var(--neora-primary-rgb), 0.22);
+	--neora-surface-card: rgba(15, 23, 42, 0.92);
+	--neora-surface-subtle: rgba(30, 41, 59, 0.72);
+	--neora-border-subtle: rgba(255, 255, 255, 0.10);
+	--neora-shadow-minimal:
+		0 1px 2px rgba(2, 6, 23, 0.35),
+		0 14px 32px -14px rgba(2, 6, 23, 0.65);
+}
+
+/* Utilities */
+.neora-ui-ltr {
+	direction: ltr;
+	unicode-bidi: isolate;
+	text-align: left;
+}
+
+.neora-ui-nums {
+	font-variant-numeric: tabular-nums;
+}
+
+.neora-ui-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Ambient frosted backdrop wrapper (makes glass blur visible over any theme) */
+.neora-ui-ambient {
+	position: relative;
+	border-radius: calc(var(--neora-radius-card) + 8px);
+}
+
+.neora-ui[data-neora-theme="dark"] .neora-ui-ambient {
+	background:
+		radial-gradient(640px circle at 12% 14%, rgba(var(--neora-primary-rgb), 0.28), transparent 56%),
+		radial-gradient(520px circle at 88% 82%, rgba(56, 189, 248, 0.16), transparent 58%),
+		linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.94));
+}
+
+/* Glass Card & Surface Primitives */
+.neora-ui-card {
+	position: relative;
+	background: var(--neora-glass-bg);
+	border: 1px solid var(--neora-glass-border);
+	outline: 1px solid var(--neora-glass-outline);
+	border-radius: var(--neora-radius-card);
+	padding: var(--neora-space-lg);
+	box-shadow: var(--neora-glass-shadow);
+	backdrop-filter: blur(var(--neora-glass-blur)) saturate(var(--neora-glass-saturate));
+	-webkit-backdrop-filter: blur(var(--neora-glass-blur)) saturate(var(--neora-glass-saturate));
+	transition: transform var(--neora-transition), box-shadow var(--neora-transition);
+}
+
+.neora-ui-card--elevated {
+	background: var(--neora-glass-bg-elevated);
+}
+
+.neora-ui-card--compact {
+	padding: var(--neora-space-md);
+	border-radius: calc(var(--neora-radius-card) - 4px);
+	box-shadow: var(--neora-glass-shadow-sm);
+}
+
+.neora-ui-card__header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--neora-space-md);
+	margin-block-end: var(--neora-space-md);
+	padding-block-end: var(--neora-space-md);
+	border-block-end: 1px solid var(--neora-glass-outline);
+}
+
+.neora-ui-card__title {
+	margin: 0;
+	font-size: 1.15rem;
+	font-weight: 700;
+	line-height: 1.35;
+	color: var(--neora-ink);
+}
+
+.neora-ui-card__subtitle {
+	margin: 4px 0 0;
+	font-size: 0.875rem;
+	color: var(--neora-ink-muted);
+}
+
+.neora-ui-card__body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--neora-space-md);
+}
+
+.neora-ui-card__footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--neora-space-sm);
+	margin-block-start: var(--neora-space-md);
+	padding-block-start: var(--neora-space-md);
+	border-block-start: 1px solid var(--neora-glass-outline);
+}
+
+/* Shell & Responsive Grids */
+.neora-ui-shell {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--neora-space-md);
+	align-items: start;
+}
+
+@media (min-width: 900px) {
+	.neora-ui-shell {
+		grid-template-columns: minmax(235px, 270px) minmax(0, 1fr);
+		gap: var(--neora-space-lg);
+	}
+}
+
+.neora-ui-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: var(--neora-space-md);
+}
+
+/* Navigation List & Glass Tabs */
+.neora-ui-nav {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.neora-ui-nav__item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--neora-space-sm);
+	width: 100%;
+	min-height: 44px;
+	padding-block: 10px;
+	padding-inline: 14px;
+	border: 1px solid transparent;
+	border-radius: var(--neora-radius-control);
+	background: transparent;
+	color: var(--neora-ink-muted);
+	font-family: inherit;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	text-decoration: none;
+	text-align: start;
+	cursor: pointer;
+	transition: background-color var(--neora-transition), color var(--neora-transition), border-color var(--neora-transition);
+}
+
+.neora-ui-nav__item:hover {
+	background: var(--neora-glass-bg-subtle);
+	color: var(--neora-ink);
+}
+
+.neora-ui-nav__item.is-active,
+.neora-ui-nav__item[aria-current="page"] {
+	background: var(--neora-primary-soft);
+	border-color: var(--neora-primary-border);
+	color: var(--neora-primary);
+	font-weight: 600;
+}
+
+.neora-ui-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 5px;
+	border-radius: calc(var(--neora-radius-control) + 4px);
+	background: var(--neora-glass-bg-subtle);
+	border: 1px solid var(--neora-glass-outline);
+}
+
+.neora-ui-tab {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 38px;
+	padding-block: 6px;
+	padding-inline: 14px;
+	border: 0;
+	border-radius: var(--neora-radius-control);
+	background: transparent;
+	color: var(--neora-ink-muted);
+	font-family: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color var(--neora-transition), color var(--neora-transition), box-shadow var(--neora-transition);
+}
+
+.neora-ui-tab.is-active {
+	background: var(--neora-glass-bg-elevated);
+	color: var(--neora-primary);
+	box-shadow: var(--neora-glass-shadow-sm);
+}
+
+/* Buttons */
+.neora-ui-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	padding-block: 10px;
+	padding-inline: 18px;
+	border: 1px solid transparent;
+	border-radius: var(--neora-radius-control);
+	font-family: inherit;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	user-select: none;
+	transition:
+		background-color var(--neora-transition),
+		border-color var(--neora-transition),
+		box-shadow var(--neora-transition),
+		transform var(--neora-transition);
+}
+
+.neora-ui-btn:focus-visible {
+	outline: none;
+	box-shadow: var(--neora-focus-ring);
+}
+
+.neora-ui-btn:disabled,
+.neora-ui-btn[aria-disabled="true"] {
+	opacity: 0.56;
+	cursor: not-allowed;
+	transform: none;
+}
+
+.neora-ui-btn--primary {
+	background: var(--neora-primary);
+	color: var(--neora-primary-contrast);
+	box-shadow: 0 10px 22px -10px rgba(var(--neora-primary-rgb), 0.55);
+}
+
+.neora-ui-btn--primary:hover:not(:disabled) {
+	background: var(--neora-primary-hover);
+	transform: translateY(-1px);
+}
+
+.neora-ui-btn--glass {
+	background: var(--neora-glass-bg-elevated);
+	border-color: var(--neora-glass-outline);
+	color: var(--neora-ink);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+}
+
+.neora-ui-btn--glass:hover:not(:disabled) {
+	border-color: var(--neora-primary-border);
+	color: var(--neora-primary);
+}
+
+.neora-ui-btn--ghost {
+	background: transparent;
+	color: var(--neora-ink-muted);
+}
+
+.neora-ui-btn--ghost:hover:not(:disabled) {
+	background: var(--neora-glass-bg-subtle);
+	color: var(--neora-ink);
+}
+
+.neora-ui-btn--danger {
+	background: var(--neora-danger-soft);
+	border-color: var(--neora-danger-border);
+	color: var(--neora-danger);
+}
+
+.neora-ui-btn--danger:hover:not(:disabled) {
+	background: var(--neora-danger);
+	color: #ffffff;
+}
+
+.neora-ui-btn--sm {
+	min-height: 36px;
+	padding-block: 6px;
+	padding-inline: 12px;
+	font-size: 0.8125rem;
+}
+
+.neora-ui-btn--lg {
+	min-height: 48px;
+	padding-block: 12px;
+	padding-inline: 24px;
+	font-size: 1rem;
+}
+
+.neora-ui-btn--block {
+	width: 100%;
+}
+
+.neora-ui-btn.is-loading {
+	position: relative;
+	color: transparent;
+	pointer-events: none;
+}
+
+.neora-ui-btn.is-loading::after {
+	content: "";
+	position: absolute;
+	width: 18px;
+	height: 18px;
+	border: 2px solid currentColor;
+	border-inline-end-color: transparent;
+	border-radius: 50%;
+	color: var(--neora-primary-contrast);
+	animation: neora-ui-spin 0.7s linear infinite;
+}
+
+.neora-ui-btn--glass.is-loading::after,
+.neora-ui-btn--ghost.is-loading::after {
+	color: var(--neora-primary);
+}
+
+/* Forms, Inputs, Phone & OTP Controls */
+.neora-ui-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.neora-ui-label {
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--neora-ink);
+}
+
+.neora-ui-input,
+.neora-ui-select {
+	width: 100%;
+	min-height: 44px;
+	padding-block: 10px;
+	padding-inline: 14px;
+	border: 1px solid var(--neora-glass-outline);
+	border-radius: var(--neora-radius-control);
+	background: var(--neora-glass-bg-elevated);
+	color: var(--neora-ink);
+	font-family: inherit;
+	font-size: 0.9375rem;
+	line-height: 1.4;
+	transition: border-color var(--neora-transition), box-shadow var(--neora-transition);
+}
+
+.neora-ui-input:focus,
+.neora-ui-select:focus {
+	outline: none;
+	border-color: var(--neora-primary);
+	box-shadow: var(--neora-focus-ring);
+}
+
+.neora-ui-input[aria-invalid="true"],
+.neora-ui-phone-group[data-invalid="true"] {
+	border-color: var(--neora-danger);
+}
+
+.neora-ui-hint {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var(--neora-ink-subtle);
+}
+
+.neora-ui-error {
+	margin: 0;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--neora-danger);
+}
+
+/* Unified International Phone Group */
+.neora-ui-phone-group {
+	display: flex;
+	align-items: stretch;
+	direction: ltr;
+	border: 1px solid var(--neora-glass-outline);
+	border-radius: var(--neora-radius-control);
+	background: var(--neora-glass-bg-elevated);
+	overflow: hidden;
+	transition: border-color var(--neora-transition), box-shadow var(--neora-transition);
+}
+
+.neora-ui-phone-group:focus-within {
+	border-color: var(--neora-primary);
+	box-shadow: var(--neora-focus-ring);
+}
+
+.neora-ui-phone-group__country {
+	flex: 0 0 auto;
+	width: auto;
+	max-width: 140px;
+	min-height: 44px;
+	padding-block: 8px;
+	padding-inline: 10px;
+	border: 0;
+	border-inline-end: 1px solid var(--neora-glass-outline);
+	background: var(--neora-glass-bg-subtle);
+	color: var(--neora-ink);
+	font-family: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.neora-ui-phone-group__country:focus {
+	outline: none;
+}
+
+.neora-ui-phone-group__input {
+	flex: 1 1 auto;
+	min-width: 0;
+	min-height: 44px;
+	padding-block: 10px;
+	padding-inline: 12px;
+	border: 0;
+	background: transparent;
+	color: var(--neora-ink);
+	font-family: var(--neora-font-mono);
+	font-size: 0.95rem;
+	text-align: left;
+}
+
+.neora-ui-phone-group__input:focus {
+	outline: none;
+}
+
+/* Segmented 5-digit OTP Code Input (always LTR digit progression) */
+.neora-ui-otp-group {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(44px, 56px));
+	justify-content: center;
+	gap: 10px;
+	direction: ltr;
+}
+
+.neora-ui-otp-digit {
+	width: 100%;
+	height: 54px;
+	padding: 0;
+	border: 1px solid var(--neora-glass-outline);
+	border-radius: var(--neora-radius-control);
+	background: var(--neora-glass-bg-elevated);
+	color: var(--neora-ink);
+	font-family: var(--neora-font-mono);
+	font-size: 1.35rem;
+	font-weight: 700;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	transition: border-color var(--neora-transition), box-shadow var(--neora-transition), transform var(--neora-transition);
+}
+
+.neora-ui-otp-digit:focus {
+	outline: none;
+	border-color: var(--neora-primary);
+	box-shadow: var(--neora-focus-ring);
+	transform: translateY(-1px);
+}
+
+/* Badges & Alerts */
+.neora-ui-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding-block: 4px;
+	padding-inline: 10px;
+	border: 1px solid transparent;
+	border-radius: var(--neora-radius-badge);
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
+.neora-ui-badge--primary {
+	background: var(--neora-primary-soft);
+	border-color: var(--neora-primary-border);
+	color: var(--neora-primary);
+}
+
+.neora-ui-badge--success {
+	background: var(--neora-success-soft);
+	border-color: var(--neora-success-border);
+	color: var(--neora-success);
+}
+
+.neora-ui-badge--warning {
+	background: var(--neora-warning-soft);
+	border-color: var(--neora-warning-border);
+	color: var(--neora-warning);
+}
+
+.neora-ui-badge--danger {
+	background: var(--neora-danger-soft);
+	border-color: var(--neora-danger-border);
+	color: var(--neora-danger);
+}
+
+.neora-ui-badge--neutral {
+	background: var(--neora-glass-bg-subtle);
+	border-color: var(--neora-glass-outline);
+	color: var(--neora-ink-muted);
+}
+
+.neora-ui-alert {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding-block: 12px;
+	padding-inline: 14px;
+	border: 1px solid var(--neora-info-border);
+	border-inline-start-width: 4px;
+	border-radius: var(--neora-radius-control);
+	background: var(--neora-info-soft);
+	color: var(--neora-ink);
+	font-size: 0.875rem;
+}
+
+.neora-ui-alert--success {
+	background: var(--neora-success-soft);
+	border-color: var(--neora-success-border);
+}
+
+.neora-ui-alert--warning {
+	background: var(--neora-warning-soft);
+	border-color: var(--neora-warning-border);
+}
+
+.neora-ui-alert--danger {
+	background: var(--neora-danger-soft);
+	border-color: var(--neora-danger-border);
+}
+
+.neora-ui-alert__title {
+	display: block;
+	font-weight: 700;
+	margin-block-end: 2px;
+}
+
+.neora-ui-alert__message {
+	margin: 0;
+}
+
+/* Empty State & Skeleton */
+.neora-ui-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: var(--neora-space-sm);
+	padding: var(--neora-space-xl) var(--neora-space-md);
+	border: 1px dashed var(--neora-glass-outline);
+	border-radius: var(--neora-radius-card);
+	background: var(--neora-glass-bg-subtle);
+}
+
+.neora-ui-empty__title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--neora-ink);
+}
+
+.neora-ui-empty__desc {
+	margin: 0;
+	max-width: 42ch;
+	font-size: 0.875rem;
+	color: var(--neora-ink-muted);
+}
+
+.neora-ui-skeleton {
+	display: block;
+	height: 16px;
+	border-radius: 8px;
+	background: linear-gradient(
+		90deg,
+		rgba(148, 163, 184, 0.14) 25%,
+		rgba(148, 163, 184, 0.28) 50%,
+		rgba(148, 163, 184, 0.14) 75%
+	);
+	background-size: 200% 100%;
+	animation: neora-ui-shimmer 1.4s ease-in-out infinite;
+}
+
+
+/* Icons, Switches & File Picker Primitives */
+.neora-ui-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 1.125rem;
+	height: 1.125rem;
+	color: currentColor;
+}
+
+.neora-ui-icon svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+}
+
+.neora-ui[dir="rtl"] .neora-ui-icon--flip-rtl {
+	transform: scaleX(-1);
+}
+
+.neora-ui-switch {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--neora-space-md);
+	min-height: 44px;
+	padding-block: 10px;
+	padding-inline: 14px;
+	border: 1px solid var(--neora-border-subtle);
+	border-radius: var(--neora-radius-control);
+	background: var(--neora-surface-subtle);
+	cursor: pointer;
+	transition: border-color var(--neora-transition), background-color var(--neora-transition);
+}
+
+.neora-ui-switch:hover {
+	border-color: var(--neora-primary-border);
+}
+
+.neora-ui-switch__content {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1 1 auto;
+}
+
+.neora-ui-switch__label {
+	font-size: 0.9375rem;
+	font-weight: 600;
+	color: var(--neora-ink);
+}
+
+.neora-ui-switch__desc {
+	font-size: 0.8125rem;
+	color: var(--neora-ink-muted);
+}
+
+.neora-ui-switch__input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	pointer-events: none;
+}
+
+.neora-ui-switch__track {
+	position: relative;
+	flex: 0 0 auto;
+	width: 44px;
+	height: 24px;
+	border-radius: 999px;
+	background: rgba(100, 116, 139, 0.34);
+	border: 1px solid var(--neora-border-subtle);
+	transition: background-color var(--neora-transition), border-color var(--neora-transition);
+}
+
+.neora-ui-switch__thumb {
+	position: absolute;
+	inset-block-start: 2px;
+	inset-inline-start: 2px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 1px 3px rgba(15, 23, 42, 0.24);
+	transition: transform var(--neora-transition);
+}
+
+.neora-ui-switch__input:checked + .neora-ui-switch__track {
+	background: var(--neora-primary);
+	border-color: var(--neora-primary);
+}
+
+.neora-ui[dir="ltr"] .neora-ui-switch__input:checked + .neora-ui-switch__track .neora-ui-switch__thumb {
+	transform: translateX(20px);
+}
+
+.neora-ui[dir="rtl"] .neora-ui-switch__input:checked + .neora-ui-switch__track .neora-ui-switch__thumb {
+	transform: translateX(-20px);
+}
+
+.neora-ui-switch__input:focus-visible + .neora-ui-switch__track {
+	box-shadow: var(--neora-focus-ring);
+}
+
+.neora-ui-switch__input:disabled + .neora-ui-switch__track {
+	opacity: 0.5;
+}
+
+.neora-ui-file {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--neora-space-sm);
+	min-height: 48px;
+	padding-block: 10px;
+	padding-inline: 14px;
+	border: 1px dashed var(--neora-border-subtle);
+	border-radius: var(--neora-radius-control);
+	background: var(--neora-surface-subtle);
+	cursor: pointer;
+	transition: border-color var(--neora-transition), background-color var(--neora-transition);
+}
+
+.neora-ui-file:hover,
+.neora-ui-file:focus-within {
+	border-color: var(--neora-primary-border);
+	background: var(--neora-primary-soft);
+}
+
+.neora-ui-file__input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	width: 100%;
+	height: 100%;
+	cursor: pointer;
+}
+
+.neora-ui-file__trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding-block: 6px;
+	padding-inline: 12px;
+	border-radius: var(--neora-radius-badge);
+	background: var(--neora-surface-card);
+	border: 1px solid var(--neora-border-subtle);
+	color: var(--neora-ink);
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+
+.neora-ui-file__name {
+	flex: 1 1 160px;
+	min-width: 0;
+	font-size: 0.8125rem;
+	color: var(--neora-ink-muted);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Directional Slide-Over Drawer & Scroll Lock */
+html.neora-ui-scroll-locked,
+html.neora-ui-scroll-locked body {
+	overflow: hidden;
+}
+
+.neora-ui-drawer__backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: var(--neora-z-backdrop);
+	background: rgba(15, 23, 42, 0.42);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+}
+
+.neora-ui-drawer__backdrop[hidden] {
+	display: none;
+}
+
+.neora-ui-drawer__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--neora-space-sm);
+	padding-block-end: var(--neora-space-sm);
+	margin-block-end: var(--neora-space-sm);
+	border-block-end: 1px solid var(--neora-border-subtle);
+}
+
+.neora-ui-drawer__title {
+	margin: 0;
+	font-size: 0.95rem;
+	font-weight: 700;
+	color: var(--neora-ink);
+}
+
+.neora-ui-drawer__close {
+	min-width: 44px;
+	min-height: 44px;
+	padding-inline: 10px;
+}
+
+@media (max-width: 899px) {
+	.neora-ui-drawer {
+		position: fixed;
+		inset-block: 0;
+		inset-inline-start: 0;
+		z-index: var(--neora-z-drawer);
+		width: var(--neora-drawer-width);
+		max-width: 100%;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		border-radius: 0;
+		background: var(--neora-surface-card);
+		visibility: hidden;
+		pointer-events: none;
+		transition: transform var(--neora-transition), visibility 0s linear 180ms;
+	}
+
+	.neora-ui[dir="ltr"] .neora-ui-drawer {
+		transform: translateX(-100%);
+	}
+
+	.neora-ui[dir="rtl"] .neora-ui-drawer {
+		transform: translateX(100%);
+	}
+
+	.neora-ui .neora-ui-drawer.is-open {
+		transform: translateX(0);
+		visibility: visible;
+		pointer-events: auto;
+		transition: transform var(--neora-transition), visibility 0s;
+	}
+}
+
+@media (min-width: 900px) {
+	.neora-ui-drawer__backdrop,
+	.neora-ui-drawer__header {
+		display: none;
+	}
+}
+
+/* Glass Modal & Toast Stack */
+.neora-ui-modal {
+	position: fixed;
+	inset: 0;
+	z-index: var(--neora-z-modal);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--neora-space-md);
+}
+
+.neora-ui-modal[hidden] {
+	display: none;
+}
+
+.neora-ui-modal__backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.45);
+	backdrop-filter: blur(6px);
+	-webkit-backdrop-filter: blur(6px);
+}
+
+.neora-ui-modal__dialog {
+	position: relative;
+	z-index: 1;
+	width: 100%;
+	max-width: 460px;
+	max-height: calc(100vh - 32px);
+	display: flex;
+	flex-direction: column;
+}
+
+.neora-ui-modal__dialog > .neora-ui-card {
+	max-height: 100%;
+	overflow-y: auto;
+}
+
+.neora-ui-modal__header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--neora-space-md);
+	margin-block-end: var(--neora-space-md);
+	padding-block-end: var(--neora-space-sm);
+	border-block-end: 1px solid var(--neora-glass-outline);
+}
+
+.neora-ui-modal__heading {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.neora-ui-modal__title {
+	margin: 0;
+	font-size: 1.05rem;
+	font-weight: 700;
+	line-height: 1.35;
+	color: var(--neora-ink);
+	word-break: break-word;
+}
+
+.neora-ui-modal__subtitle {
+	margin: 4px 0 0;
+	font-size: 0.8125rem;
+	color: var(--neora-ink-muted);
+}
+
+.neora-ui-modal__header-actions {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--neora-space-xs);
+}
+
+.neora-ui-modal__close {
+	min-width: 44px;
+	min-height: 44px;
+	padding-inline: 10px;
+	font-size: 1.15rem;
+	line-height: 1;
+}
+
+.neora-ui-modal__body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--neora-space-md);
+}
+
+.neora-ui-toast-stack {
+	position: fixed;
+	inset-block-end: 20px;
+	inset-inline-end: 20px;
+	z-index: var(--neora-z-toast);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-width: min(360px, calc(100vw - 32px));
+}
+
+.neora-ui-toast {
+	padding-block: 12px;
+	padding-inline: 16px;
+	border-radius: var(--neora-radius-control);
+	background: var(--neora-glass-bg-elevated);
+	border: 1px solid var(--neora-glass-border);
+	outline: 1px solid var(--neora-glass-outline);
+	box-shadow: var(--neora-glass-shadow);
+	backdrop-filter: blur(var(--neora-glass-blur));
+	-webkit-backdrop-filter: blur(var(--neora-glass-blur));
+	font-size: 0.875rem;
+	font-weight: 500;
+	color: var(--neora-ink);
+}
+
+.neora-ui-toast--success {
+	border-inline-start: 4px solid var(--neora-success);
+}
+
+.neora-ui-toast--danger {
+	border-inline-start: 4px solid var(--neora-danger);
+}
+
+.neora-ui-toast--warning {
+	border-inline-start: 4px solid var(--neora-warning);
+}
+
+/* Fallback when backdrop-filter is unsupported */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	.neora-ui-card,
+	.neora-ui-btn--glass,
+	.neora-ui-toast {
+		background: #ffffff;
+	}
+
+	.neora-ui[data-neora-theme="dark"] .neora-ui-card,
+	.neora-ui[data-neora-theme="dark"] .neora-ui-btn--glass,
+	.neora-ui[data-neora-theme="dark"] .neora-ui-toast {
+		background: #0f172a;
+	}
+}
+
+/* Responsive adjustments (unified 900px breakpoint) */
+@media (max-width: 899px) {
+	.neora-ui {
+		font-size: 14px;
+	}
+	.neora-ui-ambient {
+		padding: 0;
+	}
+	.neora-ui-card {
+		padding: var(--neora-space-md);
+	}
+}
+
+/* Motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+	.neora-ui-card,
+	.neora-ui-btn,
+	.neora-ui-nav__item,
+	.neora-ui-tab,
+	.neora-ui-input,
+	.neora-ui-select,
+	.neora-ui-otp-digit,
+	.neora-ui-switch,
+	.neora-ui-switch__track,
+	.neora-ui-switch__thumb,
+	.neora-ui-file,
+	.neora-ui-drawer,
+	.neora-ui-skeleton,
+	.neora-ui-btn.is-loading::after {
+		transition: none;
+		animation: none;
+	}
+}
+
+@keyframes neora-ui-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes neora-ui-shimmer {
+	0% {
+		background-position: 200% 0;
+	}
+	100% {
+		background-position: -200% 0;
+	}
+}

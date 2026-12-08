@@ -1,0 +1,865 @@
+<?php
+/**
+ * Integration tests for Glassmorphism SMS Auth UI & Complete User Account System.
+ *
+ * @package NeoraStudio\NeoraCore\Tests\Integration
+ */
+
+declare(strict_types=1);
+
+namespace NeoraStudio\NeoraCore\Tests\Integration;
+
+use Brain\Monkey;
+use Brain\Monkey\Actions;
+use Brain\Monkey\Filters;
+use Brain\Monkey\Functions;
+use NeoraStudio\NeoraCore\Core\Bootstrap;
+use NeoraStudio\NeoraCore\Modules\Account\AccountService;
+use NeoraStudio\NeoraCore\Modules\Account\CommerceAccountService;
+use NeoraStudio\NeoraCore\Modules\Account\SupportTicketService;
+use NeoraStudio\NeoraCore\Modules\Account\UserPanelModule;
+use NeoraStudio\NeoraCore\Modules\Auth\AuthModule;
+use PHPUnit\Framework\TestCase;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+
+if ( ! defined( 'NEORA_CORE_VERSION' ) ) {
+	define( 'NEORA_CORE_VERSION', '0.1.0' );
+}
+if ( ! defined( 'NEORA_CORE_URL' ) ) {
+	define( 'NEORA_CORE_URL', 'https://example.test/wp-content/plugins/neora-core/' );
+}
+
+final class Phase2AuthAndAccountTest extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+		Monkey\setUp();
+		Functions\stubTranslationFunctions();
+		Functions\stubEscapeFunctions();
+		Functions\when( 'get_option' )->justReturn( [] );
+		Functions\when( 'sanitize_html_class' )->alias(
+			static fn( string $cls ): string => preg_replace( '/[^A-Za-z0-9_-]/', '', $cls ) ?? ''
+		);
+		Functions\when( 'sanitize_text_field' )->alias(
+			static fn( string $text ): string => trim( strip_tags( $text ) )
+		);
+		Functions\when( 'sanitize_email' )->alias(
+			static fn( string $email ): string => trim( $email )
+		);
+		Functions\when( 'rest_url' )->alias(
+			static fn( string $path = '' ): string => 'https://example.test/wp-json/' . ltrim( $path, '/' )
+		);
+		Functions\when( 'wp_create_nonce' )->justReturn( 'nonce-phase2' );
+	}
+
+	protected function tearDown(): void {
+		$_GET = [];
+		$prop = new \ReflectionProperty( Bootstrap::class, 'app' );
+		$prop->setAccessible( true );
+		$prop->setValue( null, null );
+		Monkey\tearDown();
+		parent::tearDown();
+	}
+
+	public function test_user_panel_module_is_registered_and_registers_account_rest_routes(): void {
+		$app = Bootstrap::create_application();
+		$this->assertTrue( $app->module_manager()->has( UserPanelModule::KEY ) );
+
+		/** @var UserPanelModule $module */
+		$module = $app->module_manager()->get( UserPanelModule::KEY );
+		$this->assertSame( 'neora/account', $module->get_key() );
+		$this->assertTrue( $module->is_default_enabled() );
+		$this->assertFalse( $module->is_core() );
+		$this->assertFalse( $module->has_rewrite_rules() );
+		$this->assertSame( [], $module->get_missing_dependencies() );
+
+		Functions\expect( 'register_rest_route' )->times( 19 )->andReturn( true );
+		$module->register_rest_routes();
+	}
+
+	public function test_account_rest_permission_rejects_guests_and_allows_authenticated_users(): void {
+		$module = new UserPanelModule();
+
+		Functions\when( 'is_user_logged_in' )->justReturn( false );
+		$guest_res = $module->check_logged_in_permission();
+		$this->assertInstanceOf( WP_Error::class, $guest_res );
+		$this->assertSame( 'neora_account_unauthorized', $guest_res->get_error_code() );
+
+		Functions\when( 'is_user_logged_in' )->justReturn( true );
+		$this->assertTrue( $module->check_logged_in_permission() );
+	}
+
+	public function test_handle_get_profile_returns_sanitized_user_and_mobile(): void {
+		Functions\when( 'get_current_user_id' )->justReturn( 17 );
+		Functions\when( 'get_userdata' )->justReturn(
+			(object) [
+				'ID'           => 17,
+				'user_login'   => 'neora_abc123',
+				'display_name' => 'Sara Ahmadi',
+				'first_name'   => 'Sara',
+				'last_name'    => 'Ahmadi',
+				'user_email'   => 'sara@example.test',
+				'roles'        => [ 'subscriber' ],
+			]
+		);
+		Functions\when( 'get_user_meta' )->alias(
+			static fn( int $uid, string $key ): string => AuthModule::META_MOBILE === $key ? '+989123456789' : ''
+		);
+
+		$module   = new UserPanelModule();
+		$response = $module->handle_get_profile();
+
+		$this->assertInstanceOf( WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertTrue( $data['success'] );
+		$this->assertSame( 'Sara Ahmadi', $data['profile']['display_name'] );
+		$this->assertSame( '+989123456789', $data['profile']['mobile_e164'] );
+		$this->assertSame( '09123456789', $data['profile']['mobile_local'] );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_handle_update_profile_validates_email_conflict_and_updates_user(): void {
+		Functions\when( 'get_current_user_id' )->justReturn( 22 );
+		Functions\when( 'get_userdata' )->justReturn(
+			(object) [
+				'ID'           => 22,
+				'user_login'   => 'neora_user22',
+				'display_name' => 'Old Name',
+				'first_name'   => 'Old',
+				'last_name'    => 'Name',
+				'user_email'   => 'old@example.test',
+				'roles'        => [ 'subscriber' ],
+			]
+		);
+		Functions\when( 'get_user_meta' )->justReturn( '+989120001122' );
+		Functions\when( 'update_user_meta' )->justReturn( true );
+		Functions\when( 'is_email' )->alias(
+			static fn( string $email ): bool => false !== filter_var( $email, FILTER_VALIDATE_EMAIL )
+		);
+
+		$module = new UserPanelModule();
+
+		$bad_email = $module->handle_update_profile(
+			new WP_REST_Request( [ 'user_email' => 'not-an-email' ] )
+		);
+		$this->assertInstanceOf( WP_Error::class, $bad_email );
+		$this->assertSame( 'neora_account_invalid_email', $bad_email->get_error_code() );
+
+		Functions\when( 'email_exists' )->justReturn( 99 );
+		$conflict = $module->handle_update_profile(
+			new WP_REST_Request( [ 'user_email' => 'taken@example.test' ] )
+		);
+		$this->assertInstanceOf( WP_Error::class, $conflict );
+		$this->assertSame( 'neora_account_email_exists', $conflict->get_error_code() );
+
+		Functions\when( 'email_exists' )->justReturn( 22 );
+		Functions\expect( 'wp_update_user' )->once()->with(
+			\Mockery::on(
+				static fn( array $args ): bool => 22 === $args['ID']
+					&& 'Negin' === $args['first_name']
+					&& 'Rezaei' === $args['last_name']
+					&& 'Negin Rezaei' === $args['display_name']
+					&& 'negin@example.test' === $args['user_email']
+			)
+		)->andReturn( 22 );
+		Actions\expectDone( 'neora_account_profile_updated' )->once()->with( 22, \Mockery::type( 'array' ) );
+
+		$ok = $module->handle_update_profile(
+			new WP_REST_Request(
+				[
+					'first_name'   => '<b>Negin</b>',
+					'last_name'    => 'Rezaei',
+					'display_name' => '',
+					'user_email'   => 'negin@example.test',
+				]
+			)
+		);
+		$this->assertInstanceOf( WP_REST_Response::class, $ok );
+		$this->assertSame( 200, $ok->get_status() );
+		$data = $ok->get_data();
+		$this->assertTrue( $data['success'] );
+		$this->assertSame( 'Negin Rezaei', $data['profile']['display_name'] );
+	}
+
+	public function test_mobile_change_otp_send_rejects_duplicate_and_validates_format(): void {
+		$service = new AccountService();
+
+		Functions\when( 'get_user_meta' )->justReturn( '+989121112233' );
+
+		$invalid = $service->send_mobile_change_otp( 10, '123', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $invalid );
+		$this->assertSame( 'neora_mobile_invalid', $invalid->get_error_code() );
+
+		$same = $service->send_mobile_change_otp( 10, '09121112233', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $same );
+		$this->assertSame( 'neora_mobile_unchanged', $same->get_error_code() );
+
+		Functions\when( 'get_users' )->justReturn( [ 99 ] );
+		$taken = $service->send_mobile_change_otp( 10, '09129998877', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $taken );
+		$this->assertSame( 'neora_mobile_in_use', $taken->get_error_code() );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_security_password_change_and_personal_data_export(): void {
+		$service = new AccountService();
+		$user    = (object) [
+			'ID'         => 15,
+			'user_login' => 'neora_15',
+			'user_email' => 'member15@example.test',
+			'user_pass'  => 'hashed-old',
+		];
+
+		$short = $service->change_password( 15, $user, 'oldpass1', '1234', '1234' );
+		$this->assertInstanceOf( WP_Error::class, $short );
+		$this->assertSame( 'neora_password_too_short', $short->get_error_code() );
+
+		$mismatch = $service->change_password( 15, $user, 'oldpass1', 'StrongPass123!', 'OtherPass123!' );
+		$this->assertInstanceOf( WP_Error::class, $mismatch );
+		$this->assertSame( 'neora_password_mismatch', $mismatch->get_error_code() );
+
+		Functions\when( 'wp_check_password' )->justReturn( true );
+		Functions\expect( 'wp_set_password' )->once()->with( 'StrongPass123!', 15 );
+		Functions\when( 'wp_set_auth_cookie' )->justReturn( true );
+		Functions\when( 'get_user_meta' )->justReturn( [] );
+		Functions\when( 'update_user_meta' )->justReturn( true );
+
+		$changed = $service->change_password( 15, $user, 'oldpass1', 'StrongPass123!', 'StrongPass123!' );
+		$this->assertTrue( $changed );
+
+		$exported = $service->export_personal_data( 15, $user );
+		$this->assertArrayHasKey( 'export_payload', $exported );
+		$this->assertSame( 'member15@example.test', $exported['export_payload']['profile']['user_email'] );
+	}
+
+	public function test_conditional_sections_hide_unavailable_commerce_addresses_and_services_by_default(): void {
+		$module = new UserPanelModule();
+		Functions\when( 'get_user_meta' )->justReturn( [] );
+
+		$corporate_tabs = $module->get_tabs( 5 );
+		$this->assertArrayHasKey( 'dashboard', $corporate_tabs );
+		$this->assertArrayHasKey( 'profile', $corporate_tabs );
+		$this->assertArrayHasKey( 'security', $corporate_tabs );
+		$this->assertArrayHasKey( 'notifications', $corporate_tabs );
+		$this->assertArrayHasKey( 'support', $corporate_tabs );
+		$this->assertArrayHasKey( 'settings', $corporate_tabs );
+		$this->assertArrayNotHasKey( 'orders', $corporate_tabs );
+		$this->assertArrayNotHasKey( 'addresses', $corporate_tabs );
+		$this->assertArrayNotHasKey( 'services', $corporate_tabs );
+
+		Filters\expectApplied( 'neora_account_addresses_enabled' )->once()->andReturn( true );
+		Filters\expectApplied( 'neora_account_services_enabled' )->once()->andReturn( true );
+
+		$lms_tabs = $module->get_tabs( 5 );
+		$this->assertArrayHasKey( 'addresses', $lms_tabs );
+		$this->assertArrayHasKey( 'services', $lms_tabs );
+	}
+
+	public function test_address_crud_validates_type_and_persists_user_meta(): void {
+		$commerce = new CommerceAccountService();
+
+		$bad = $commerce->save_address( 12, 'warehouse', [] );
+		$this->assertInstanceOf( WP_Error::class, $bad );
+		$this->assertSame( 'neora_address_type_invalid', $bad->get_error_code() );
+
+		$stored = [];
+		Functions\when( 'update_user_meta' )->alias(
+			static function ( int $uid, string $key, mixed $val ) use ( &$stored ): bool {
+				$stored[ $uid . ':' . $key ] = $val;
+				return true;
+			}
+		);
+		Functions\when( 'get_user_meta' )->alias(
+			static function ( int $uid, string $key ) use ( &$stored ): mixed {
+				return $stored[ $uid . ':' . $key ] ?? '';
+			}
+		);
+
+		$saved = $commerce->save_address(
+			12,
+			'billing',
+			[
+				'first_name' => '<b>Sara</b>',
+				'city'       => 'Tehran',
+				'address_1'  => 'Valiasr St',
+				'postcode'   => '1967744111',
+				'email'      => 'sara@example.test',
+			]
+		);
+
+		$this->assertIsArray( $saved );
+		$this->assertSame( 'Sara', $saved['first_name'] );
+		$this->assertSame( 'Tehran', $saved['city'] );
+		$all = $commerce->get_addresses( 12 );
+		$this->assertSame( '1967744111', $all['billing']['postcode'] );
+	}
+
+	public function test_notifications_mark_read_and_communication_preferences(): void {
+		$store = [
+			'30:' . AccountService::META_NOTIFICATIONS => [
+				[ 'id' => 'n1', 'title' => 'Alert 1', 'message' => 'M1', 'category' => 'security', 'read' => false, 'created_at' => '2026-01-01 10:00' ],
+				[ 'id' => 'n2', 'title' => 'Alert 2', 'message' => 'M2', 'category' => 'system', 'read' => false, 'created_at' => '2026-01-01 11:00' ],
+			],
+		];
+
+		Functions\when( 'get_user_meta' )->alias(
+			static function ( int $uid, string $key ) use ( &$store ): mixed {
+				return $store[ $uid . ':' . $key ] ?? [];
+			}
+		);
+		Functions\when( 'update_user_meta' )->alias(
+			static function ( int $uid, string $key, mixed $val ) use ( &$store ): bool {
+				$store[ $uid . ':' . $key ] = $val;
+				return true;
+			}
+		);
+
+		$service = new AccountService();
+		$this->assertSame( 2, $service->get_unread_notifications_count( 30 ) );
+		$this->assertSame( 1, $service->mark_notifications_read( 30, 'n1' ) );
+		$this->assertSame( 1, $service->get_unread_notifications_count( 30 ) );
+		$this->assertSame( 0, $service->mark_notifications_read( 30, '' ) );
+		$this->assertSame( 0, $service->get_unread_notifications_count( 30 ) );
+
+		$prefs = $service->save_notification_preferences(
+			30,
+			[
+				'sms_security'  => true,
+				'sms_orders'    => false,
+				'email_updates' => true,
+				'email_digest'  => true,
+			]
+		);
+		$this->assertTrue( $prefs['sms_security'] );
+		$this->assertFalse( $prefs['sms_orders'] );
+		$this->assertTrue( $prefs['email_digest'] );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_support_ticket_crud_and_strict_ownership_checks(): void {
+		Functions\when( 'sanitize_textarea_field' )->alias(
+			static fn( string $text ): string => trim( strip_tags( $text ) )
+		);
+		$tickets = new SupportTicketService();
+
+		$empty = $tickets->create_ticket( 8, '', '' );
+		$this->assertInstanceOf( WP_Error::class, $empty );
+		$this->assertSame( 'neora_ticket_fields_required', $empty->get_error_code() );
+
+		$post_obj = (object) [
+			'ID'           => 501,
+			'post_type'    => SupportTicketService::POST_TYPE,
+			'post_author'  => 8,
+			'post_title'   => 'Invoice question',
+			'post_content' => 'Need PDF copy',
+			'post_date'    => '2026-02-01 12:00:00',
+		];
+
+		Functions\when( 'wp_insert_post' )->justReturn( 501 );
+		Functions\when( 'update_post_meta' )->justReturn( true );
+		Functions\when( 'get_post_meta' )->justReturn( '' );
+		Functions\when( 'get_post' )->justReturn( $post_obj );
+		Functions\when( 'get_userdata' )->justReturn( (object) [ 'ID' => 8, 'display_name' => 'Reza' ] );
+		Functions\when( 'get_comments' )->justReturn( [] );
+
+		$created = $tickets->create_ticket( 8, 'Invoice question', 'Need PDF copy', 'billing', 'high' );
+		$this->assertIsArray( $created );
+		$this->assertSame( 501, $created['id'] );
+
+		// Another non-admin user must be denied access.
+		Functions\when( 'user_can' )->justReturn( false );
+		$forbidden = $tickets->get_ticket_detail( 99, 501 );
+		$this->assertInstanceOf( WP_Error::class, $forbidden );
+		$this->assertSame( 'neora_ticket_forbidden', $forbidden->get_error_code() );
+
+		// Owner can reply and close ticket.
+		Functions\when( 'wp_insert_comment' )->justReturn( 77 );
+		$replied = $tickets->add_reply( 8, 501, 'Thanks, attached details.' );
+		$this->assertIsArray( $replied );
+
+		$closed = $tickets->update_status( 8, 501, 'closed' );
+		$this->assertIsArray( $closed );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_account_settings_and_deletion_protection_for_admins(): void {
+		$service = new AccountService();
+		$user    = (object) [
+			'ID'         => 11,
+			'user_email' => 'user11@example.test',
+		];
+
+		Functions\when( 'update_user_meta' )->justReturn( true );
+		Functions\when( 'get_user_meta' )->justReturn( [] );
+
+		$saved = $service->save_account_settings( 11, 'fa_IR', 'dark' );
+		$this->assertSame( 'fa_IR', $saved['locale'] );
+		$this->assertSame( 'dark', $saved['theme'] );
+
+		Functions\when( 'user_can' )->alias(
+			static fn( int $uid, string $cap ): bool => 1 === $uid && 'manage_options' === $cap
+		);
+
+		$admin_blocked = $service->request_account_deletion( 1, $user, 'DELETE' );
+		$this->assertInstanceOf( WP_Error::class, $admin_blocked );
+		$this->assertSame( 'neora_delete_admin_blocked', $admin_blocked->get_error_code() );
+
+		$bad_confirm = $service->request_account_deletion( 11, $user, 'yes' );
+		$this->assertInstanceOf( WP_Error::class, $bad_confirm );
+		$this->assertSame( 'neora_delete_confirmation_invalid', $bad_confirm->get_error_code() );
+
+		Actions\expectDone( 'neora_account_deletion_requested' )->once()->with( 11, \Mockery::type( 'array' ) );
+		$member_ok = $service->request_account_deletion( 11, $user, 'DELETE', 'No longer needed' );
+		$this->assertIsArray( $member_ok );
+		$this->assertSame( 'pending', $member_ok['request']['status'] );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_auth_surface_renders_glass_otp_steps_and_modal_mode_and_enqueues_assets(): void {
+		Functions\when( 'is_user_logged_in' )->justReturn( false );
+		Functions\when( 'is_rtl' )->justReturn( true );
+		Functions\when( 'wp_register_style' )->justReturn( true );
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
+		Functions\when( 'wp_register_script' )->justReturn( true );
+		Functions\when( 'wp_localize_script' )->justReturn( true );
+		Functions\when( 'wp_enqueue_style' )->justReturn( true );
+		Functions\when( 'wp_enqueue_script' )->justReturn( true );
+
+		$card_html = neora_render_auth_form(
+			[
+				'mode'     => 'card',
+				'redirect' => 'https://example.test/account/',
+			]
+		);
+
+		$this->assertStringContainsString( 'dir="rtl"', $card_html );
+		$this->assertStringContainsString( 'data-neora-surface="auth"', $card_html );
+		$this->assertStringContainsString( 'data-neora-auth="1"', $card_html );
+		$this->assertStringContainsString( 'data-neora-auth-step="phone"', $card_html );
+		$this->assertStringContainsString( 'data-neora-auth-step="otp"', $card_html );
+		$this->assertStringContainsString( 'class="neora-ui-phone-group" dir="ltr"', $card_html );
+		$this->assertSame( 5, substr_count( $card_html, 'class="neora-ui-otp-digit"' ) );
+
+		$modal_html = neora_render_auth_modal(
+			[
+				'id'            => 'header-login',
+				'trigger_label' => 'Login via SMS',
+			]
+		);
+		$this->assertStringContainsString( 'data-neora-modal-open="#header-login"', $modal_html );
+		$this->assertStringContainsString( 'id="header-login"', $modal_html );
+		$this->assertStringContainsString( 'class="neora-ui-modal"', $modal_html );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_user_panel_renders_rtl_shell_core_sections_and_supports_extensible_tabs(): void {
+		Functions\when( 'is_user_logged_in' )->justReturn( true );
+		Functions\when( 'is_rtl' )->justReturn( true );
+		Functions\when( 'get_current_user_id' )->justReturn( 7 );
+		Functions\when( 'get_userdata' )->justReturn(
+			(object) [
+				'ID'           => 7,
+				'user_login'   => 'neora_user7',
+				'display_name' => 'Ali Karimi',
+				'first_name'   => 'Ali',
+				'last_name'    => 'Karimi',
+				'user_email'   => 'ali@example.test',
+				'roles'        => [ 'subscriber' ],
+			]
+		);
+		Functions\when( 'get_user_meta' )->alias(
+			static fn( int $uid, string $key ): mixed => AuthModule::META_MOBILE === $key ? '+989123456789' : ''
+		);
+		Functions\when( 'get_avatar_url' )->justReturn( '' );
+		Functions\when( 'get_posts' )->justReturn( [] );
+		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/account/' );
+		Functions\when( 'add_query_arg' )->alias(
+			static fn( string $key, string $val, string $url ): string => $url . '?' . $key . '=' . rawurlencode( $val )
+		);
+		Functions\when( 'wp_logout_url' )->justReturn( 'https://example.test/wp-login.php?action=logout' );
+		Functions\when( 'wp_register_style' )->justReturn( true );
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
+		Functions\when( 'wp_register_script' )->justReturn( true );
+		Functions\when( 'wp_localize_script' )->justReturn( true );
+		Functions\when( 'wp_enqueue_style' )->justReturn( true );
+		Functions\when( 'wp_enqueue_script' )->justReturn( true );
+
+		Filters\expectApplied( 'neora_account_tabs' )
+			->once()
+			->andReturnUsing(
+				static function ( array $tabs ): array {
+					$tabs['projects'] = [
+						'label'   => 'Projects',
+						'badge'   => '3',
+						'content' => '<p class="custom-projects">Custom tab body</p>',
+					];
+					return $tabs;
+				}
+			);
+
+		$_GET['neora_tab'] = 'projects';
+		$html = neora_render_account_panel();
+
+		$this->assertStringContainsString( 'dir="rtl"', $html );
+		$this->assertStringContainsString( 'data-neora-surface="account"', $html );
+		$this->assertStringContainsString( 'class="neora-ui-shell"', $html );
+		$this->assertStringContainsString( 'Ali Karimi', $html );
+		$this->assertStringContainsString( '09123456789', $html );
+		$this->assertStringContainsString( 'Dashboard', $html );
+		$this->assertStringContainsString( 'Security &amp; Privacy', $html );
+		$this->assertStringContainsString( 'Support', $html );
+		$this->assertStringContainsString( 'Account Settings', $html );
+		$this->assertStringContainsString( 'Projects', $html );
+		$this->assertStringContainsString( 'Custom tab body', $html );
+		$this->assertStringContainsString( 'Sign Out', $html );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_user_panel_renders_sms_auth_card_for_guests(): void {
+		Functions\when( 'is_user_logged_in' )->justReturn( false );
+		Functions\when( 'wp_register_style' )->justReturn( true );
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
+		Functions\when( 'wp_register_script' )->justReturn( true );
+		Functions\when( 'wp_localize_script' )->justReturn( true );
+		Functions\when( 'wp_enqueue_style' )->justReturn( true );
+		Functions\when( 'wp_enqueue_script' )->justReturn( true );
+
+		$html = neora_render_account_panel();
+		$this->assertStringContainsString( 'data-neora-auth="1"', $html );
+		$this->assertStringContainsString( 'data-neora-auth-step="phone"', $html );
+	}
+
+	public function test_phase2_assets_enforce_scoped_logical_css_and_rest_bindings(): void {
+		$css_path = dirname( __DIR__, 2 ) . '/assets/frontend/neora-auth-account.css';
+		$js_path  = dirname( __DIR__, 2 ) . '/assets/frontend/neora-auth-account.js';
+		$this->assertFileExists( $css_path );
+		$this->assertFileExists( $js_path );
+
+		$css = (string) file_get_contents( $css_path );
+		$this->assertStringContainsString( '.neora-auth-wrap', $css );
+		$this->assertStringContainsString( '.neora-account-wrap', $css );
+		$this->assertStringContainsString( '.neora-account-stats', $css );
+		$this->assertStringContainsString( '.neora-account-order', $css );
+		$this->assertStringContainsString( '.neora-ui [hidden]', $css );
+		$this->assertStringContainsString( 'padding-inline:', $css );
+		$this->assertStringContainsString( 'margin-block-end:', $css );
+		$this->assertStringContainsString( '.neora-ticket-thread', $css );
+		$this->assertStringContainsString( '.neora-invoice-box', $css );
+
+		$js = (string) file_get_contents( $js_path );
+		$this->assertStringContainsString( 'window.NeoraAuthAccount', $js );
+		$this->assertStringContainsString( 'neora:otp-complete', $js );
+		$this->assertStringContainsString( 'neora:auth-success', $js );
+		$this->assertStringContainsString( 'mobileSendOtpUrl', $js );
+		$this->assertStringContainsString( 'avatarRemoveUrl', $js );
+		$this->assertStringContainsString( 'ticketsBaseUrl', $js );
+	}
+
+	public function test_avatar_validation_and_removal_cleanly_manage_user_meta(): void {
+		$service = new AccountService();
+
+		$too_large_ini = $service->update_avatar(
+			44,
+			[
+				'name'  => 'avatar.png',
+				'size'  => 0,
+				'error' => UPLOAD_ERR_INI_SIZE,
+			]
+		);
+		$this->assertInstanceOf( WP_Error::class, $too_large_ini );
+		$this->assertSame( 'neora_avatar_too_large', $too_large_ini->get_error_code() );
+
+		$oversized = $service->update_avatar(
+			44,
+			[
+				'name'  => 'avatar.jpg',
+				'size'  => 5 * 1024 * 1024,
+				'error' => UPLOAD_ERR_OK,
+			]
+		);
+		$this->assertInstanceOf( WP_Error::class, $oversized );
+		$this->assertSame( 'neora_avatar_too_large', $oversized->get_error_code() );
+
+		$bad_ext = $service->update_avatar(
+			44,
+			[
+				'name'     => 'avatar.svg',
+				'size'     => 1024,
+				'error'    => UPLOAD_ERR_OK,
+				'tmp_name' => '',
+			]
+		);
+		$this->assertInstanceOf( WP_Error::class, $bad_ext );
+		$this->assertSame( 'neora_avatar_invalid_type', $bad_ext->get_error_code() );
+
+		Functions\when( 'delete_user_meta' )->justReturn( true );
+		Functions\when( 'get_user_meta' )->justReturn( '' );
+		Functions\when( 'update_user_meta' )->justReturn( true );
+		Functions\when( 'get_avatar_url' )->justReturn( '' );
+
+		$removed = $service->remove_avatar( 44, (object) [ 'ID' => 44, 'user_email' => 'a@example.test' ] );
+		$this->assertSame( '', $removed['avatar_url'] );
+		$this->assertFalse( $service->has_custom_avatar( 44 ) );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_mobile_change_send_scopes_otp_checks_local_format_and_rate_limits(): void {
+		$captured_keys    = [];
+		$captured_queries = [];
+		$transients       = [];
+
+		Functions\when( 'get_option' )->justReturn( [ 'sandbox_mode' => true ] );
+		Functions\when( 'sanitize_key' )->alias(
+			static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? ''
+		);
+		Functions\when( 'wp_hash' )->alias(
+			static fn( string $data ): string => hash( 'sha256', 'neora_salt_' . $data )
+		);
+		Functions\when( 'wp_rand' )->justReturn( 54321 );
+		Functions\when( 'get_user_meta' )->justReturn( '' );
+		Functions\when( 'get_userdata' )->justReturn(
+			(object) [
+				'ID'    => 10,
+				'roles' => [ 'subscriber' ],
+			]
+		);
+		Functions\when( 'get_users' )->alias(
+			static function ( array $args ) use ( &$captured_queries ): array {
+				$captured_queries[] = $args;
+				return [];
+			}
+		);
+		Functions\when( 'get_transient' )->alias(
+			static function ( string $key ) use ( &$transients ): mixed {
+				return $transients[ $key ] ?? false;
+			}
+		);
+		Functions\when( 'set_transient' )->alias(
+			static function ( string $key, mixed $value ) use ( &$transients, &$captured_keys ): bool {
+				$transients[ $key ] = $value;
+				$captured_keys[]    = $key;
+				return true;
+			}
+		);
+
+		$service = new AccountService();
+		$res     = $service->send_mobile_change_otp( 10, '09129998877', 'IR' );
+
+		$this->assertIsArray( $res );
+		$this->assertSame( '+989129998877', $res['e164'] );
+		$this->assertNotEmpty( $captured_queries );
+		$this->assertSame(
+			[ '+989129998877', '09129998877' ],
+			$captured_queries[0]['meta_query'][0]['value'] ?? []
+		);
+		$this->assertContains( 'neora_otp_' . md5( 'change_mobile_10|+989129998877' ), $captured_keys );
+		$this->assertNotContains( 'neora_otp_' . md5( 'change_mobile|+989129998877' ), $captured_keys );
+
+		// Exhaust per-user mobile-change send limit directly and verify 429 block.
+		$user_limit_key = 'neora_otp_user_change_send_' . md5( '10' );
+		$transients[ $user_limit_key ] = [
+			'count'        => AccountService::MOBILE_USER_SEND_LIMIT,
+			'window_start' => time() - 30,
+		];
+
+		$rate_limited = $service->send_mobile_change_otp( 10, '09129998877', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $rate_limited );
+		$this->assertSame( 'neora_auth_rate_limited', $rate_limited->get_error_code() );
+		$this->assertSame( 429, $rate_limited->get_error_data()['status'] );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_mobile_change_verify_enforces_atomic_lock_and_race_uniqueness(): void {
+		$service    = new AccountService();
+		$lock_busy  = true;
+		$released   = [];
+		$challenge_key = 'neora_otp_' . md5( 'change_mobile_25|+989129998877' );
+
+		Functions\when( 'sanitize_key' )->alias(
+			static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? ''
+		);
+		Functions\when( 'wp_hash' )->alias(
+			static fn( string $data ): string => hash( 'sha256', 'neora_salt_' . $data )
+		);
+		Functions\when( 'get_user_meta' )->justReturn( '' );
+		Functions\when( 'get_userdata' )->justReturn(
+			(object) [
+				'ID'    => 25,
+				'roles' => [ 'subscriber' ],
+			]
+		);
+		Functions\when( 'wp_using_ext_object_cache' )->justReturn( false );
+		Functions\when( 'get_option' )->justReturn( (string) ( time() + 30 ) );
+		Functions\when( 'add_option' )->alias(
+			static function () use ( &$lock_busy ): bool {
+				return ! $lock_busy;
+			}
+		);
+		Functions\when( 'delete_option' )->alias(
+			static function ( string $key ) use ( &$released ): bool {
+				$released[] = $key;
+				return true;
+			}
+		);
+		Functions\when( 'get_transient' )->alias(
+			static function ( string $key ) use ( $challenge_key ): mixed {
+				if ( $key === $challenge_key ) {
+					return [
+						'code_hash'    => hash( 'sha256', 'neora_salt_change_mobile_25|+989129998877|77889' ),
+						'attempts'     => 0,
+						'requested_at' => time() - 10,
+					];
+				}
+				return false;
+			}
+		);
+		Functions\when( 'delete_transient' )->justReturn( true );
+
+		$busy = $service->verify_mobile_change_otp( 25, '09129998877', '77889', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $busy );
+		$this->assertSame( 'neora_mobile_busy', $busy->get_error_code() );
+		$this->assertSame( 503, $busy->get_error_data()['status'] );
+
+		// When lock succeeds but another account claimed the number in race, return 409 and release lock.
+		$lock_busy = false;
+		Functions\when( 'get_users' )->justReturn( [ 88 ] );
+
+		$conflict = $service->verify_mobile_change_otp( 25, '09129998877', '77889', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $conflict );
+		$this->assertSame( 'neora_mobile_in_use', $conflict->get_error_code() );
+		$this->assertSame( 409, $conflict->get_error_data()['status'] );
+		$this->assertContains( 'neora_lock_otp_user_' . md5( '+989129998877' ), $released );
+	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_mobile_change_requires_step_up_password_for_privileged_or_initialized_users(): void {
+		$service = new AccountService();
+		$users   = [
+			5 => (object) [
+				'ID'           => 5,
+				'user_login'   => 'site_admin',
+				'display_name' => 'Admin',
+				'first_name'   => 'Site',
+				'last_name'    => 'Admin',
+				'user_email'   => 'admin@example.test',
+				'user_pass'    => '$P$BAdminHash',
+				'roles'        => [ 'administrator' ],
+			],
+			6 => (object) [
+				'ID'           => 6,
+				'user_login'   => 'neora_pw6',
+				'display_name' => 'PW Member',
+				'first_name'   => 'PW',
+				'last_name'    => 'Member',
+				'user_email'   => 'pw@example.test',
+				'user_pass'    => '$P$BMemberHash',
+				'roles'        => [ 'subscriber' ],
+			],
+		];
+
+		Functions\when( 'get_option' )->justReturn( [ 'sandbox_mode' => true ] );
+		Functions\when( 'sanitize_key' )->alias(
+			static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? ''
+		);
+		Functions\when( 'wp_hash' )->alias(
+			static fn( string $data ): string => hash( 'sha256', 'neora_salt_' . $data )
+		);
+		Functions\when( 'wp_rand' )->justReturn( 13579 );
+		Functions\when( 'get_users' )->justReturn( [] );
+		Functions\when( 'get_transient' )->justReturn( false );
+		Functions\when( 'set_transient' )->justReturn( true );
+		Functions\when( 'get_userdata' )->alias(
+			static function ( int $uid ) use ( $users ): mixed {
+				return $users[ $uid ] ?? false;
+			}
+		);
+		Functions\when( 'user_can' )->alias(
+			static fn( int $uid, string $cap ): bool => 5 === $uid && 'manage_options' === $cap
+		);
+		Functions\when( 'get_user_meta' )->alias(
+			static function ( int $uid, string $key ): mixed {
+				if ( 6 === $uid && AccountService::META_PASSWORD_INITIALIZED === $key ) {
+					return '1';
+				}
+				return '';
+			}
+		);
+		Functions\when( 'wp_check_password' )->alias(
+			static fn( string $password, string $hash ): bool => 'CorrectPass!99' === $password && '$P$BAdminHash' === $hash
+		);
+
+		$missing_pw = $service->send_mobile_change_otp( 5, '09123334455', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $missing_pw );
+		$this->assertSame( 'neora_step_up_required', $missing_pw->get_error_code() );
+		$this->assertSame( 403, $missing_pw->get_error_data()['status'] );
+
+		$wrong_pw = $service->send_mobile_change_otp( 6, '09123334455', 'IR', [ 'current_password' => 'WrongPass!' ] );
+		$this->assertInstanceOf( WP_Error::class, $wrong_pw );
+		$this->assertSame( 'neora_password_incorrect', $wrong_pw->get_error_code() );
+		$this->assertSame( 403, $wrong_pw->get_error_data()['status'] );
+
+		$verify_missing_pw = $service->verify_mobile_change_otp( 5, '09123334455', '13579', 'IR' );
+		$this->assertInstanceOf( WP_Error::class, $verify_missing_pw );
+		$this->assertSame( 'neora_step_up_required', $verify_missing_pw->get_error_code() );
+
+		$ok = $service->send_mobile_change_otp( 5, '09123334455', 'IR', [ 'current_password' => 'CorrectPass!99' ] );
+		$this->assertIsArray( $ok );
+		$this->assertSame( '+989123334455', $ok['e164'] );
+
+		// Render profile tab for privileged user and verify step-up password input appears.
+		Functions\when( 'is_user_logged_in' )->justReturn( true );
+		Functions\when( 'is_rtl' )->justReturn( false );
+		Functions\when( 'get_current_user_id' )->justReturn( 5 );
+		Functions\when( 'get_avatar_url' )->justReturn( '' );
+		Functions\when( 'get_posts' )->justReturn( [] );
+		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/account/' );
+		Functions\when( 'add_query_arg' )->alias(
+			static fn( string $key, string $val, string $url ): string => $url . '?' . $key . '=' . rawurlencode( $val )
+		);
+		Functions\when( 'wp_logout_url' )->justReturn( 'https://example.test/wp-login.php?action=logout' );
+		Functions\when( 'wp_register_style' )->justReturn( true );
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
+		Functions\when( 'wp_register_script' )->justReturn( true );
+		Functions\when( 'wp_localize_script' )->justReturn( true );
+		Functions\when( 'wp_enqueue_style' )->justReturn( true );
+		Functions\when( 'wp_enqueue_script' )->justReturn( true );
+
+		$_GET['neora_tab'] = 'profile';
+		$html              = neora_render_account_panel();
+		$this->assertStringContainsString( 'data-neora-mobile-step-up="1"', $html );
+		$this->assertStringContainsString( 'name="current_password"', $html );
+	}
+}
