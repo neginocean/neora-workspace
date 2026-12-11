@@ -1,0 +1,25 @@
+{
+  "name": "neora-theme-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Neora modular WordPress frontend system (Vite + Vanilla JS + Design Tokens)",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/build-themes.mjs",
+    "build:theme": "vite build",
+    "lint:css": "stylelint \"themes/**/*.css\" --ignore-pattern \"themes/*/dist/**\"",
+    "lint:js": "eslint \"themes/**/*.js\" \"themes/**/*.mjs\" \"scripts/**/*.mjs\" \"vite.config.mjs\" \"eslint.config.mjs\"",
+    "lint": "npm run lint:css && npm run lint:js",
+    "test:js": "node --test \"themes/*/tests/js/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.0.1",
+    "globals": "^17.15.0",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0",
+    "stylelint-use-logical-spec": "^6.0.1",
+    "vite": "^8.4.2"
+  }
+}

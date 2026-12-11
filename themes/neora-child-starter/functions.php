@@ -1,0 +1,122 @@
+<?php
+/**
+ * Neora Child Starter — client identity, reusable components and page composition.
+ *
+ * @package NeoraChildStarter
+ */
+declare(strict_types=1);
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+if ( ! defined( 'NEORA_CHILD_VERSION' ) ) { define( 'NEORA_CHILD_VERSION', '0.2.0' ); }
+if ( ! defined( 'NEORA_CHILD_DIR' ) ) { define( 'NEORA_CHILD_DIR', get_stylesheet_directory() ); }
+if ( ! defined( 'NEORA_CHILD_URI' ) ) { define( 'NEORA_CHILD_URI', get_stylesheet_directory_uri() ); }
+
+$neora_child_data_file = NEORA_CHILD_DIR . '/inc/studio-data.php';
+if ( is_readable( $neora_child_data_file ) ) {
+	require_once $neora_child_data_file;
+}
+
+if ( ! function_exists( 'neora_child_setup_textdomain' ) ) {
+	function neora_child_setup_textdomain(): void {
+		if ( function_exists( 'load_child_theme_textdomain' ) ) {
+			load_child_theme_textdomain( 'neora-studio', NEORA_CHILD_DIR . '/languages' );
+		}
+	}
+}
+
+if ( ! function_exists( 'neora_child_register_components' ) ) {
+	function neora_child_register_components( object $registry ): void {
+		if ( ! method_exists( $registry, 'register' ) ) { return; }
+		$components = [
+			'child/home-hero'       => 'home-hero',
+			'child/page-hero'       => 'page-hero',
+			'child/section-heading' => 'section-heading',
+			'child/project-card'    => 'project-card',
+			'child/service-card'    => 'service-card',
+			'child/service-detail'  => 'service-detail',
+			'child/article-card'    => 'article-card',
+			'child/feature-item'    => 'feature-item',
+			'child/process-step'    => 'process-step',
+			'child/final-cta'       => 'final-cta',
+			'child/cta-banner'      => 'cta-banner',
+		];
+		foreach ( $components as $slug => $file ) {
+			$registry->register(
+				$slug,
+				[
+					'template' => 'components/child/' . $file,
+					'defaults' => [],
+				]
+			);
+		}
+	}
+}
+
+if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
+	function neora_child_allow_shortcodes( array $allowed ): array {
+		foreach ( [
+			'child/home-hero',
+			'child/page-hero',
+			'child/section-heading',
+			'child/project-card',
+			'child/service-card',
+			'child/service-detail',
+			'child/article-card',
+			'child/feature-item',
+			'child/process-step',
+			'child/final-cta',
+			'child/cta-banner',
+		] as $slug ) {
+			if ( ! in_array( $slug, $allowed, true ) ) { $allowed[] = $slug; }
+		}
+		return $allowed;
+	}
+}
+
+if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
+	function neora_child_enqueue_assets(): void {
+		$manifest_path = NEORA_CHILD_DIR . '/dist/.vite/manifest.json';
+		$manifest      = is_readable( $manifest_path ) ? json_decode( (string) file_get_contents( $manifest_path ), true ) : [];
+		if ( ! is_array( $manifest ) ) { $manifest = []; }
+
+		$css_rel = isset( $manifest['src/styles/main.css']['file'] ) ? (string) $manifest['src/styles/main.css']['file'] : '';
+		if ( '' === $css_rel ) {
+			$css_files = glob( NEORA_CHILD_DIR . '/dist/css/styles-*.css' );
+			if ( is_array( $css_files ) && ! empty( $css_files[0] ) ) {
+				$css_rel = 'css/' . basename( (string) $css_files[0] );
+			}
+		}
+		if ( '' !== $css_rel ) {
+			$path = NEORA_CHILD_DIR . '/dist/' . ltrim( $css_rel, '/' );
+			wp_enqueue_style(
+				'neora-child-styles',
+				NEORA_CHILD_URI . '/dist/' . ltrim( $css_rel, '/' ),
+				[],
+				is_readable( $path ) ? (string) filemtime( $path ) : NEORA_CHILD_VERSION
+			);
+		}
+
+		$js_rel = isset( $manifest['src/main.js']['file'] ) ? (string) $manifest['src/main.js']['file'] : '';
+		if ( '' === $js_rel ) {
+			$js_files = glob( NEORA_CHILD_DIR . '/dist/js/main-*.js' );
+			if ( is_array( $js_files ) && ! empty( $js_files[0] ) ) {
+				$js_rel = 'js/' . basename( (string) $js_files[0] );
+			}
+		}
+		if ( '' !== $js_rel ) {
+			$path = NEORA_CHILD_DIR . '/dist/' . ltrim( $js_rel, '/' );
+			wp_enqueue_script(
+				'neora-child-main',
+				NEORA_CHILD_URI . '/dist/' . ltrim( $js_rel, '/' ),
+				[],
+				is_readable( $path ) ? (string) filemtime( $path ) : NEORA_CHILD_VERSION,
+				true
+			);
+		}
+	}
+}
+
+add_action( 'after_setup_theme', 'neora_child_setup_textdomain', 12 );
+add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
+add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_shortcodes', 10 );
+add_action( 'wp_enqueue_scripts', 'neora_child_enqueue_assets', 30 );

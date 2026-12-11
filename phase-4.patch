@@ -1,0 +1,2020 @@
+diff --git a/docs/components.md b/docs/components.md
+new file mode 100644
+index 0000000..bcf7fac
+--- /dev/null
++++ b/docs/components.md
+@@ -0,0 +1,16 @@
++# Neora Component Infrastructure (Phase 4)
++
++The Component Registry (`NeoraTheme\Components\ComponentRegistry`) unifies reusable UI rendering across templates, shortcodes, and client extensions.
++
++## Built-In Components
++
++- **Primitives**: `primitives/button`, `primitives/badge`, `primitives/heading`
++- **UI**: `ui/card`, `ui/modal` *(conditional `src/components/modal.js`)*, `ui/tabs` *(conditional `src/components/tabs.js`)*
++- **Sections**: `sections/hero`, `sections/feature-grid`
++- **Layouts**: `layouts/container`, `layouts/grid`
++
++## Child Theme & Plugin Extensibility
++
++- **Override Markup**: Create `themes/<child>/components/<slug>.php` — `TemplateLocator` resolves child overrides before parent templates or callbacks.
++- **Custom Components**: Implement `ComponentContract` or register a config array via `neora_theme_register_component( $slug, $definition )` or the `neora_theme_register_components` hook.
++- **Conditional Assets**: Scripts/styles declared under `assets` are queued on `AssetManager` **only when** the component renders.
+diff --git a/scripts/verify-phase.sh b/scripts/verify-phase.sh
+index 3b2969f..43b7b61 100755
+--- a/scripts/verify-phase.sh
++++ b/scripts/verify-phase.sh
+@@ -20,6 +20,9 @@ for required in \
+   "themes/neora-theme/inc/Assets/AssetManager.php" \
+   "themes/neora-theme/inc/Templates/TemplateLocator.php" \
+   "themes/neora-theme/inc/DesignSystem/DesignSystemEngine.php" \
++  "themes/neora-theme/inc/Components/ComponentContract.php" \
++  "themes/neora-theme/inc/Components/ComponentRegistry.php" \
++  "themes/neora-theme/src/components/modal.js" \
+   "themes/neora-theme/design-system/tokens.default.json" \
+   "themes/neora-theme/src/styles/layers/tokens.css" \
+   "themes/neora-child-starter/design-system/tokens.json" \
+diff --git a/themes/neora-theme/components/layouts/container.php b/themes/neora-theme/components/layouts/container.php
+new file mode 100644
+index 0000000..e348884
+--- /dev/null
++++ b/themes/neora-theme/components/layouts/container.php
+@@ -0,0 +1,32 @@
++<?php
++/**
++ * Neora Layout — Container Wrapper.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_allowed_tags = [ 'div', 'section', 'article', 'aside', 'main' ];
++$neora_tag          = isset( $neora_args['tag'] ) && in_array( $neora_args['tag'], $neora_allowed_tags, true )
++	? $neora_args['tag']
++	: 'div';
++$neora_width        = isset( $neora_args['width'] ) ? sanitize_key( (string) $neora_args['width'] ) : 'default';
++$neora_extra        = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls          = trim( sprintf( 'neora-container neora-container--%s %s', $neora_width, $neora_extra ) );
++$neora_html         = isset( $neora_args['html'] ) ? (string) $neora_args['html'] : '';
++$neora_content      = isset( $neora_args['content'] ) ? (string) $neora_args['content'] : '';
++?>
++<<?php echo esc_attr( $neora_tag ); ?> class="<?php echo esc_attr( $neora_cls ); ?>">
++	<?php
++	if ( '' !== $neora_html ) {
++		echo $neora_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted layout slot HTML.
++	} elseif ( '' !== $neora_content ) {
++		echo esc_html( $neora_content );
++	}
++	?>
++</<?php echo esc_attr( $neora_tag ); ?>>
+diff --git a/themes/neora-theme/components/layouts/grid.php b/themes/neora-theme/components/layouts/grid.php
+new file mode 100644
+index 0000000..1c8f49a
+--- /dev/null
++++ b/themes/neora-theme/components/layouts/grid.php
+@@ -0,0 +1,31 @@
++<?php
++/**
++ * Neora Layout — Responsive CSS Grid.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_columns = isset( $neora_args['columns'] ) ? max( 1, min( 4, (int) $neora_args['columns'] ) ) : 3;
++$neora_gap     = isset( $neora_args['gap'] ) ? sanitize_key( (string) $neora_args['gap'] ) : 'md';
++$neora_items   = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? $neora_args['items'] : [];
++$neora_html    = isset( $neora_args['html'] ) ? (string) $neora_args['html'] : '';
++$neora_extra   = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls     = trim( sprintf( 'neora-grid neora-grid--cols-%d neora-grid--gap-%s %s', $neora_columns, $neora_gap, $neora_extra ) );
++?>
++<div class="<?php echo esc_attr( $neora_cls ); ?>">
++	<?php
++	if ( '' !== $neora_html ) {
++		echo $neora_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted grid slot HTML.
++	} else {
++		foreach ( $neora_items as $neora_item_html ) {
++			echo $neora_item_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered item HTML.
++		}
++	}
++	?>
++</div>
+diff --git a/themes/neora-theme/components/primitives/badge.php b/themes/neora-theme/components/primitives/badge.php
+new file mode 100644
+index 0000000..cfd7a12
+--- /dev/null
++++ b/themes/neora-theme/components/primitives/badge.php
+@@ -0,0 +1,19 @@
++<?php
++/**
++ * Neora Primitive — Status / Category Badge.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_label   = isset( $neora_args['label'] ) ? (string) $neora_args['label'] : '';
++$neora_variant = isset( $neora_args['variant'] ) ? sanitize_key( (string) $neora_args['variant'] ) : 'neutral';
++$neora_extra   = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_classes = trim( sprintf( 'neora-badge neora-badge--%s %s', $neora_variant, $neora_extra ) );
++?>
++<span class="<?php echo esc_attr( $neora_classes ); ?>"><?php echo esc_html( $neora_label ); ?></span>
+diff --git a/themes/neora-theme/components/primitives/button.php b/themes/neora-theme/components/primitives/button.php
+new file mode 100644
+index 0000000..d2320ae
+--- /dev/null
++++ b/themes/neora-theme/components/primitives/button.php
+@@ -0,0 +1,51 @@
++<?php
++/**
++ * Neora Primitive — Button / Action Link.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_label   = isset( $neora_args['label'] ) ? (string) $neora_args['label'] : '';
++$neora_href    = isset( $neora_args['href'] ) ? trim( (string) $neora_args['href'] ) : '';
++$neora_type    = isset( $neora_args['type'] ) ? (string) $neora_args['type'] : 'button';
++$neora_variant = isset( $neora_args['variant'] ) ? sanitize_key( (string) $neora_args['variant'] ) : 'primary';
++$neora_size    = isset( $neora_args['size'] ) ? sanitize_key( (string) $neora_args['size'] ) : 'md';
++$neora_extra   = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_classes = trim( sprintf( 'neora-btn neora-btn--%s neora-btn--%s %s', $neora_variant, $neora_size, $neora_extra ) );
++$neora_attrs   = isset( $neora_args['attrs'] ) && is_array( $neora_args['attrs'] ) ? $neora_args['attrs'] : [];
++$neora_attr_s  = '';
++
++foreach ( $neora_attrs as $neora_k => $neora_v ) {
++	if ( ! is_string( $neora_k ) || '' === $neora_k ) {
++		continue;
++	}
++	$neora_attr_k = preg_replace( '/[^a-zA-Z0-9_\-:]/', '', $neora_k ) ?? '';
++	if ( '' !== $neora_attr_k ) {
++		$neora_attr_s .= ' ' . $neora_attr_k . '="' . esc_attr( (string) $neora_v ) . '"';
++	}
++}
++
++if ( '' !== $neora_href ) :
++	$neora_target = isset( $neora_args['target'] ) ? trim( (string) $neora_args['target'] ) : '';
++	$neora_rel    = isset( $neora_args['rel'] ) ? trim( (string) $neora_args['rel'] ) : ( '_blank' === $neora_target ? 'noopener noreferrer' : '' );
++	?>
++	<a
++		class="<?php echo esc_attr( $neora_classes ); ?>"
++		href="<?php echo esc_url( $neora_href ); ?>"<?php echo '' !== $neora_target ? ' target="' . esc_attr( $neora_target ) . '"' : ''; ?><?php echo '' !== $neora_rel ? ' rel="' . esc_attr( $neora_rel ) . '"' : ''; ?><?php echo $neora_attr_s; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attributes escaped above. ?>
++	><?php echo esc_html( $neora_label ); ?></a>
++	<?php
++else :
++	$neora_btn_type = in_array( $neora_type, [ 'button', 'submit', 'reset' ], true ) ? $neora_type : 'button';
++	?>
++	<button
++		type="<?php echo esc_attr( $neora_btn_type ); ?>"
++		class="<?php echo esc_attr( $neora_classes ); ?>"<?php echo $neora_attr_s; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attributes escaped above. ?>
++	><?php echo esc_html( $neora_label ); ?></button>
++	<?php
++endif;
+diff --git a/themes/neora-theme/components/primitives/heading.php b/themes/neora-theme/components/primitives/heading.php
+new file mode 100644
+index 0000000..68dba88
+--- /dev/null
++++ b/themes/neora-theme/components/primitives/heading.php
+@@ -0,0 +1,22 @@
++<?php
++/**
++ * Neora Primitive — Semantic Heading.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_text  = isset( $neora_args['text'] ) ? (string) $neora_args['text'] : '';
++$neora_level = isset( $neora_args['level'] ) ? (int) $neora_args['level'] : 2;
++$neora_level = max( 1, min( 6, $neora_level ) );
++$neora_size  = isset( $neora_args['size'] ) ? sanitize_key( (string) $neora_args['size'] ) : 'lg';
++$neora_id    = isset( $neora_args['id'] ) ? trim( (string) $neora_args['id'] ) : '';
++$neora_extra = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls   = trim( sprintf( 'neora-heading neora-heading--%s %s', $neora_size, $neora_extra ) );
++?>
++<h<?php echo (int) $neora_level; ?><?php echo '' !== $neora_id ? ' id="' . esc_attr( $neora_id ) . '"' : ''; ?> class="<?php echo esc_attr( $neora_cls ); ?>"><?php echo esc_html( $neora_text ); ?></h<?php echo (int) $neora_level; ?>>
+diff --git a/themes/neora-theme/components/sections/feature-grid.php b/themes/neora-theme/components/sections/feature-grid.php
+new file mode 100644
+index 0000000..a1f51e7
+--- /dev/null
++++ b/themes/neora-theme/components/sections/feature-grid.php
+@@ -0,0 +1,60 @@
++<?php
++/**
++ * Neora Section — Responsive Feature Card Grid.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_title    = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_items    = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? $neora_args['items'] : [];
++$neora_columns  = isset( $neora_args['columns'] ) ? max( 1, min( 4, (int) $neora_args['columns'] ) ) : 3;
++$neora_extra    = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls      = trim( 'neora-feature-section ' . $neora_extra );
++$neora_cards    = [];
++
++foreach ( $neora_items as $neora_item ) {
++	if ( is_array( $neora_item ) ) {
++		$neora_cards[] = neora_theme_render_component( 'ui/card', $neora_item );
++	}
++}
++?>
++<section class="<?php echo esc_attr( $neora_cls ); ?>">
++	<div class="neora-container">
++		<?php if ( '' !== $neora_title ) : ?>
++			<header class="neora-section-header">
++				<?php
++				neora_theme_render_component(
++					'primitives/heading',
++					[
++						'text'  => $neora_title,
++						'level' => 2,
++						'size'  => '2xl',
++					],
++					true
++				);
++				?>
++				<?php if ( '' !== $neora_subtitle ) : ?>
++					<p class="neora-section-header__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++				<?php endif; ?>
++			</header>
++		<?php endif; ?>
++
++		<?php
++		neora_theme_render_component(
++			'layouts/grid',
++			[
++				'columns' => $neora_columns,
++				'items'   => $neora_cards,
++			],
++			true
++		);
++		?>
++	</div>
++</section>
+diff --git a/themes/neora-theme/components/sections/hero.php b/themes/neora-theme/components/sections/hero.php
+new file mode 100644
+index 0000000..6f76770
+--- /dev/null
++++ b/themes/neora-theme/components/sections/hero.php
+@@ -0,0 +1,88 @@
++<?php
++/**
++ * Neora Section — Hero Banner.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_eyebrow  = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title    = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_p_label  = isset( $neora_args['primary_label'] ) ? (string) $neora_args['primary_label'] : '';
++$neora_p_href   = isset( $neora_args['primary_href'] ) ? (string) $neora_args['primary_href'] : '';
++$neora_s_label  = isset( $neora_args['secondary_label'] ) ? (string) $neora_args['secondary_label'] : '';
++$neora_s_href   = isset( $neora_args['secondary_href'] ) ? (string) $neora_args['secondary_href'] : '';
++$neora_align    = isset( $neora_args['align'] ) && 'center' === $neora_args['align'] ? 'center' : 'start';
++$neora_extra    = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls      = trim( sprintf( 'neora-hero neora-hero--%s %s', $neora_align, $neora_extra ) );
++?>
++<section class="<?php echo esc_attr( $neora_cls ); ?>">
++	<div class="neora-container neora-hero__inner">
++		<?php if ( '' !== $neora_eyebrow ) : ?>
++			<?php
++			neora_theme_render_component(
++				'primitives/badge',
++				[
++					'label'   => $neora_eyebrow,
++					'variant' => 'accent',
++				],
++				true
++			);
++			?>
++		<?php endif; ?>
++
++		<?php if ( '' !== $neora_title ) : ?>
++			<?php
++			neora_theme_render_component(
++				'primitives/heading',
++				[
++					'text'  => $neora_title,
++					'level' => 1,
++					'size'  => '3xl',
++					'class' => 'neora-hero__title',
++				],
++				true
++			);
++			?>
++		<?php endif; ?>
++
++		<?php if ( '' !== $neora_subtitle ) : ?>
++			<p class="neora-hero__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++		<?php endif; ?>
++
++		<?php if ( '' !== $neora_p_label || '' !== $neora_s_label ) : ?>
++			<div class="neora-hero__actions">
++				<?php
++				if ( '' !== $neora_p_label ) {
++					neora_theme_render_component(
++						'primitives/button',
++						[
++							'label'   => $neora_p_label,
++							'href'    => $neora_p_href,
++							'variant' => 'primary',
++						],
++						true
++					);
++				}
++				if ( '' !== $neora_s_label ) {
++					neora_theme_render_component(
++						'primitives/button',
++						[
++							'label'   => $neora_s_label,
++							'href'    => $neora_s_href,
++							'variant' => 'secondary',
++						],
++						true
++					);
++				}
++				?>
++			</div>
++		<?php endif; ?>
++	</div>
++</section>
+diff --git a/themes/neora-theme/components/ui/card.php b/themes/neora-theme/components/ui/card.php
+new file mode 100644
+index 0000000..f10ba81
+--- /dev/null
++++ b/themes/neora-theme/components/ui/card.php
+@@ -0,0 +1,66 @@
++<?php
++/**
++ * Neora UI Component — Card.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_title   = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_eyebrow = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_desc    = isset( $neora_args['description'] ) ? (string) $neora_args['description'] : '';
++$neora_html    = isset( $neora_args['html'] ) ? (string) $neora_args['html'] : '';
++$neora_href    = isset( $neora_args['href'] ) ? trim( (string) $neora_args['href'] ) : '';
++$neora_cta     = isset( $neora_args['cta_label'] ) ? (string) $neora_args['cta_label'] : '';
++$neora_extra   = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls     = trim( 'neora-card ' . $neora_extra );
++?>
++<article class="<?php echo esc_attr( $neora_cls ); ?>">
++	<?php if ( '' !== $neora_eyebrow ) : ?>
++		<div class="neora-card__eyebrow">
++			<?php
++			neora_theme_render_component(
++				'primitives/badge',
++				[ 'label' => $neora_eyebrow ],
++				true
++			);
++			?>
++		</div>
++	<?php endif; ?>
++
++	<?php if ( '' !== $neora_title ) : ?>
++		<h3 class="neora-card__title"><?php echo esc_html( $neora_title ); ?></h3>
++	<?php endif; ?>
++
++	<?php if ( '' !== $neora_desc ) : ?>
++		<p class="neora-card__body"><?php echo esc_html( $neora_desc ); ?></p>
++	<?php endif; ?>
++
++	<?php if ( '' !== $neora_html ) : ?>
++		<div class="neora-card__slot">
++			<?php echo $neora_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted component slot HTML. ?>
++		</div>
++	<?php endif; ?>
++
++	<?php if ( '' !== $neora_href && '' !== $neora_cta ) : ?>
++		<div class="neora-card__actions">
++			<?php
++			neora_theme_render_component(
++				'primitives/button',
++				[
++					'label'   => $neora_cta,
++					'href'    => $neora_href,
++					'variant' => 'secondary',
++					'size'    => 'sm',
++				],
++				true
++			);
++			?>
++		</div>
++	<?php endif; ?>
++</article>
+diff --git a/themes/neora-theme/components/ui/modal.php b/themes/neora-theme/components/ui/modal.php
+new file mode 100644
+index 0000000..0d97a14
+--- /dev/null
++++ b/themes/neora-theme/components/ui/modal.php
+@@ -0,0 +1,57 @@
++<?php
++/**
++ * Neora UI Component — Accessible Dialog Modal.
++ *
++ * Loads conditional JS asset src/components/modal.js only when rendered.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id          = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'neora-modal';
++$neora_id          = '' !== $neora_id ? $neora_id : 'neora-modal';
++$neora_title       = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_content     = isset( $neora_args['content'] ) ? (string) $neora_args['content'] : '';
++$neora_html        = isset( $neora_args['html'] ) ? (string) $neora_args['html'] : '';
++$neora_close_label = isset( $neora_args['close_label'] ) ? (string) $neora_args['close_label'] : __( 'Close dialog', 'neora-theme' );
++$neora_extra       = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls         = trim( 'neora-modal ' . $neora_extra );
++$neora_title_id    = $neora_id . '-title';
++?>
++<div
++	id="<?php echo esc_attr( $neora_id ); ?>"
++	class="<?php echo esc_attr( $neora_cls ); ?>"
++	role="dialog"
++	aria-modal="true"
++	aria-labelledby="<?php echo esc_attr( $neora_title_id ); ?>"
++	aria-hidden="true"
++	data-neora-modal="1"
++	hidden
++>
++	<div class="neora-modal__backdrop" data-neora-modal-close="<?php echo esc_attr( $neora_id ); ?>"></div>
++	<div class="neora-modal__panel" role="document">
++		<header class="neora-modal__header">
++			<h2 id="<?php echo esc_attr( $neora_title_id ); ?>" class="neora-modal__title"><?php echo esc_html( $neora_title ); ?></h2>
++			<button
++				type="button"
++				class="neora-modal__close"
++				data-neora-modal-close="<?php echo esc_attr( $neora_id ); ?>"
++				aria-label="<?php echo esc_attr( $neora_close_label ); ?>"
++			>&times;</button>
++		</header>
++		<div class="neora-modal__body">
++			<?php
++			if ( '' !== $neora_html ) {
++				echo $neora_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted component slot HTML.
++			} elseif ( '' !== $neora_content ) {
++				echo '<p>' . esc_html( $neora_content ) . '</p>';
++			}
++			?>
++		</div>
++	</div>
++</div>
+diff --git a/themes/neora-theme/components/ui/tabs.php b/themes/neora-theme/components/ui/tabs.php
+new file mode 100644
+index 0000000..c212217
+--- /dev/null
++++ b/themes/neora-theme/components/ui/tabs.php
+@@ -0,0 +1,75 @@
++<?php
++/**
++ * Neora UI Component — Accessible Tabs.
++ *
++ * Loads conditional JS asset src/components/tabs.js only when rendered.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id    = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'neora-tabs';
++$neora_id    = '' !== $neora_id ? $neora_id : 'neora-tabs';
++$neora_label = isset( $neora_args['label'] ) ? (string) $neora_args['label'] : __( 'Content sections', 'neora-theme' );
++$neora_items = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? array_values( $neora_args['items'] ) : [];
++$neora_extra = \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' );
++$neora_cls   = trim( 'neora-tabs ' . $neora_extra );
++?>
++<div id="<?php echo esc_attr( $neora_id ); ?>" class="<?php echo esc_attr( $neora_cls ); ?>" data-neora-tabs="1">
++	<div class="neora-tabs__list" role="tablist" aria-label="<?php echo esc_attr( $neora_label ); ?>">
++		<?php foreach ( $neora_items as $neora_idx => $neora_item ) : ?>
++			<?php
++			if ( ! is_array( $neora_item ) ) {
++				continue;
++			}
++			$neora_tab_id    = $neora_id . '-tab-' . $neora_idx;
++			$neora_panel_id  = $neora_id . '-panel-' . $neora_idx;
++			$neora_tab_title = isset( $neora_item['title'] ) ? (string) $neora_item['title'] : '';
++			$neora_selected  = 0 === $neora_idx;
++			?>
++			<button
++				id="<?php echo esc_attr( $neora_tab_id ); ?>"
++				type="button"
++				role="tab"
++				class="neora-tabs__tab"
++				aria-selected="<?php echo $neora_selected ? 'true' : 'false'; ?>"
++				aria-controls="<?php echo esc_attr( $neora_panel_id ); ?>"
++				tabindex="<?php echo $neora_selected ? '0' : '-1'; ?>"
++				data-neora-tab-trigger="<?php echo (int) $neora_idx; ?>"
++			><?php echo esc_html( $neora_tab_title ); ?></button>
++		<?php endforeach; ?>
++	</div>
++
++	<?php foreach ( $neora_items as $neora_idx => $neora_item ) : ?>
++		<?php
++		if ( ! is_array( $neora_item ) ) {
++			continue;
++		}
++		$neora_tab_id   = $neora_id . '-tab-' . $neora_idx;
++		$neora_panel_id = $neora_id . '-panel-' . $neora_idx;
++		$neora_selected = 0 === $neora_idx;
++		$neora_html     = isset( $neora_item['html'] ) ? (string) $neora_item['html'] : '';
++		$neora_content  = isset( $neora_item['content'] ) ? (string) $neora_item['content'] : '';
++		?>
++		<div
++			id="<?php echo esc_attr( $neora_panel_id ); ?>"
++			role="tabpanel"
++			class="neora-tabs__panel"
++			aria-labelledby="<?php echo esc_attr( $neora_tab_id ); ?>"
++			data-neora-tab-panel="<?php echo (int) $neora_idx; ?>"<?php echo $neora_selected ? '' : ' hidden'; ?>
++		>
++			<?php
++			if ( '' !== $neora_html ) {
++				echo $neora_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted tab panel HTML.
++			} elseif ( '' !== $neora_content ) {
++				echo '<p>' . esc_html( $neora_content ) . '</p>';
++			}
++			?>
++		</div>
++	<?php endforeach; ?>
++</div>
+diff --git a/themes/neora-theme/inc/Components/ComponentContract.php b/themes/neora-theme/inc/Components/ComponentContract.php
+new file mode 100644
+index 0000000..cf66f76
+--- /dev/null
++++ b/themes/neora-theme/inc/Components/ComponentContract.php
+@@ -0,0 +1,45 @@
++<?php
++/**
++ * Neora Theme — Component Rendering Contract.
++ *
++ * Defines the explicit interface for object-oriented reusable components,
++ * UI widgets, sections, and layouts registered with ComponentRegistry.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Components;
++
++interface ComponentContract {
++	/**
++	 * Normalized slug (e.g. 'primitives/button', 'ui/modal', 'sections/hero').
++	 */
++	public function get_slug(): string;
++
++	/**
++	 * Default prop values merged with incoming render args.
++	 *
++	 * @return array<string, mixed>
++	 */
++	public function get_default_props(): array;
++
++	/**
++	 * Optional conditional Vite assets loaded only when this component renders.
++	 *
++	 * Supported keys:
++	 * - 'scripts': array<int, array{handle: string, entry: string, deps?: array<int, string>, in_footer?: bool, strategy?: string}>
++	 * - 'styles':  array<int, array{handle: string, entry: string, deps?: array<int, string>}>
++	 *
++	 * @return array<string, mixed>
++	 */
++	public function get_assets(): array;
++
++	/**
++	 * Render HTML for the merged/validated props.
++	 *
++	 * @param array<string, mixed> $props Merged component props.
++	 */
++	public function render( array $props ): string;
++}
+diff --git a/themes/neora-theme/inc/Components/ComponentRegistry.php b/themes/neora-theme/inc/Components/ComponentRegistry.php
+new file mode 100644
+index 0000000..a90f68a
+--- /dev/null
++++ b/themes/neora-theme/inc/Components/ComponentRegistry.php
+@@ -0,0 +1,419 @@
++<?php
++/**
++ * Neora Theme — Component Registry & Conditional Asset Coordinator.
++ *
++ * Central catalog for primitives, UI components, sections, and layouts.
++ * Enforces prop defaults, resolves child-theme component template overrides
++ * first via TemplateLocator, triggers conditional asset requests strictly on
++ * render, and supports third-party client/plugin extensions without touching
++ * parent theme core files.
++ *
++ * @package NeoraTheme\Components
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Components;
++
++use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Templates\TemplateLocator;
++
++final class ComponentRegistry {
++	private TemplateLocator $templates;
++
++	private AssetManager $assets;
++
++	/**
++	 * Registered component definitions keyed by normalized slug.
++	 *
++	 * @var array<string, array<string, mixed>|ComponentContract>
++	 */
++	private array $components = [];
++
++	/**
++	 * Slugs rendered during the current request (for conditional asset deduplication).
++	 *
++	 * @var array<string, true>
++	 */
++	private array $rendered = [];
++
++	private bool $defaults_loaded = false;
++
++	public function __construct(
++		?TemplateLocator $templates = null,
++		?AssetManager $assets = null
++	) {
++		$this->templates = $templates ?? new TemplateLocator();
++		$this->assets    = $assets ?? new AssetManager();
++	}
++
++	/**
++	 * Reset registry state (for isolated tests).
++	 */
++	public function reset(): void {
++		$this->components      = [];
++		$this->rendered        = [];
++		$this->defaults_loaded = false;
++	}
++
++	/**
++	 * Register built-in catalog once and invoke external registration hooks.
++	 */
++	public function register_defaults(): void {
++		if ( $this->defaults_loaded ) {
++			return;
++		}
++
++		$this->defaults_loaded = true;
++
++		$builtins = [
++			'primitives/button' => [
++				'template' => 'components/primitives/button',
++				'defaults' => [
++					'label'      => '',
++					'href'       => '',
++					'type'       => 'button',
++					'variant'    => 'primary',
++					'size'       => 'md',
++					'class'      => '',
++					'attrs'      => [],
++					'target'     => '',
++					'rel'        => '',
++				],
++			],
++			'primitives/badge' => [
++				'template' => 'components/primitives/badge',
++				'defaults' => [
++					'label'   => '',
++					'variant' => 'neutral',
++					'class'   => '',
++				],
++			],
++			'primitives/heading' => [
++				'template' => 'components/primitives/heading',
++				'defaults' => [
++					'text'  => '',
++					'level' => 2,
++					'size'  => 'lg',
++					'class' => '',
++					'id'    => '',
++				],
++			],
++			'ui/card' => [
++				'template' => 'components/ui/card',
++				'defaults' => [
++					'title'       => '',
++					'eyebrow'     => '',
++					'description' => '',
++					'html'        => '',
++					'href'        => '',
++					'cta_label'   => '',
++					'class'       => '',
++				],
++			],
++			'ui/modal' => [
++				'template' => 'components/ui/modal',
++				'defaults' => [
++					'id'          => 'neora-modal',
++					'title'       => '',
++					'content'     => '',
++					'html'        => '',
++					'close_label' => 'Close dialog',
++					'class'       => '',
++				],
++				'assets'   => [
++					'scripts' => [
++						[
++							'handle' => 'neora-component-modal',
++							'entry'  => 'src/components/modal.js',
++							'deps'   => [ AssetManager::SCRIPT_HANDLE ],
++						],
++					],
++				],
++			],
++			'ui/tabs' => [
++				'template' => 'components/ui/tabs',
++				'defaults' => [
++					'id'    => 'neora-tabs',
++					'label' => 'Content sections',
++					'items' => [],
++					'class' => '',
++				],
++				'assets'   => [
++					'scripts' => [
++						[
++							'handle' => 'neora-component-tabs',
++							'entry'  => 'src/components/tabs.js',
++							'deps'   => [ AssetManager::SCRIPT_HANDLE ],
++						],
++					],
++				],
++			],
++			'sections/hero' => [
++				'template' => 'components/sections/hero',
++				'defaults' => [
++					'eyebrow'           => '',
++					'title'             => '',
++					'subtitle'          => '',
++					'primary_label'     => '',
++					'primary_href'      => '',
++					'secondary_label'   => '',
++					'secondary_href'    => '',
++					'align'             => 'start',
++					'class'             => '',
++				],
++			],
++			'sections/feature-grid' => [
++				'template' => 'components/sections/feature-grid',
++				'defaults' => [
++					'title'    => '',
++					'subtitle' => '',
++					'items'    => [],
++					'columns'  => 3,
++					'class'    => '',
++				],
++			],
++			'layouts/container' => [
++				'template' => 'components/layouts/container',
++				'defaults' => [
++					'tag'     => 'div',
++					'width'   => 'default',
++					'html'    => '',
++					'content' => '',
++					'class'   => '',
++				],
++			],
++			'layouts/grid' => [
++				'template' => 'components/layouts/grid',
++				'defaults' => [
++					'columns' => 3,
++					'gap'     => 'md',
++					'items'   => [],
++					'html'    => '',
++					'class'   => '',
++				],
++			],
++		];
++
++		foreach ( $builtins as $slug => $definition ) {
++			if ( ! isset( $this->components[ $slug ] ) ) {
++				$this->components[ $slug ] = $definition;
++			}
++		}
++
++		if ( function_exists( 'do_action' ) ) {
++			do_action( 'neora_theme_register_components', $this );
++		}
++	}
++
++	/**
++	 * Register or override a component definition.
++	 *
++	 * @param array<string, mixed>|ComponentContract $definition Component contract or config array.
++	 */
++	public function register( string $slug, array|ComponentContract $definition ): bool {
++		$clean_slug = self::sanitize_slug( $slug );
++		if ( '' === $clean_slug ) {
++			return false;
++		}
++
++		$this->components[ $clean_slug ] = $definition;
++		return true;
++	}
++
++	/**
++	 * Check whether a component slug is registered or backed by a theme template.
++	 */
++	public function has( string $slug ): bool {
++		$this->register_defaults();
++		$clean_slug = self::sanitize_slug( $slug );
++		if ( '' === $clean_slug ) {
++			return false;
++		}
++
++		if ( isset( $this->components[ $clean_slug ] ) ) {
++			return true;
++		}
++
++		return '' !== $this->templates->locate( 'components/' . $clean_slug );
++	}
++
++	/**
++	 * List all registered component slugs.
++	 *
++	 * @return array<int, string>
++	 */
++	public function get_registered_slugs(): array {
++		$this->register_defaults();
++		return array_keys( $this->components );
++	}
++
++	/**
++	 * Return component slugs rendered during the active request.
++	 *
++	 * @return array<int, string>
++	 */
++	public function get_rendered_slugs(): array {
++		return array_keys( $this->rendered );
++	}
++
++	/**
++	 * Render a component by slug with merged props and conditional asset loading.
++	 *
++	 * @param array<string, mixed> $props Input props.
++	 */
++	public function render( string $slug, array $props = [], bool $echo = false ): string {
++		$this->register_defaults();
++		$clean_slug = self::sanitize_slug( $slug );
++		if ( '' === $clean_slug ) {
++			return '';
++		}
++
++		$definition = $this->components[ $clean_slug ] ?? null;
++		$defaults   = [];
++		$assets     = [];
++
++		if ( $definition instanceof ComponentContract ) {
++			$defaults = $definition->get_default_props();
++			$assets   = $definition->get_assets();
++		} elseif ( is_array( $definition ) ) {
++			$defaults = isset( $definition['defaults'] ) && is_array( $definition['defaults'] )
++				? $definition['defaults']
++				: [];
++			$assets   = isset( $definition['assets'] ) && is_array( $definition['assets'] )
++				? $definition['assets']
++				: [];
++		}
++
++		$merged_props = array_merge( $defaults, $props );
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_props = apply_filters( 'neora_theme_component_props', $merged_props, $clean_slug );
++			if ( is_array( $filtered_props ) ) {
++				$merged_props = $filtered_props;
++			}
++		}
++
++		$this->request_component_assets( $clean_slug, $assets );
++		$this->rendered[ $clean_slug ] = true;
++
++		$html          = '';
++		$template_slug = ( is_array( $definition ) && ! empty( $definition['template'] ) && is_string( $definition['template'] ) )
++			? $definition['template']
++			: 'components/' . $clean_slug;
++
++		// Child-theme template overrides take precedence even over callable/contract renderers.
++		$child_dir      = function_exists( 'get_stylesheet_directory' ) ? (string) get_stylesheet_directory() : '';
++		$parent_dir     = defined( 'NEORA_THEME_DIR' ) ? (string) NEORA_THEME_DIR : dirname( __DIR__, 2 );
++		$located        = $this->templates->locate( $template_slug, '', $merged_props );
++		$is_child_tpl   = '' !== $located && '' !== $child_dir && $child_dir !== $parent_dir && 0 === strpos( $located, rtrim( $child_dir, '/\\' ) . '/' );
++
++		if ( $definition instanceof ComponentContract && ! $is_child_tpl ) {
++			$html = $definition->render( $merged_props );
++		} elseif ( is_array( $definition ) && isset( $definition['render_callback'] ) && is_callable( $definition['render_callback'] ) && ! $is_child_tpl ) {
++			$html = (string) call_user_func( $definition['render_callback'], $merged_props );
++		} elseif ( '' !== $located ) {
++			$html = $this->templates->render( $template_slug, $merged_props );
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_html = apply_filters( 'neora_theme_render_component', $html, $clean_slug, $merged_props );
++			if ( is_string( $filtered_html ) ) {
++				$html = $filtered_html;
++			}
++		}
++
++		if ( $echo ) {
++			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component templates and contracts escape their own output.
++		}
++
++		return $html;
++	}
++
++	/**
++	 * Normalize arbitrary CSS class string or array into safe sanitized class list.
++	 *
++	 * @param string|array<int, string> $classes Input class string or array.
++	 */
++	public static function sanitize_class_list( string|array $classes ): string {
++		$items = is_array( $classes ) ? $classes : preg_split( '/\s+/', trim( $classes ) );
++		if ( ! is_array( $items ) ) {
++			return '';
++		}
++
++		$clean = [];
++		foreach ( $items as $item ) {
++			if ( ! is_string( $item ) ) {
++				continue;
++			}
++			$safe = function_exists( 'sanitize_html_class' )
++				? (string) sanitize_html_class( $item )
++				: ( preg_replace( '/[^A-Za-z0-9_-]/', '', $item ) ?? '' );
++			if ( '' !== $safe ) {
++				$clean[] = $safe;
++			}
++		}
++
++		return implode( ' ', array_unique( $clean ) );
++	}
++
++	/**
++	 * Queue conditional styles and scripts declared by a rendered component.
++	 *
++	 * @param array<string, mixed> $assets Component asset declaration.
++	 */
++	private function request_component_assets( string $slug, array $assets ): void {
++		if ( ! empty( $assets['styles'] ) && is_array( $assets['styles'] ) ) {
++			foreach ( $assets['styles'] as $item ) {
++				if ( ! is_array( $item ) || empty( $item['handle'] ) || empty( $item['entry'] ) ) {
++					continue;
++				}
++				$this->assets->request_style(
++					(string) $item['handle'],
++					(string) $item['entry'],
++					isset( $item['deps'] ) && is_array( $item['deps'] ) ? $item['deps'] : []
++				);
++			}
++		}
++
++		if ( ! empty( $assets['scripts'] ) && is_array( $assets['scripts'] ) ) {
++			foreach ( $assets['scripts'] as $item ) {
++				if ( ! is_array( $item ) || empty( $item['handle'] ) || empty( $item['entry'] ) ) {
++					continue;
++				}
++				$this->assets->request_script(
++					(string) $item['handle'],
++					(string) $item['entry'],
++					isset( $item['deps'] ) && is_array( $item['deps'] ) ? $item['deps'] : [],
++					isset( $item['in_footer'] ) ? (bool) $item['in_footer'] : true,
++					isset( $item['strategy'] ) && is_string( $item['strategy'] ) ? $item['strategy'] : 'defer'
++				);
++			}
++		}
++
++		if ( function_exists( 'do_action' ) ) {
++			do_action( 'neora_theme_component_assets', $slug, $this->assets );
++		}
++	}
++
++	/**
++	 * Normalize component slug while rejecting path traversal segments.
++	 */
++	private static function sanitize_slug( string $slug ): string {
++		$normalized = str_replace( [ '\\', "\0" ], [ '/', '' ], strtolower( trim( $slug ) ) );
++		$parts      = explode( '/', $normalized );
++		$clean      = [];
++
++		foreach ( $parts as $part ) {
++			if ( '' === $part || '.' === $part || '..' === $part ) {
++				continue;
++			}
++			$safe = preg_replace( '/[^a-z0-9\-_]/', '', $part ) ?? '';
++			if ( '' !== $safe ) {
++				$clean[] = $safe;
++			}
++		}
++
++		return implode( '/', $clean );
++	}
++}
+diff --git a/themes/neora-theme/inc/Core/ThemeKernel.php b/themes/neora-theme/inc/Core/ThemeKernel.php
+index b05f172..51342f1 100644
+--- a/themes/neora-theme/inc/Core/ThemeKernel.php
++++ b/themes/neora-theme/inc/Core/ThemeKernel.php
+@@ -15,6 +15,7 @@ declare(strict_types=1);
+ namespace NeoraTheme\Core;
+ 
+ use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Components\ComponentRegistry;
+ use NeoraTheme\Compat\LocaleContext;
+ use NeoraTheme\Compat\SeoCompat;
+ use NeoraTheme\DesignSystem\DesignSystemEngine;
+@@ -33,6 +34,8 @@ final class ThemeKernel {
+ 
+ 	private DesignSystemEngine $design_system;
+ 
++	private ComponentRegistry $components;
++
+ 	private bool $booted = false;
+ 
+ 	private bool $tokens_injected = false;
+@@ -42,13 +45,15 @@ final class ThemeKernel {
+ 		?SeoCompat $seo = null,
+ 		?TemplateLocator $templates = null,
+ 		?AssetManager $assets = null,
+-		?DesignSystemEngine $design_system = null
++		?DesignSystemEngine $design_system = null,
++		?ComponentRegistry $components = null
+ 	) {
+ 		$this->i18n          = $i18n ?? new LocaleContext();
+ 		$this->seo           = $seo ?? new SeoCompat();
+ 		$this->templates     = $templates ?? new TemplateLocator();
+ 		$this->assets        = $assets ?? new AssetManager( $this->i18n );
+ 		$this->design_system = $design_system ?? new DesignSystemEngine( $this->i18n );
++		$this->components    = $components ?? new ComponentRegistry( $this->templates, $this->assets );
+ 	}
+ 
+ 	/**
+@@ -69,6 +74,7 @@ final class ThemeKernel {
+ 		if ( null !== self::$instance ) {
+ 			self::$instance->assets->reset();
+ 			self::$instance->design_system->reset();
++			self::$instance->components->reset();
+ 			self::$instance = null;
+ 		}
+ 	}
+@@ -121,6 +127,7 @@ final class ThemeKernel {
+ 	 * Configure WordPress theme supports, textdomain, and navigation menus.
+ 	 */
+ 	public function setup_theme(): void {
++		$this->components->register_defaults();
+ 		$lang_dir = ( defined( 'NEORA_THEME_DIR' ) ? NEORA_THEME_DIR : dirname( __DIR__, 2 ) ) . '/languages';
+ 
+ 		if ( function_exists( 'load_theme_textdomain' ) ) {
+@@ -224,4 +231,8 @@ final class ThemeKernel {
+ 	public function design_system(): DesignSystemEngine {
+ 		return $this->design_system;
+ 	}
++
++	public function components(): ComponentRegistry {
++		return $this->components;
++	}
+ }
+diff --git a/themes/neora-theme/inc/helpers.php b/themes/neora-theme/inc/helpers.php
+index 1e749b4..d804741 100644
+--- a/themes/neora-theme/inc/helpers.php
++++ b/themes/neora-theme/inc/helpers.php
+@@ -11,6 +11,8 @@
+ declare(strict_types=1);
+ 
+ use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Components\ComponentContract;
++use NeoraTheme\Components\ComponentRegistry;
+ use NeoraTheme\Core\ThemeKernel;
+ use NeoraTheme\DesignSystem\DesignSystemEngine;
+ use NeoraTheme\Templates\TemplateLocator;
+@@ -120,3 +122,34 @@ if ( ! function_exists( 'neora_theme_get_token' ) ) {
+ 		return neora_theme_design_system()->get_token( $key, $default );
+ 	}
+ }
++
++if ( ! function_exists( 'neora_theme_components' ) ) {
++	/**
++	 * Return the active ComponentRegistry service.
++	 */
++	function neora_theme_components(): ComponentRegistry {
++		return neora_theme_kernel()->components();
++	}
++}
++
++if ( ! function_exists( 'neora_theme_register_component' ) ) {
++	/**
++	 * Register or override a component definition on the theme registry.
++	 *
++	 * @param array<string, mixed>|ComponentContract $definition Component contract or config array.
++	 */
++	function neora_theme_register_component( string $slug, array|ComponentContract $definition ): bool {
++		return neora_theme_components()->register( $slug, $definition );
++	}
++}
++
++if ( ! function_exists( 'neora_theme_render_component' ) ) {
++	/**
++	 * Render a registered component using shared prop normalization and assets.
++	 *
++	 * @param array<string, mixed> $props Component props.
++	 */
++	function neora_theme_render_component( string $slug, array $props = [], bool $echo = false ): string {
++		return neora_theme_components()->render( $slug, $props, $echo );
++	}
++}
+diff --git a/themes/neora-theme/src/components/modal.js b/themes/neora-theme/src/components/modal.js
+new file mode 100644
+index 0000000..d96230d
+--- /dev/null
++++ b/themes/neora-theme/src/components/modal.js
+@@ -0,0 +1,105 @@
++/**
++ * Neora UI Component — Conditional Accessible Modal Controller.
++ */
++
++export function initModals(root = document) {
++	if (!root || typeof root.querySelectorAll !== 'function') {
++		return null;
++	}
++
++	let activeModal = null;
++	let lastTrigger = null;
++
++	const getModal = (id) => {
++		if (!id) {
++			return null;
++		}
++		if (typeof root.getElementById === 'function') {
++			return root.getElementById(id);
++		}
++		return root.querySelector(`[id="${id}"]`);
++	};
++
++	const closeModal = (modalEl) => {
++		if (!modalEl) {
++			return;
++		}
++		modalEl.setAttribute('aria-hidden', 'true');
++		modalEl.setAttribute('hidden', '');
++		if (activeModal === modalEl) {
++			activeModal = null;
++		}
++		if (lastTrigger && typeof lastTrigger.focus === 'function') {
++			lastTrigger.focus();
++			lastTrigger = null;
++		}
++	};
++
++	const openModal = (id, trigger = null) => {
++		const modalEl = getModal(id);
++		if (!modalEl) {
++			return false;
++		}
++		if (activeModal && activeModal !== modalEl) {
++			closeModal(activeModal);
++		}
++		lastTrigger = trigger;
++		activeModal = modalEl;
++		if (typeof modalEl.removeAttribute === 'function') {
++			modalEl.removeAttribute('hidden');
++		}
++		modalEl.setAttribute('aria-hidden', 'false');
++		const closeBtn = typeof modalEl.querySelector === 'function'
++			? modalEl.querySelector('[data-neora-modal-close]')
++			: null;
++		if (closeBtn && typeof closeBtn.focus === 'function') {
++			closeBtn.focus();
++		}
++		return true;
++	};
++
++	const handleClick = (event) => {
++		const target = event && event.target;
++		if (!target || typeof target.closest !== 'function') {
++			return;
++		}
++		const opener = target.closest('[data-neora-modal-open]');
++		if (opener) {
++			const id = opener.getAttribute('data-neora-modal-open');
++			openModal(id, opener);
++			return;
++		}
++		const closer = target.closest('[data-neora-modal-close]');
++		if (closer) {
++			const id = closer.getAttribute('data-neora-modal-close');
++			closeModal(getModal(id) || activeModal);
++		}
++	};
++
++	const handleKeyDown = (event) => {
++		if (event && event.key === 'Escape' && activeModal) {
++			closeModal(activeModal);
++		}
++	};
++
++	if (typeof root.addEventListener === 'function') {
++		root.addEventListener('click', handleClick);
++		root.addEventListener('keydown', handleKeyDown);
++	}
++
++	return {
++		openModal,
++		closeModal,
++		getActiveModal: () => activeModal,
++		destroy: () => {
++			if (typeof root.removeEventListener === 'function') {
++				root.removeEventListener('click', handleClick);
++				root.removeEventListener('keydown', handleKeyDown);
++			}
++		},
++	};
++}
++
++if (typeof document !== 'undefined') {
++	initModals(document);
++}
+diff --git a/themes/neora-theme/src/components/tabs.js b/themes/neora-theme/src/components/tabs.js
+new file mode 100644
+index 0000000..d2a016d
+--- /dev/null
++++ b/themes/neora-theme/src/components/tabs.js
+@@ -0,0 +1,89 @@
++/**
++ * Neora UI Component — Conditional Accessible Tabs Controller.
++ */
++
++export function initTabs(root = document) {
++	if (!root || typeof root.querySelectorAll !== 'function') {
++		return null;
++	}
++
++	const tabGroups = Array.from(root.querySelectorAll('[data-neora-tabs]'));
++	const cleanups = [];
++
++	for (const group of tabGroups) {
++		const triggers = Array.from(group.querySelectorAll('[data-neora-tab-trigger]'));
++		const panels = Array.from(group.querySelectorAll('[data-neora-tab-panel]'));
++		if (!triggers.length || !panels.length) {
++			continue;
++		}
++
++		const activate = (idx, focusTab = false) => {
++			for (let i = 0; i < triggers.length; i += 1) {
++				const selected = i === idx;
++				triggers[i].setAttribute('aria-selected', selected ? 'true' : 'false');
++				triggers[i].setAttribute('tabindex', selected ? '0' : '-1');
++				if (selected && focusTab && typeof triggers[i].focus === 'function') {
++					triggers[i].focus();
++				}
++			}
++			for (let i = 0; i < panels.length; i += 1) {
++				const selected = i === idx;
++				if (selected && typeof panels[i].removeAttribute === 'function') {
++					panels[i].removeAttribute('hidden');
++				} else {
++					panels[i].setAttribute('hidden', '');
++				}
++			}
++		};
++
++		const onClick = (event) => {
++			const target = event && event.target;
++			const trigger = target && typeof target.closest === 'function'
++				? target.closest('[data-neora-tab-trigger]')
++				: null;
++			if (!trigger) {
++				return;
++			}
++			const idx = Number(trigger.getAttribute('data-neora-tab-trigger'));
++			if (!Number.isNaN(idx)) {
++				activate(idx);
++			}
++		};
++
++		const onKeyDown = (event) => {
++			const target = event && event.target;
++			const idx = triggers.indexOf(target);
++			if (idx === -1 || !event) {
++				return;
++			}
++			if (event.key === 'ArrowRight') {
++				activate((idx + 1) % triggers.length, true);
++			} else if (event.key === 'ArrowLeft') {
++				activate((idx - 1 + triggers.length) % triggers.length, true);
++			}
++		};
++
++		if (typeof group.addEventListener === 'function') {
++			group.addEventListener('click', onClick);
++			group.addEventListener('keydown', onKeyDown);
++			cleanups.push(() => {
++				if (typeof group.removeEventListener === 'function') {
++					group.removeEventListener('click', onClick);
++					group.removeEventListener('keydown', onKeyDown);
++				}
++			});
++		}
++	}
++
++	return {
++		destroy: () => {
++			for (const fn of cleanups) {
++				fn();
++			}
++		},
++	};
++}
++
++if (typeof document !== 'undefined') {
++	initTabs(document);
++}
+diff --git a/themes/neora-theme/src/styles/layers/components.css b/themes/neora-theme/src/styles/layers/components.css
+new file mode 100644
+index 0000000..ae7f153
+--- /dev/null
++++ b/themes/neora-theme/src/styles/layers/components.css
+@@ -0,0 +1,137 @@
++.neora-container--narrow {
++	--neora-container-max: 52rem;
++}
++
++.neora-container--wide {
++	--neora-container-max: 90rem;
++}
++
++.neora-grid {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-md, 1rem);
++}
++
++.neora-grid--gap-lg {
++	gap: var(--neora-space-lg, 1.5rem);
++}
++
++@media (width >= 48rem) {
++	.neora-grid--cols-2 {
++		grid-template-columns: repeat(2, minmax(0, 1fr));
++	}
++
++	.neora-grid--cols-3,
++	.neora-grid--cols-4 {
++		grid-template-columns: repeat(2, minmax(0, 1fr));
++	}
++}
++
++@media (width >= 64rem) {
++	.neora-grid--cols-3 {
++		grid-template-columns: repeat(3, minmax(0, 1fr));
++	}
++
++	.neora-grid--cols-4 {
++		grid-template-columns: repeat(4, minmax(0, 1fr));
++	}
++}
++
++.neora-card {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-sm, 0.75rem);
++	padding: var(--neora-card-padding, var(--neora-space-lg, 1.5rem));
++	background-color: var(--neora-card-bg, var(--neora-color-surface-elevated, #fff));
++	border: 1px solid var(--neora-card-border, var(--neora-color-border, #e5e7eb));
++	border-radius: var(--neora-card-radius, var(--neora-radius-md, 0.5rem));
++	box-shadow: var(--neora-shadow-sm, none);
++}
++
++.neora-card__title {
++	margin-block: 0;
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-size: var(--neora-text-xl, 1.25rem);
++}
++
++.neora-card__body {
++	margin-block: 0;
++	color: var(--neora-color-text-muted, #4b5563);
++}
++
++.neora-card__actions {
++	margin-block-start: auto;
++	padding-block-start: var(--neora-space-xs, 0.5rem);
++}
++
++.neora-modal {
++	position: fixed;
++	inset: 0;
++	z-index: var(--neora-z-modal, 200);
++	display: grid;
++	place-items: center;
++	padding: var(--neora-gutter, 1rem);
++}
++
++.neora-modal__backdrop {
++	position: fixed;
++	inset: 0;
++	background-color: rgb(15 23 42 / 48%);
++}
++
++.neora-modal__panel {
++	position: relative;
++	z-index: 1;
++	inline-size: min(100%, 34rem);
++	max-block-size: 90dvb;
++	overflow: auto;
++	padding: var(--neora-card-padding, var(--neora-space-lg, 1.5rem));
++	background-color: var(--neora-card-bg, var(--neora-color-surface-elevated, #fff));
++	border-radius: var(--neora-card-radius, var(--neora-radius-md, 0.5rem));
++	box-shadow: var(--neora-shadow-md, 0 4px 12px rgb(15 23 42 / 12%));
++}
++
++.neora-modal__header {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	gap: var(--neora-space-sm, 0.75rem);
++	margin-block-end: var(--neora-space-md, 1rem);
++}
++
++.neora-modal__title {
++	margin-block: 0;
++	font-size: var(--neora-text-xl, 1.25rem);
++}
++
++.neora-modal__close {
++	padding-block: var(--neora-space-2xs, 0.25rem);
++	padding-inline: var(--neora-space-xs, 0.5rem);
++	background-color: transparent;
++	border: 1px solid var(--neora-color-border, #e5e7eb);
++	border-radius: var(--neora-radius-sm, 0.25rem);
++	cursor: pointer;
++}
++
++.neora-tabs__list {
++	display: flex;
++	flex-wrap: wrap;
++	gap: var(--neora-space-xs, 0.5rem);
++	border-block-end: 1px solid var(--neora-color-border, #e5e7eb);
++	margin-block-end: var(--neora-space-md, 1rem);
++}
++
++.neora-tabs__tab {
++	padding-block: var(--neora-space-xs, 0.5rem);
++	padding-inline: var(--neora-space-md, 1rem);
++	background-color: transparent;
++	border: 0;
++	border-block-end: 2px solid transparent;
++	cursor: pointer;
++	font-weight: 600;
++}
++
++.neora-tabs__tab[aria-selected="true"] {
++	color: var(--neora-color-primary, #1d4ed8);
++	border-block-end-color: var(--neora-color-primary, #1d4ed8);
++}
+diff --git a/themes/neora-theme/src/styles/layers/primitives.css b/themes/neora-theme/src/styles/layers/primitives.css
+new file mode 100644
+index 0000000..cb7bc2e
+--- /dev/null
++++ b/themes/neora-theme/src/styles/layers/primitives.css
+@@ -0,0 +1,86 @@
++.neora-btn {
++	display: inline-flex;
++	align-items: center;
++	justify-content: center;
++	gap: var(--neora-space-xs, 0.5rem);
++	padding-block: var(--neora-space-xs, 0.5rem);
++	padding-inline: var(--neora-space-md, 1rem);
++	font-weight: 600;
++	line-height: var(--neora-leading-tight, 1.25);
++	text-decoration: none;
++	border: 1px solid transparent;
++	border-radius: var(--neora-button-radius, var(--neora-radius-sm, 0.25rem));
++	cursor: pointer;
++	transition:
++		background-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease),
++		border-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease),
++		color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease);
++}
++
++.neora-btn--primary {
++	color: var(--neora-button-text, var(--neora-color-primary-contrast, #fff));
++	background-color: var(--neora-button-bg, var(--neora-color-primary, #1d4ed8));
++}
++
++.neora-btn--primary:hover {
++	background-color: var(--neora-button-bg-hover, var(--neora-color-primary-hover, #1e40af));
++}
++
++.neora-btn--secondary {
++	color: var(--neora-color-text, #111827);
++	background-color: var(--neora-color-surface, #fff);
++	border-color: var(--neora-color-border-strong, #d1d5db);
++}
++
++.neora-btn--secondary:hover {
++	background-color: var(--neora-color-surface-muted, #f9fafb);
++}
++
++.neora-btn--sm {
++	padding-block: var(--neora-space-2xs, 0.25rem);
++	padding-inline: var(--neora-space-sm, 0.75rem);
++	font-size: var(--neora-text-sm, 0.875rem);
++}
++
++.neora-btn--lg {
++	padding-block: var(--neora-space-sm, 0.75rem);
++	padding-inline: var(--neora-space-lg, 1.5rem);
++	font-size: var(--neora-text-lg, 1.125rem);
++}
++
++.neora-badge {
++	display: inline-flex;
++	align-items: center;
++	padding-block: var(--neora-space-2xs, 0.25rem);
++	padding-inline: var(--neora-space-sm, 0.75rem);
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 600;
++	border-radius: var(--neora-radius-pill, 9999px);
++	color: var(--neora-color-text, #111827);
++	background-color: var(--neora-color-surface-muted, #f9fafb);
++	border: 1px solid var(--neora-color-border, #e5e7eb);
++}
++
++.neora-badge--accent {
++	color: var(--neora-color-primary, #1d4ed8);
++	border-color: var(--neora-color-primary, #1d4ed8);
++}
++
++.neora-heading {
++	margin-block: 0;
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	line-height: var(--neora-leading-tight, 1.25);
++	color: var(--neora-color-text, #111827);
++}
++
++.neora-heading--3xl {
++	font-size: var(--neora-text-3xl, 1.875rem);
++}
++
++.neora-heading--2xl {
++	font-size: var(--neora-text-2xl, 1.5rem);
++}
++
++.neora-heading--xl {
++	font-size: var(--neora-text-xl, 1.25rem);
++}
+diff --git a/themes/neora-theme/src/styles/layers/sections.css b/themes/neora-theme/src/styles/layers/sections.css
+new file mode 100644
+index 0000000..252ac97
+--- /dev/null
++++ b/themes/neora-theme/src/styles/layers/sections.css
+@@ -0,0 +1,45 @@
++.neora-hero {
++	padding-block: var(--neora-space-2xl, 4rem);
++}
++
++.neora-hero__inner {
++	display: flex;
++	flex-direction: column;
++	align-items: flex-start;
++	gap: var(--neora-space-md, 1rem);
++}
++
++.neora-hero--center .neora-hero__inner {
++	align-items: center;
++	text-align: center;
++}
++
++.neora-hero__subtitle {
++	margin-block: 0;
++	max-inline-size: 62ch;
++	color: var(--neora-color-text-muted, #4b5563);
++	font-size: var(--neora-text-lg, 1.125rem);
++}
++
++.neora-hero__actions {
++	display: flex;
++	flex-wrap: wrap;
++	gap: var(--neora-space-sm, 0.75rem);
++	padding-block-start: var(--neora-space-xs, 0.5rem);
++}
++
++.neora-feature-section {
++	padding-block: var(--neora-space-xl, 2.5rem);
++}
++
++.neora-section-header {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-xs, 0.5rem);
++	margin-block-end: var(--neora-space-lg, 1.5rem);
++}
++
++.neora-section-header__subtitle {
++	margin-block: 0;
++	color: var(--neora-color-text-muted, #4b5563);
++}
+diff --git a/themes/neora-theme/src/styles/main.css b/themes/neora-theme/src/styles/main.css
+index a49ef76..0c16339 100644
+--- a/themes/neora-theme/src/styles/main.css
++++ b/themes/neora-theme/src/styles/main.css
+@@ -2,4 +2,7 @@
+ 
+ @import url("./layers/reset.css") layer(neora.reset);
+ @import url("./layers/tokens.css") layer(neora.tokens);
++@import url("./layers/primitives.css") layer(neora.primitives);
+ @import url("./layers/shell.css") layer(neora.components);
++@import url("./layers/components.css") layer(neora.components);
++@import url("./layers/sections.css") layer(neora.sections);
+diff --git a/themes/neora-theme/tests/js/smoke.test.mjs b/themes/neora-theme/tests/js/smoke.test.mjs
+index f401ee2..40d32a5 100644
+--- a/themes/neora-theme/tests/js/smoke.test.mjs
++++ b/themes/neora-theme/tests/js/smoke.test.mjs
+@@ -5,6 +5,7 @@ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ import { NEORA_THEME_VERSION, bootNeoraTheme } from '../../src/main.js';
+ import { initNavigation } from '../../src/modules/navigation.js';
++import { initModals } from '../../src/components/modal.js';
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+ const themeRoot = path.resolve(__dirname, '../..');
+@@ -178,3 +179,56 @@ test('Phase 3 design-system tokens.default.json defines 4-tier schema and CSS la
+ 	const css = fs.readFileSync(path.join(themeRoot, 'src/styles/main.css'), 'utf8');
+ 	assert.match(css, /@import\s+url\(["']\.\/layers\/tokens\.css["']\)\s+layer\(neora\.tokens\);/);
+ });
++
++test('Phase 4 conditional modal controller opens, closes on Escape, and restores focus', () => {
++	const modalAttrs = new Map([['aria-hidden', 'true'], ['hidden', '']]);
++	let closeFocused = false;
++	let triggerFocused = false;
++	const listeners = new Map();
++
++	const closeBtn = {
++		getAttribute: (name) => (name === 'data-neora-modal-close' ? 'demo-modal' : null),
++		closest: (sel) => (sel === '[data-neora-modal-close]' ? closeBtn : null),
++		focus: () => { closeFocused = true; },
++	};
++	const triggerBtn = {
++		getAttribute: (name) => (name === 'data-neora-modal-open' ? 'demo-modal' : null),
++		closest: (sel) => (sel === '[data-neora-modal-open]' ? triggerBtn : null),
++		focus: () => { triggerFocused = true; },
++	};
++	const modalEl = {
++		id: 'demo-modal',
++		setAttribute: (k, v) => modalAttrs.set(k, v),
++		removeAttribute: (k) => modalAttrs.delete(k),
++		querySelector: () => closeBtn,
++	};
++
++	const fakeDoc = {
++		querySelectorAll: () => [],
++		getElementById: (id) => (id === 'demo-modal' ? modalEl : null),
++		addEventListener: (type, fn) => listeners.set(type, fn),
++		removeEventListener: (type) => listeners.delete(type),
++	};
++
++	const controller = initModals(fakeDoc);
++	assert.ok(controller);
++
++	listeners.get('click')({ target: triggerBtn });
++	assert.equal(modalAttrs.get('aria-hidden'), 'false');
++	assert.equal(modalAttrs.has('hidden'), false);
++	assert.equal(closeFocused, true);
++
++	listeners.get('keydown')({ key: 'Escape' });
++	assert.equal(modalAttrs.get('aria-hidden'), 'true');
++	assert.equal(modalAttrs.has('hidden'), true);
++	assert.equal(triggerFocused, true);
++
++	controller.destroy();
++});
++
++test('Phase 4 imports primitives, components, and sections CSS cascade layers', () => {
++	const css = fs.readFileSync(path.join(themeRoot, 'src/styles/main.css'), 'utf8');
++	assert.match(css, /layer\(neora\.primitives\)/);
++	assert.match(css, /layer\(neora\.components\)/);
++	assert.match(css, /layer\(neora\.sections\)/);
++});
+diff --git a/themes/neora-theme/tests/php/Phase4ComponentTest.php b/themes/neora-theme/tests/php/Phase4ComponentTest.php
+new file mode 100644
+index 0000000..2d48869
+--- /dev/null
++++ b/themes/neora-theme/tests/php/Phase4ComponentTest.php
+@@ -0,0 +1,225 @@
++<?php
++/**
++ * Unit & integration tests for Phase 4 ComponentRegistry, ComponentContract,
++ * built-in component templates, child overrides, and conditional asset loading.
++ *
++ * @package NeoraTheme\Tests
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Tests;
++
++use Brain\Monkey;
++use Brain\Monkey\Filters;
++use Brain\Monkey\Functions;
++use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Compat\LocaleContext;
++use NeoraTheme\Components\ComponentContract;
++use NeoraTheme\Components\ComponentRegistry;
++use NeoraTheme\Core\ThemeKernel;
++use NeoraTheme\Templates\TemplateLocator;
++use PHPUnit\Framework\TestCase;
++
++final class Phase4ComponentTest extends TestCase {
++	private string $temp_dir = '';
++
++	protected function setUp(): void {
++		parent::setUp();
++		Monkey\setUp();
++		Functions\stubTranslationFunctions();
++		Functions\stubEscapeFunctions();
++		Functions\when( 'sanitize_key' )->alias(
++			static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? ''
++		);
++		Functions\when( 'sanitize_html_class' )->alias(
++			static fn( string $cls ): string => preg_replace( '/[^A-Za-z0-9_-]/', '', $cls ) ?? ''
++		);
++		ThemeKernel::reset();
++		$this->temp_dir = sys_get_temp_dir() . '/neora-comp-test-' . uniqid( '', true );
++		mkdir( $this->temp_dir, 0777, true );
++	}
++
++	protected function tearDown(): void {
++		$this->remove_dir( $this->temp_dir );
++		ThemeKernel::reset();
++		Monkey\tearDown();
++		parent::tearDown();
++	}
++
++	public function test_builtin_components_render_and_request_conditional_assets_only_on_render(): void {
++		$parent_dir = $this->temp_dir . '/parent';
++		mkdir( $parent_dir . '/dist/.vite', 0777, true );
++		file_put_contents(
++			$parent_dir . '/dist/.vite/manifest.json',
++			json_encode(
++				[
++					'src/styles/main.css'      => [ 'file' => 'css/styles-1.css' ],
++					'src/main.js'              => [ 'file' => 'js/main-1.js' ],
++					'src/components/modal.js'  => [ 'file' => 'js/component-modal-1.js' ],
++					'src/components/tabs.js'   => [ 'file' => 'js/component-tabs-1.js' ],
++				]
++			)
++		);
++
++		Functions\when( 'get_template_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory_uri' )->justReturn( NEORA_THEME_URI );
++		Functions\when( 'home_url' )->justReturn( 'https://example.test/' );
++		Functions\when( 'is_rtl' )->justReturn( false );
++		Functions\when( 'get_locale' )->justReturn( 'en_US' );
++
++		$enqueued_scripts = [];
++		Functions\when( 'wp_enqueue_style' )->justReturn( true );
++		Functions\when( 'wp_localize_script' )->justReturn( true );
++		Functions\when( 'wp_enqueue_script' )->alias(
++			static function ( string $handle, string $src ) use ( &$enqueued_scripts ): void {
++				$enqueued_scripts[ $handle ] = $src;
++			}
++		);
++
++		$assets   = new AssetManager( new LocaleContext(), $parent_dir, 'https://example.test/wp-content/themes/neora-theme' );
++		$registry = new ComponentRegistry( new TemplateLocator(), $assets );
++
++		// Render simple primitive first -> conditional modal JS must NOT be queued yet.
++		$btn_html = $registry->render(
++			'primitives/button',
++			[
++				'label'   => 'Get Started',
++				'href'    => 'https://example.test/start',
++				'variant' => 'primary',
++			]
++		);
++
++		$this->assertStringContainsString( 'class="neora-btn neora-btn--primary neora-btn--md"', $btn_html );
++		$this->assertStringContainsString( 'href="https://example.test/start"', $btn_html );
++
++		$assets->enqueue_frontend();
++		$this->assertArrayNotHasKey( 'neora-component-modal', $enqueued_scripts );
++		$this->assertArrayNotHasKey( 'neora-component-tabs', $enqueued_scripts );
++
++		// Now render modal -> conditional asset queues cleanly even post-enqueue.
++		$modal_html = $registry->render(
++			'ui/modal',
++			[
++				'id'      => 'promo-dialog',
++				'title'   => 'Special Offer',
++				'content' => 'Welcome aboard.',
++			]
++		);
++
++		$this->assertStringContainsString( 'id="promo-dialog"', $modal_html );
++		$this->assertStringContainsString( 'role="dialog"', $modal_html );
++		$this->assertArrayHasKey( 'neora-component-modal', $enqueued_scripts );
++		$this->assertSame(
++			'https://example.test/wp-content/themes/neora-theme/dist/js/component-modal-1.js',
++			$enqueued_scripts['neora-component-modal']
++		);
++		$this->assertArrayNotHasKey( 'neora-component-tabs', $enqueued_scripts );
++	}
++
++	public function test_custom_component_contract_and_child_template_override_precedence(): void {
++		$child_dir = $this->temp_dir . '/child';
++		mkdir( $child_dir . '/components/custom', 0777, true );
++		file_put_contents(
++			$child_dir . '/components/custom/pricing.php',
++			'<?php echo "CHILD_OVERRIDE:" . esc_html( (string) ( $neora_args["plan"] ?? "" ) );'
++		);
++
++		Functions\when( 'get_template_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory' )->justReturn( $child_dir );
++		Filters\expectApplied( 'neora_theme_template_paths' )
++			->zeroOrMoreTimes()
++			->andReturn( [ $child_dir, NEORA_THEME_DIR ] );
++
++		$assets   = new AssetManager( new LocaleContext() );
++		$registry = new ComponentRegistry( new TemplateLocator(), $assets );
++
++		$contract = new class() implements ComponentContract {
++			public function get_slug(): string {
++				return 'custom/banner';
++			}
++
++			public function get_default_props(): array {
++				return [ 'headline' => 'Default Headline' ];
++			}
++
++			public function get_assets(): array {
++				return [];
++			}
++
++			public function render( array $props ): string {
++				return '<div class="neora-custom-banner">' . esc_html( (string) $props['headline'] ) . '</div>';
++			}
++		};
++
++		$this->assertTrue( $registry->register( $contract->get_slug(), $contract ) );
++		$this->assertTrue( $registry->register( 'custom/pricing', [ 'defaults' => [ 'plan' => 'Starter' ] ] ) );
++
++		$banner_html  = $registry->render( 'custom/banner' );
++		$pricing_html = $registry->render( 'custom/pricing', [ 'plan' => 'Enterprise' ] );
++
++		$this->assertSame( '<div class="neora-custom-banner">Default Headline</div>', $banner_html );
++		$this->assertSame( 'CHILD_OVERRIDE:Enterprise', $pricing_html );
++		$this->assertContains( 'custom/banner', $registry->get_rendered_slugs() );
++		$this->assertSame( '', $registry->render( '../../wp-config' ) );
++	}
++
++	public function test_hero_and_feature_grid_compose_nested_components_and_tabs_renders_accessible_markup(): void {
++		Functions\when( 'get_template_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory' )->justReturn( NEORA_THEME_DIR );
++
++		$registry = ThemeKernel::instance()->components();
++
++		$hero = $registry->render(
++			'sections/hero',
++			[
++				'eyebrow'       => 'New Release',
++				'title'         => 'Custom Client Platform',
++				'subtitle'      => 'Built on tokens.',
++				'primary_label' => 'Explore',
++				'primary_href'  => 'https://example.test/explore',
++				'align'         => 'center',
++			]
++		);
++		$this->assertStringContainsString( 'neora-hero--center', $hero );
++		$this->assertStringContainsString( 'neora-badge--accent', $hero );
++		$this->assertStringContainsString( '<h1 class="neora-heading neora-heading--3xl neora-hero__title">Custom Client Platform</h1>', $hero );
++
++		$tabs = $registry->render(
++			'ui/tabs',
++			[
++				'id'    => 'spec-tabs',
++				'items' => [
++					[ 'title' => 'Overview', 'content' => 'First panel' ],
++					[ 'title' => 'Pricing', 'content' => 'Second panel' ],
++				],
++			]
++		);
++		$this->assertStringContainsString( 'role="tablist"', $tabs );
++		$this->assertStringContainsString( 'aria-selected="true"', $tabs );
++		$this->assertStringContainsString( 'aria-controls="spec-tabs-panel-1"', $tabs );
++	}
++
++	private function remove_dir( string $dir ): void {
++		if ( '' === $dir || ! is_dir( $dir ) ) {
++			return;
++		}
++		$items = scandir( $dir );
++		if ( ! is_array( $items ) ) {
++			return;
++		}
++		foreach ( $items as $item ) {
++			if ( '.' === $item || '..' === $item ) {
++				continue;
++			}
++			$path = $dir . '/' . $item;
++			if ( is_dir( $path ) ) {
++				$this->remove_dir( $path );
++			} else {
++				unlink( $path );
++			}
++		}
++		rmdir( $dir );
++	}
++}
+diff --git a/vite.config.mjs b/vite.config.mjs
+index 5e25372..8273f8b 100644
+--- a/vite.config.mjs
++++ b/vite.config.mjs
+@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
+ import { defineConfig } from 'vite';
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
++
+ const ALLOWED_THEMES = ['neora-theme', 'neora-child-starter'];
+ 
+ export function createThemeViteConfig(targetTheme = process.env.NEORA_THEME || 'neora-theme') {
+@@ -23,6 +24,19 @@ export function createThemeViteConfig(targetTheme = process.env.NEORA_THEME || '
+     }
+   }
+ 
++  const conditionalDir = path.resolve(themeRoot, 'src/components');
++  if (fs.existsSync(conditionalDir) && fs.statSync(conditionalDir).isDirectory()) {
++    for (const fileName of fs.readdirSync(conditionalDir).sort()) {
++      const ext = path.extname(fileName).toLowerCase();
++      if (ext !== '.js' && ext !== '.css') {
++        continue;
++      }
++      const base = path.basename(fileName, ext);
++      const key = `component-${base}${ext === '.css' ? '-css' : ''}`;
++      entries[key] = path.resolve(conditionalDir, fileName);
++    }
++  }
++
+   return {
+     root: themeRoot,
+     base: './',

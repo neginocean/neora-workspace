@@ -10,6 +10,8 @@
 
 declare(strict_types=1);
 
+use NeoraStudio\NeoraCore\Contracts\AdapterRegistry;
+use NeoraStudio\NeoraCore\Contracts\PresentationAdapterInterface;
 use NeoraStudio\NeoraCore\Core\Bootstrap;
 use NeoraStudio\NeoraCore\Core\CoverImageHelper;
 use NeoraStudio\NeoraCore\Modules\Portfolio\PortfolioModule;
@@ -144,6 +146,30 @@ if ( ! function_exists( 'neora_get_brand_color' ) ) {
 		$branding = neora_get_branding_settings();
 
 		return (string) ( $branding['brand_color'] ?? BrandingService::DEFAULT_COLOR );
+	}
+}
+
+if ( ! function_exists( 'neora_adapter_registry' ) ) {
+	/**
+	 * Resolve the shared presentation AdapterRegistry instance.
+	 */
+	function neora_adapter_registry(): AdapterRegistry {
+		$app = Bootstrap::app();
+		if ( $app && $app->container()->has( 'neora.adapters' ) ) {
+			/** @var AdapterRegistry $registry */
+			$registry = $app->container()->get( 'neora.adapters' );
+			return $registry;
+		}
+		return AdapterRegistry::fallback_instance();
+	}
+}
+
+if ( ! function_exists( 'neora_register_presentation_adapter' ) ) {
+	/**
+	 * Register a theme PresentationAdapterInterface with Neora Core.
+	 */
+	function neora_register_presentation_adapter( PresentationAdapterInterface $adapter ): bool {
+		return neora_adapter_registry()->register( $adapter );
 	}
 }
 

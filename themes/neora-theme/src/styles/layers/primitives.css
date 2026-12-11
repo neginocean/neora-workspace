@@ -1,0 +1,86 @@
+.neora-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--neora-space-xs, 0.5rem);
+	padding-block: var(--neora-space-xs, 0.5rem);
+	padding-inline: var(--neora-space-md, 1rem);
+	font-weight: 600;
+	line-height: var(--neora-leading-tight, 1.25);
+	text-decoration: none;
+	border: 1px solid transparent;
+	border-radius: var(--neora-button-radius, var(--neora-radius-sm, 0.25rem));
+	cursor: pointer;
+	transition:
+		background-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease),
+		border-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease),
+		color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease);
+}
+
+.neora-btn--primary {
+	color: var(--neora-button-text, var(--neora-color-primary-contrast, #fff));
+	background-color: var(--neora-button-bg, var(--neora-color-primary, #1d4ed8));
+}
+
+.neora-btn--primary:hover {
+	background-color: var(--neora-button-bg-hover, var(--neora-color-primary-hover, #1e40af));
+}
+
+.neora-btn--secondary {
+	color: var(--neora-color-text, #111827);
+	background-color: var(--neora-color-surface, #fff);
+	border-color: var(--neora-color-border-strong, #d1d5db);
+}
+
+.neora-btn--secondary:hover {
+	background-color: var(--neora-color-surface-muted, #f9fafb);
+}
+
+.neora-btn--sm {
+	padding-block: var(--neora-space-2xs, 0.25rem);
+	padding-inline: var(--neora-space-sm, 0.75rem);
+	font-size: var(--neora-text-sm, 0.875rem);
+}
+
+.neora-btn--lg {
+	padding-block: var(--neora-space-sm, 0.75rem);
+	padding-inline: var(--neora-space-lg, 1.5rem);
+	font-size: var(--neora-text-lg, 1.125rem);
+}
+
+.neora-badge {
+	display: inline-flex;
+	align-items: center;
+	padding-block: var(--neora-space-2xs, 0.25rem);
+	padding-inline: var(--neora-space-sm, 0.75rem);
+	font-size: var(--neora-text-xs, 0.75rem);
+	font-weight: 600;
+	border-radius: var(--neora-radius-pill, 9999px);
+	color: var(--neora-color-text, #111827);
+	background-color: var(--neora-color-surface-muted, #f9fafb);
+	border: 1px solid var(--neora-color-border, #e5e7eb);
+}
+
+.neora-badge--accent {
+	color: var(--neora-color-primary, #1d4ed8);
+	border-color: var(--neora-color-primary, #1d4ed8);
+}
+
+.neora-heading {
+	margin-block: 0;
+	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
+	line-height: var(--neora-leading-tight, 1.25);
+	color: var(--neora-color-text, #111827);
+}
+
+.neora-heading--3xl {
+	font-size: var(--neora-text-3xl, 1.875rem);
+}
+
+.neora-heading--2xl {
+	font-size: var(--neora-text-2xl, 1.5rem);
+}
+
+.neora-heading--xl {
+	font-size: var(--neora-text-xl, 1.25rem);
+}

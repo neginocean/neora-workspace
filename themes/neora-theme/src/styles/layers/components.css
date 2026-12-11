@@ -1,0 +1,235 @@
+.neora-container--narrow {
+	--neora-container-max: 52rem;
+}
+
+.neora-container--wide {
+	--neora-container-max: 90rem;
+}
+
+.neora-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--neora-space-md, 1rem);
+}
+
+.neora-grid--gap-lg {
+	gap: var(--neora-space-lg, 1.5rem);
+}
+
+@media (width >= 48rem) {
+	.neora-grid--cols-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.neora-grid--cols-3,
+	.neora-grid--cols-4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (width >= 64rem) {
+	.neora-grid--cols-3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.neora-grid--cols-4 {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.neora-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--neora-space-sm, 0.75rem);
+	padding: var(--neora-card-padding, var(--neora-space-lg, 1.5rem));
+	background-color: var(--neora-card-bg, var(--neora-color-surface-elevated, #fff));
+	border: 1px solid var(--neora-card-border, var(--neora-color-border, #e5e7eb));
+	border-radius: var(--neora-card-radius, var(--neora-radius-md, 0.5rem));
+	box-shadow: var(--neora-shadow-sm, none);
+}
+
+.neora-card__title {
+	margin-block: 0;
+	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
+	font-size: var(--neora-text-xl, 1.25rem);
+}
+
+.neora-card__body {
+	margin-block: 0;
+	color: var(--neora-color-text-muted, #4b5563);
+}
+
+.neora-card__actions {
+	margin-block-start: auto;
+	padding-block-start: var(--neora-space-xs, 0.5rem);
+}
+
+.neora-modal {
+	position: fixed;
+	inset: 0;
+	z-index: var(--neora-z-modal, 200);
+	display: grid;
+	place-items: center;
+	padding: var(--neora-gutter, 1rem);
+}
+
+.neora-modal__backdrop {
+	position: fixed;
+	inset: 0;
+	background-color: rgb(15 23 42 / 48%);
+}
+
+.neora-modal__panel {
+	position: relative;
+	z-index: 1;
+	inline-size: min(100%, 34rem);
+	max-block-size: 90dvb;
+	overflow: auto;
+	padding: var(--neora-card-padding, var(--neora-space-lg, 1.5rem));
+	background-color: var(--neora-card-bg, var(--neora-color-surface-elevated, #fff));
+	border-radius: var(--neora-card-radius, var(--neora-radius-md, 0.5rem));
+	box-shadow: var(--neora-shadow-md, 0 4px 12px rgb(15 23 42 / 12%));
+}
+
+.neora-modal__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--neora-space-sm, 0.75rem);
+	margin-block-end: var(--neora-space-md, 1rem);
+}
+
+.neora-modal__title {
+	margin-block: 0;
+	font-size: var(--neora-text-xl, 1.25rem);
+}
+
+.neora-modal__close {
+	padding-block: var(--neora-space-2xs, 0.25rem);
+	padding-inline: var(--neora-space-xs, 0.5rem);
+	background-color: transparent;
+	border: 1px solid var(--neora-color-border, #e5e7eb);
+	border-radius: var(--neora-radius-sm, 0.25rem);
+	cursor: pointer;
+}
+
+.neora-tabs__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--neora-space-xs, 0.5rem);
+	border-block-end: 1px solid var(--neora-color-border, #e5e7eb);
+	margin-block-end: var(--neora-space-md, 1rem);
+}
+
+.neora-tabs__tab {
+	padding-block: var(--neora-space-xs, 0.5rem);
+	padding-inline: var(--neora-space-md, 1rem);
+	background-color: transparent;
+	border: 0;
+	border-block-end: 2px solid transparent;
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.neora-tabs__tab[aria-selected="true"] {
+	color: var(--neora-color-primary, #1d4ed8);
+	border-block-end-color: var(--neora-color-primary, #1d4ed8);
+}
+
+.neora-auth-card {
+	max-inline-size: 28rem;
+	margin-inline: auto;
+}
+
+.neora-auth-card__title {
+	margin-block: 0;
+}
+
+.neora-auth-form,
+.neora-auth-card__methods {
+	display: flex;
+	flex-direction: column;
+	gap: var(--neora-space-md, 1rem);
+}
+
+.neora-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--neora-space-2xs, 0.25rem);
+}
+
+.neora-field__label {
+	font-size: var(--neora-text-sm, 0.875rem);
+	font-weight: 600;
+}
+
+.neora-input {
+	inline-size: 100%;
+	padding-block: var(--neora-space-xs, 0.5rem);
+	padding-inline: var(--neora-space-sm, 0.75rem);
+	background-color: var(--neora-input-bg, var(--neora-color-surface, #fff));
+	border: 1px solid var(--neora-input-border, var(--neora-color-border-strong, #d1d5db));
+	border-radius: var(--neora-input-radius, var(--neora-radius-sm, 0.25rem));
+}
+
+.neora-otp-group {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: var(--neora-space-xs, 0.5rem);
+}
+
+.neora-otp-digit {
+	text-align: center;
+	font-weight: 700;
+}
+
+.neora-account {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--neora-space-lg, 1.5rem);
+}
+
+.neora-account__nav-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--neora-space-2xs, 0.25rem);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.neora-account__nav-link {
+	display: block;
+	padding-block: var(--neora-space-xs, 0.5rem);
+	padding-inline: var(--neora-space-sm, 0.75rem);
+	border-radius: var(--neora-radius-sm, 0.25rem);
+	text-decoration: none;
+	color: inherit;
+}
+
+.neora-account__nav-link.is-active {
+	color: var(--neora-button-text, #fff);
+	background-color: var(--neora-button-bg, var(--neora-color-primary, #1d4ed8));
+}
+
+@media (width >= 48rem) {
+	.neora-account {
+		grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+		align-items: start;
+	}
+}
+
+.neora-auth-card__status {
+	padding-block: var(--neora-space-xs, 0.5rem);
+	padding-inline: var(--neora-space-sm, 0.75rem);
+	border: 1px solid var(--neora-color-border, #e5e7eb);
+	border-radius: var(--neora-radius-sm, 0.25rem);
+	font-size: var(--neora-text-sm, 0.875rem);
+	background-color: var(--neora-color-surface-muted, #f9fafb);
+}
+
+.neora-auth-card__status[data-neora-status-type="error"] {
+	border-color: #ef4444;
+	color: #991b1b;
+	background-color: #fef2f2;
+}

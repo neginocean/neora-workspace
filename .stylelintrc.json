@@ -1,0 +1,9 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["stylelint-use-logical-spec"],
+  "rules": {
+    "liberty/use-logical-spec": "always",
+    "custom-property-pattern": "^neora-[a-z0-9-]+$",
+    "selector-class-pattern": null
+  }
+}

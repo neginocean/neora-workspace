@@ -1,0 +1,41 @@
+{
+    "name": "neora/neora-workspace",
+    "description": "Neora WordPress frontend infrastructure & core platform workspace",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require-dev": {
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "squizlabs/php_codesniffer": "^3.13.5",
+        "wp-coding-standards/wpcs": "^3.4"
+    },
+    "scripts": {
+        "install:core": "composer --working-dir=plugins/neora-core install",
+        "install:all": [
+            "@composer install",
+            "@install:core"
+        ],
+        "test:core": "composer --working-dir=plugins/neora-core test",
+        "test": [
+            "@test:core",
+            "@test:theme"
+        ],
+        "phpcs:core": "phpcs --standard=plugins/neora-core/phpcs.xml.dist --basepath=plugins/neora-core plugins/neora-core/neora-core.php plugins/neora-core/uninstall.php plugins/neora-core/src plugins/neora-core/views",
+        "phpcs:theme": "phpcs --standard=phpcs.theme.xml.dist",
+        "phpcs": [
+            "@phpcs:core",
+            "@phpcs:theme"
+        ],
+        "phpcbf:core": "phpcbf --standard=plugins/neora-core/phpcs.xml.dist --basepath=plugins/neora-core plugins/neora-core/neora-core.php plugins/neora-core/uninstall.php plugins/neora-core/src plugins/neora-core/views",
+        "phpcbf:theme": "phpcbf --standard=phpcs.theme.xml.dist",
+        "phpcbf": [
+            "@phpcbf:core",
+            "@phpcbf:theme"
+        ],
+        "test:theme": "@php plugins/neora-core/vendor/phpunit/phpunit/phpunit -c phpunit.theme.xml.dist --do-not-cache-result"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

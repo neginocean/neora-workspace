@@ -1,0 +1,32 @@
+
+# Dependencies
+node_modules/
+vendor/
+plugins/*/vendor/
+
+# Build outputs
+themes/*/dist/
+themes/*/.vite/
+themes/*/src/styles/generated/
+
+# Test caches
+.phpunit.result.cache
+plugins/*/.phpunit.result.cache
+.stylelintcache
+.eslintcache
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+wp-config.php
+*.log
+
+# Backups
+.neora-backups/
+**/.neora-backups/
+backup-*.patch
+
+# OS
+.DS_Store
+Thumbs.db

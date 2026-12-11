@@ -1,0 +1,1416 @@
+diff --git a/docs/design-system.md b/docs/design-system.md
+new file mode 100644
+index 0000000..b0a2d85
+--- /dev/null
++++ b/docs/design-system.md
+@@ -0,0 +1,26 @@
++# Neora Custom Design System Engine (Phase 3)
++
++Neora Theme provides a client-independent **Design System Engine** (`NeoraTheme\DesignSystem\DesignSystemEngine`) rather than a hardcoded visual theme.
++
++## Token Hierarchy
++
++1. **Primitive (`primitive`)**: Raw palette scales, font families, type ramp, spacing scale, radii, shadows, z-index, and motion primitives.
++2. **Semantic (`semantic`)**: Intent-driven mappings (`color-surface`, `color-text`, `color-primary`, `focus-ring-color`, `container-max`, `gutter`).
++3. **Component (`component`)**: Component-scoped tokens (`header-bg`, `footer-bg`, `card-radius`, `button-bg`, `input-border`).
++4. **Responsive (`responsive` + `breakpoints`)**: Viewport overrides compiled into `@media (width >= <breakpoint>) { :root { ... } }`.
++5. **Direction (`directions.ltr` / `directions.rtl`)**: Direction-scoped custom properties compiled into `:root[dir="rtl"]` and `:root[dir="ltr"]`.
++
++## Client Customization (Without Editing `neora-theme`)
++
++Clients override visual identity using any combination of:
++
++1. **Child JSON Manifest**: Place `design-system/tokens.json` in the active child theme.
++2. **Programmatic PHP Registration**: Call `neora_theme_register_tokens( $tokens, $priority )` during `after_setup_theme` or `wp_enqueue_scripts` (priority `< 20`).
++3. **WordPress Filter**: Hook `neora_theme_design_tokens` to dynamically adapt tokens per locale, post type, or user context.
++
++## Security & Compilation
++
++- Keys normalize strictly to `--neora-[a-z0-9-]+`.
++- `{tier.token}` references compile into `var(--neora-token)`.
++- Values reject CSS injection vectors (`;`, `{`, `}`, `</style>`, `expression()`, `javascript:`).
++- Compiled CSS is scoped inside `@layer neora.tokens` and attached inline via `AssetManager`.
+diff --git a/scripts/verify-phase.sh b/scripts/verify-phase.sh
+index 7bc4839..3b2969f 100755
+--- a/scripts/verify-phase.sh
++++ b/scripts/verify-phase.sh
+@@ -19,6 +19,10 @@ for required in \
+   "themes/neora-theme/inc/Core/ThemeKernel.php" \
+   "themes/neora-theme/inc/Assets/AssetManager.php" \
+   "themes/neora-theme/inc/Templates/TemplateLocator.php" \
++  "themes/neora-theme/inc/DesignSystem/DesignSystemEngine.php" \
++  "themes/neora-theme/design-system/tokens.default.json" \
++  "themes/neora-theme/src/styles/layers/tokens.css" \
++  "themes/neora-child-starter/design-system/tokens.json" \
+   "themes/neora-child-starter/style.css" \
+   "themes/neora-child-starter/functions.php"
+ do
+diff --git a/themes/neora-child-starter/design-system/tokens.json b/themes/neora-child-starter/design-system/tokens.json
+new file mode 100644
+index 0000000..a0e0331
+--- /dev/null
++++ b/themes/neora-child-starter/design-system/tokens.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": "1.0",
++  "primitive": {
++    "color-brand-500": "#0d9488",
++    "color-brand-600": "#0f766e",
++    "color-brand-700": "#115e59",
++    "radius-sm": "0.375rem",
++    "radius-md": "0.75rem"
++  },
++  "semantic": {
++    "container-max": "76rem",
++    "focus-ring-color": "{primitive.color-brand-600}"
++  },
++  "component": {
++    "button-radius": "{primitive.radius-sm}"
++  },
++  "responsive": {
++    "lg": {
++      "gutter": "2rem"
++    }
++  },
++  "directions": {
++    "rtl": {
++      "leading-normal": "1.8"
++    }
++  }
++}
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index 9b02fe9..2c57913 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -28,3 +28,11 @@ test('Phase 0 child starter declares Template: neora-theme', () => {
+ 	const style = fs.readFileSync(path.join(childRoot, 'style.css'), 'utf8');
+ 	assert.match(style, /Template:\s*neora-theme/);
+ });
++
++test('Phase 3 child starter supplies valid design-system/tokens.json override manifest', () => {
++	const manifestPath = path.join(childRoot, 'design-system/tokens.json');
++	assert.equal(fs.existsSync(manifestPath), true);
++	const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
++	assert.equal(typeof parsed.primitive, 'object');
++	assert.equal(typeof parsed.semantic, 'object');
++});
+diff --git a/themes/neora-theme/design-system/tokens.default.json b/themes/neora-theme/design-system/tokens.default.json
+new file mode 100644
+index 0000000..dfe120f
+--- /dev/null
++++ b/themes/neora-theme/design-system/tokens.default.json
+@@ -0,0 +1,117 @@
++{
++  "schemaVersion": "1.0",
++  "primitive": {
++    "color-white": "#fff",
++    "color-neutral-50": "#f9fafb",
++    "color-neutral-100": "#f3f4f6",
++    "color-neutral-200": "#e5e7eb",
++    "color-neutral-300": "#d1d5db",
++    "color-neutral-600": "#4b5563",
++    "color-neutral-800": "#1f2937",
++    "color-neutral-900": "#111827",
++    "color-brand-500": "#2563eb",
++    "color-brand-600": "#1d4ed8",
++    "color-brand-700": "#1e40af",
++    "color-success-600": "#16a34a",
++    "color-warning-600": "#d97706",
++    "color-danger-600": "#dc2626",
++    "font-family-sans": "system-ui, -apple-system, \"Segoe UI\", \"Roboto\", sans-serif",
++    "font-family-heading": "system-ui, -apple-system, \"Segoe UI\", \"Roboto\", sans-serif",
++    "font-family-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
++    "text-xs": "0.75rem",
++    "text-sm": "0.875rem",
++    "text-base": "1rem",
++    "text-lg": "1.125rem",
++    "text-xl": "1.25rem",
++    "text-2xl": "1.5rem",
++    "text-3xl": "1.875rem",
++    "leading-tight": "1.25",
++    "leading-normal": "1.6",
++    "space-2xs": "0.25rem",
++    "space-xs": "0.5rem",
++    "space-sm": "0.75rem",
++    "space-md": "1rem",
++    "space-lg": "1.5rem",
++    "space-xl": "2.5rem",
++    "space-2xl": "4rem",
++    "radius-none": "0",
++    "radius-sm": "0.25rem",
++    "radius-md": "0.5rem",
++    "radius-lg": "0.75rem",
++    "radius-pill": "9999px",
++    "shadow-sm": "0 1px 2px 0 rgb(15 23 42 / 6%)",
++    "shadow-md": "0 4px 12px -2px rgb(15 23 42 / 10%)",
++    "z-nav": "50",
++    "z-modal": "200",
++    "z-skip-link": "1000",
++    "duration-fast": "150ms",
++    "duration-normal": "240ms",
++    "easing-standard": "cubic-bezier(0.2, 0, 0, 1)"
++  },
++  "semantic": {
++    "color-surface": "{primitive.color-white}",
++    "color-surface-muted": "{primitive.color-neutral-50}",
++    "color-surface-elevated": "{primitive.color-white}",
++    "color-text": "{primitive.color-neutral-900}",
++    "color-text-muted": "{primitive.color-neutral-600}",
++    "color-text-inverse": "{primitive.color-white}",
++    "color-primary": "{primitive.color-brand-600}",
++    "color-primary-hover": "{primitive.color-brand-700}",
++    "color-primary-contrast": "{primitive.color-white}",
++    "color-border": "{primitive.color-neutral-200}",
++    "color-border-strong": "{primitive.color-neutral-300}",
++    "color-success": "{primitive.color-success-600}",
++    "color-warning": "{primitive.color-warning-600}",
++    "color-danger": "{primitive.color-danger-600}",
++    "font-sans": "{primitive.font-family-sans}",
++    "font-heading": "{primitive.font-family-heading}",
++    "font-mono": "{primitive.font-family-mono}",
++    "focus-ring-width": "2px",
++    "focus-ring-offset": "2px",
++    "focus-ring-color": "{primitive.color-brand-600}",
++    "gutter": "{primitive.space-md}",
++    "container-max": "78rem",
++    "header-height": "4.25rem",
++    "motion-duration": "{primitive.duration-normal}",
++    "motion-easing": "{primitive.easing-standard}"
++  },
++  "component": {
++    "header-bg": "{semantic.color-surface}",
++    "header-border": "{semantic.color-border}",
++    "footer-bg": "{semantic.color-surface-muted}",
++    "footer-border": "{semantic.color-border}",
++    "card-bg": "{semantic.color-surface-elevated}",
++    "card-border": "{semantic.color-border}",
++    "card-radius": "{primitive.radius-md}",
++    "card-padding": "{primitive.space-lg}",
++    "button-bg": "{semantic.color-primary}",
++    "button-bg-hover": "{semantic.color-primary-hover}",
++    "button-text": "{semantic.color-primary-contrast}",
++    "button-radius": "{primitive.radius-sm}",
++    "input-bg": "{semantic.color-surface}",
++    "input-border": "{semantic.color-border-strong}",
++    "input-radius": "{primitive.radius-sm}"
++  },
++  "breakpoints": {
++    "sm": "40rem",
++    "md": "48rem",
++    "lg": "64rem",
++    "xl": "80rem"
++  },
++  "responsive": {
++    "md": {
++      "gutter": "{primitive.space-lg}",
++      "space-xl": "3.25rem"
++    },
++    "lg": {
++      "header-height": "4.75rem",
++      "space-xl": "4rem"
++    }
++  },
++  "directions": {
++    "ltr": {},
++    "rtl": {
++      "leading-normal": "1.75"
++    }
++  }
++}
+diff --git a/themes/neora-theme/inc/Core/ThemeKernel.php b/themes/neora-theme/inc/Core/ThemeKernel.php
+index 3cbe125..b05f172 100644
+--- a/themes/neora-theme/inc/Core/ThemeKernel.php
++++ b/themes/neora-theme/inc/Core/ThemeKernel.php
+@@ -3,8 +3,9 @@
+  * Neora Theme — Theme Kernel.
+  *
+  * Central WordPress theme orchestrator coordinating theme supports, navigation
+- * menus, Vite asset management, child-first template location, SEO plugin
+- * compatibility, and RTL/LTR Polylang-aware i18n context.
++ * menus, Design System Engine token compilation, Vite asset management,
++ * child-first template location, SEO plugin compatibility, and RTL/LTR
++ * Polylang-aware i18n context.
+  *
+  * @package NeoraTheme\Core
+  */
+@@ -16,28 +17,38 @@ namespace NeoraTheme\Core;
+ use NeoraTheme\Assets\AssetManager;
+ use NeoraTheme\Compat\LocaleContext;
+ use NeoraTheme\Compat\SeoCompat;
++use NeoraTheme\DesignSystem\DesignSystemEngine;
+ use NeoraTheme\Templates\TemplateLocator;
+ 
+ final class ThemeKernel {
+-
+ 	private static ?self $instance = null;
+ 
+ 	private LocaleContext $i18n;
++
+ 	private SeoCompat $seo;
++
+ 	private TemplateLocator $templates;
++
+ 	private AssetManager $assets;
++
++	private DesignSystemEngine $design_system;
++
+ 	private bool $booted = false;
+ 
++	private bool $tokens_injected = false;
++
+ 	public function __construct(
+ 		?LocaleContext $i18n = null,
+ 		?SeoCompat $seo = null,
+ 		?TemplateLocator $templates = null,
+-		?AssetManager $assets = null
++		?AssetManager $assets = null,
++		?DesignSystemEngine $design_system = null
+ 	) {
+-		$this->i18n      = $i18n ?? new LocaleContext();
+-		$this->seo       = $seo ?? new SeoCompat();
+-		$this->templates = $templates ?? new TemplateLocator();
+-		$this->assets    = $assets ?? new AssetManager( $this->i18n );
++		$this->i18n          = $i18n ?? new LocaleContext();
++		$this->seo           = $seo ?? new SeoCompat();
++		$this->templates     = $templates ?? new TemplateLocator();
++		$this->assets        = $assets ?? new AssetManager( $this->i18n );
++		$this->design_system = $design_system ?? new DesignSystemEngine( $this->i18n );
+ 	}
+ 
+ 	/**
+@@ -47,6 +58,7 @@ final class ThemeKernel {
+ 		if ( null === self::$instance ) {
+ 			self::$instance = new self();
+ 		}
++
+ 		return self::$instance;
+ 	}
+ 
+@@ -56,6 +68,7 @@ final class ThemeKernel {
+ 	public static function reset(): void {
+ 		if ( null !== self::$instance ) {
+ 			self::$instance->assets->reset();
++			self::$instance->design_system->reset();
+ 			self::$instance = null;
+ 		}
+ 	}
+@@ -67,12 +80,13 @@ final class ThemeKernel {
+ 		if ( $this->booted ) {
+ 			return;
+ 		}
++
+ 		$this->booted = true;
+ 
+ 		if ( function_exists( 'add_action' ) ) {
+ 			add_action( 'after_setup_theme', [ $this, 'setup_theme' ], 10 );
+ 			add_action( 'widgets_init', [ $this, 'register_sidebars' ], 10 );
+-			add_action( 'wp_enqueue_scripts', [ $this->assets, 'enqueue_frontend' ], 20 );
++			add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ], 20 );
+ 			add_action( 'wp_head', [ $this->seo, 'render_meta_description' ], 1 );
+ 			add_action( 'wp_head', [ $this->assets, 'render_module_preloads' ], 2 );
+ 		}
+@@ -88,11 +102,27 @@ final class ThemeKernel {
+ 		}
+ 	}
+ 
++	/**
++	 * Compile Design System tokens and enqueue Vite frontend assets.
++	 */
++	public function enqueue_assets(): void {
++		if ( ! $this->tokens_injected ) {
++			$tokens_css = $this->design_system->compile_css();
++			if ( '' !== $tokens_css ) {
++				$this->assets->add_inline_tokens_css( $tokens_css );
++			}
++			$this->tokens_injected = true;
++		}
++
++		$this->assets->enqueue_frontend();
++	}
++
+ 	/**
+ 	 * Configure WordPress theme supports, textdomain, and navigation menus.
+ 	 */
+ 	public function setup_theme(): void {
+ 		$lang_dir = ( defined( 'NEORA_THEME_DIR' ) ? NEORA_THEME_DIR : dirname( __DIR__, 2 ) ) . '/languages';
++
+ 		if ( function_exists( 'load_theme_textdomain' ) ) {
+ 			load_theme_textdomain( 'neora-theme', $lang_dir );
+ 		}
+@@ -190,4 +220,8 @@ final class ThemeKernel {
+ 	public function assets(): AssetManager {
+ 		return $this->assets;
+ 	}
++
++	public function design_system(): DesignSystemEngine {
++		return $this->design_system;
++	}
+ }
+diff --git a/themes/neora-theme/inc/DesignSystem/DesignSystemEngine.php b/themes/neora-theme/inc/DesignSystem/DesignSystemEngine.php
+new file mode 100644
+index 0000000..168f3ad
+--- /dev/null
++++ b/themes/neora-theme/inc/DesignSystem/DesignSystemEngine.php
+@@ -0,0 +1,206 @@
++<?php
++/**
++ * Neora Theme — Custom Design System Engine.
++ *
++ * Loads structural default tokens from the parent theme, merges client-specific
++ * child theme token manifests and programmatic overrides, and compiles the
++ * resulting @layer neora.tokens CSS custom property sheet without requiring any
++ * modification to shared parent theme files.
++ *
++ * @package NeoraTheme\DesignSystem
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\DesignSystem;
++
++use NeoraTheme\Compat\LocaleContext;
++
++final class DesignSystemEngine {
++	public const DEFAULT_MANIFEST_REL = 'design-system/tokens.default.json';
++	public const CHILD_MANIFEST_REL   = 'design-system/tokens.json';
++
++	private LocaleContext $locale;
++
++	private TokenCompiler $compiler;
++
++	private string $parent_dir_override;
++
++	private string $child_dir_override;
++
++	/**
++	 * Programmatically registered token sets grouped by priority.
++	 *
++	 * @var array<int, array<int, array<string, mixed>>>
++	 */
++	private array $registrations = [];
++
++	/**
++	 * Request-level cache for resolved tokens.
++	 *
++	 * @var array<string, mixed>|null
++	 */
++	private ?array $resolved_cache = null;
++
++	public function __construct(
++		?LocaleContext $locale = null,
++		?TokenCompiler $compiler = null,
++		string $parent_dir = '',
++		string $child_dir = ''
++	) {
++		$this->locale              = $locale ?? new LocaleContext();
++		$this->compiler            = $compiler ?? new TokenCompiler();
++		$this->parent_dir_override = rtrim( $parent_dir, '/\\' );
++		$this->child_dir_override  = rtrim( $child_dir, '/\\' );
++	}
++
++	/**
++	 * Reset programmatic registrations and cached resolved tokens (for isolated tests).
++	 */
++	public function reset(): void {
++		$this->registrations  = [];
++		$this->resolved_cache = null;
++	}
++
++	/**
++	 * Register client or plugin design token overrides programmatically.
++	 *
++	 * @param array<string, mixed> $tokens   Partial token tree (primitive, semantic, component, responsive, directions, breakpoints).
++	 * @param int                  $priority Lower numbers apply earlier; higher numbers win.
++	 */
++	public function register_tokens( array $tokens, int $priority = 10 ): void {
++		if ( ! isset( $this->registrations[ $priority ] ) ) {
++			$this->registrations[ $priority ] = [];
++		}
++
++		$this->registrations[ $priority ][] = $tokens;
++		$this->resolved_cache               = null;
++	}
++
++	/**
++	 * Resolve merged design token schema across defaults, child manifest,
++	 * programmatic registrations, and WordPress filters.
++	 *
++	 * @return array<string, mixed>
++	 */
++	public function get_tokens(): array {
++		if ( null !== $this->resolved_cache ) {
++			return $this->resolved_cache;
++		}
++
++		$tokens = $this->read_manifest_file( $this->get_parent_dir() . '/' . self::DEFAULT_MANIFEST_REL );
++
++		$child_manifest = $this->get_child_dir() . '/' . self::CHILD_MANIFEST_REL;
++		if ( is_file( $child_manifest ) ) {
++			$child_tokens = $this->read_manifest_file( $child_manifest );
++			$tokens       = self::deep_merge( $tokens, $child_tokens );
++		}
++
++		if ( ! empty( $this->registrations ) ) {
++			ksort( $this->registrations );
++			foreach ( $this->registrations as $bucket ) {
++				foreach ( $bucket as $override ) {
++					$tokens = self::deep_merge( $tokens, $override );
++				}
++			}
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_design_tokens', $tokens, $this->locale );
++			if ( is_array( $filtered ) ) {
++				$tokens = $filtered;
++			}
++		}
++
++		$this->resolved_cache = $tokens;
++		return $tokens;
++	}
++
++	/**
++	 * Retrieve a single compiled token value for the active text direction.
++	 */
++	public function get_token( string $key, string $default = '' ): string {
++		$clean_key = TokenSanitizer::sanitize_key( $key );
++		if ( '' === $clean_key ) {
++			return $default;
++		}
++
++		$flat = $this->compiler->collect_flat_map( $this->get_tokens(), $this->locale->direction() );
++		return $flat[ $clean_key ] ?? $default;
++	}
++
++	/**
++	 * Compile active tokens into @layer neora.tokens CSS.
++	 */
++	public function compile_css(): string {
++		$tokens = $this->get_tokens();
++		$css    = $this->compiler->compile( $tokens );
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_compiled_tokens_css', $css, $tokens, $this->locale );
++			if ( is_string( $filtered ) ) {
++				$css = $filtered;
++			}
++		}
++
++		return trim( $css );
++	}
++
++	/**
++	 * Recursive associative merge where child scalar values replace parent keys.
++	 *
++	 * @param array<string, mixed> $base     Base token tree.
++	 * @param array<string, mixed> $override Override token tree.
++	 * @return array<string, mixed>
++	 */
++	private static function deep_merge( array $base, array $override ): array {
++		foreach ( $override as $key => $value ) {
++			if ( is_array( $value ) && isset( $base[ $key ] ) && is_array( $base[ $key ] ) ) {
++				$base[ $key ] = self::deep_merge( $base[ $key ], $value );
++			} else {
++				$base[ $key ] = $value;
++			}
++		}
++
++		return $base;
++	}
++
++	/**
++	 * Read and decode a JSON token manifest safely.
++	 *
++	 * @return array<string, mixed>
++	 */
++	private function read_manifest_file( string $path ): array {
++		if ( ! is_file( $path ) ) {
++			return [];
++		}
++
++		$raw = file_get_contents( $path );
++		if ( ! is_string( $raw ) || '' === trim( $raw ) ) {
++			return [];
++		}
++
++		$decoded = json_decode( $raw, true );
++		return is_array( $decoded ) ? $decoded : [];
++	}
++
++	private function get_parent_dir(): string {
++		if ( '' !== $this->parent_dir_override ) {
++			return $this->parent_dir_override;
++		}
++
++		return defined( 'NEORA_THEME_DIR' )
++			? (string) NEORA_THEME_DIR
++			: ( function_exists( 'get_template_directory' ) ? (string) get_template_directory() : dirname( __DIR__, 2 ) );
++	}
++
++	private function get_child_dir(): string {
++		if ( '' !== $this->child_dir_override ) {
++			return $this->child_dir_override;
++		}
++
++		return function_exists( 'get_stylesheet_directory' )
++			? (string) get_stylesheet_directory()
++			: $this->get_parent_dir();
++	}
++}
+diff --git a/themes/neora-theme/inc/DesignSystem/TokenCompiler.php b/themes/neora-theme/inc/DesignSystem/TokenCompiler.php
+new file mode 100644
+index 0000000..733090a
+--- /dev/null
++++ b/themes/neora-theme/inc/DesignSystem/TokenCompiler.php
+@@ -0,0 +1,179 @@
++<?php
++/**
++ * Neora Theme — CSS Token Compiler.
++ *
++ * Compiles primitive, semantic, component, directional, and responsive design
++ * tokens into a deterministic CSS custom property stylesheet scoped inside
++ * @layer neora.tokens.
++ *
++ * @package NeoraTheme\DesignSystem
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\DesignSystem;
++
++final class TokenCompiler {
++	/**
++	 * Default breakpoints used when omitted in token manifests.
++	 *
++	 * @var array<string, string>
++	 */
++	private const DEFAULT_BREAKPOINTS = [
++		'sm' => '40rem',
++		'md' => '48rem',
++		'lg' => '64rem',
++		'xl' => '80rem',
++	];
++
++	/**
++	 * Compile normalized token structure into CSS wrapped in @layer neora.tokens.
++	 *
++	 * @param array<string, mixed> $tokens Merged design token schema.
++	 */
++	public function compile( array $tokens ): string {
++		$root_vars = $this->collect_base_tokens( $tokens );
++		$blocks    = [];
++
++		if ( ! empty( $root_vars ) ) {
++			$blocks[] = $this->format_rule_block( ':root', $root_vars, "	" );
++		}
++
++		$directions = isset( $tokens['directions'] ) && is_array( $tokens['directions'] )
++			? $tokens['directions']
++			: [];
++
++		foreach ( [ 'ltr', 'rtl' ] as $dir ) {
++			if ( empty( $directions[ $dir ] ) || ! is_array( $directions[ $dir ] ) ) {
++				continue;
++			}
++			$dir_vars = TokenSanitizer::flatten_token_map( $directions[ $dir ] );
++			if ( ! empty( $dir_vars ) ) {
++				$blocks[] = $this->format_rule_block( ':root[dir="' . $dir . '"]', $dir_vars, "	" );
++			}
++		}
++
++		$breakpoints = $this->resolve_breakpoints( $tokens );
++		$responsive  = isset( $tokens['responsive'] ) && is_array( $tokens['responsive'] )
++			? $tokens['responsive']
++			: [];
++
++		foreach ( $responsive as $bp_key => $bp_tokens ) {
++			if ( ! is_string( $bp_key ) || ! is_array( $bp_tokens ) ) {
++				continue;
++			}
++
++			$clean_bp = TokenSanitizer::sanitize_key( $bp_key );
++			if ( '' === $clean_bp || empty( $breakpoints[ $clean_bp ] ) ) {
++				continue;
++			}
++
++			$bp_vars = TokenSanitizer::flatten_token_map( $bp_tokens );
++			if ( empty( $bp_vars ) ) {
++				continue;
++			}
++
++			$inner    = $this->format_rule_block( ':root', $bp_vars, "		" );
++			$blocks[] = "	@media (width >= " . $breakpoints[ $clean_bp ] . ") {
++" . $inner . "
++	}";
++		}
++
++		if ( empty( $blocks ) ) {
++			return '';
++		}
++
++		return "@layer neora.tokens {
++" . implode( "
++", $blocks ) . "
++}";
++	}
++
++	/**
++	 * Collect merged base CSS custom properties in cascade tier order.
++	 *
++	 * @param array<string, mixed> $tokens    Merged design token schema.
++	 * @param string               $direction Active direction ('ltr' or 'rtl').
++	 * @return array<string, string>
++	 */
++	public function collect_flat_map( array $tokens, string $direction = 'ltr' ): array {
++		$merged = $this->collect_base_tokens( $tokens );
++
++		$dir = 'rtl' === $direction ? 'rtl' : 'ltr';
++		if ( isset( $tokens['directions'][ $dir ] ) && is_array( $tokens['directions'][ $dir ] ) ) {
++			foreach ( TokenSanitizer::flatten_token_map( $tokens['directions'][ $dir ] ) as $key => $val ) {
++				$merged[ $key ] = $val;
++			}
++		}
++
++		return $merged;
++	}
++
++	/**
++	 * Resolve sanitized breakpoint definitions.
++	 *
++	 * @param array<string, mixed> $tokens Merged token schema.
++	 * @return array<string, string>
++	 */
++	public function resolve_breakpoints( array $tokens ): array {
++		$breakpoints = self::DEFAULT_BREAKPOINTS;
++
++		if ( isset( $tokens['breakpoints'] ) && is_array( $tokens['breakpoints'] ) ) {
++			foreach ( $tokens['breakpoints'] as $raw_key => $raw_val ) {
++				if ( ! is_string( $raw_key ) || ! is_string( $raw_val ) ) {
++					continue;
++				}
++				$clean_key = TokenSanitizer::sanitize_key( $raw_key );
++				$clean_val = TokenSanitizer::sanitize_breakpoint_value( $raw_val );
++				if ( '' !== $clean_key && '' !== $clean_val ) {
++					$breakpoints[ $clean_key ] = $clean_val;
++				}
++			}
++		}
++
++		return $breakpoints;
++	}
++
++	/**
++	 * Merge primitive -> semantic -> component maps into flat [ key => value ].
++	 *
++	 * @param array<string, mixed> $tokens Merged token schema.
++	 * @return array<string, string>
++	 */
++	private function collect_base_tokens( array $tokens ): array {
++		$collected = [];
++
++		foreach ( [ 'primitive', 'semantic', 'component' ] as $tier ) {
++			if ( empty( $tokens[ $tier ] ) || ! is_array( $tokens[ $tier ] ) ) {
++				continue;
++			}
++
++			foreach ( TokenSanitizer::flatten_token_map( $tokens[ $tier ] ) as $key => $value ) {
++				$collected[ $key ] = $value;
++			}
++		}
++
++		return $collected;
++	}
++
++	/**
++	 * Format a CSS selector block with normalized --neora-* custom properties.
++	 *
++	 * @param array<string, string> $vars Token key-value pairs.
++	 */
++	private function format_rule_block( string $selector, array $vars, string $indent ): string {
++		$lines = [ $indent . $selector . ' {' ];
++
++		foreach ( $vars as $key => $value ) {
++			$css_var = TokenSanitizer::to_css_var_name( $key );
++			if ( '' === $css_var || '' === $value ) {
++				continue;
++			}
++			$lines[] = $indent . "	" . $css_var . ': ' . $value . ';';
++		}
++
++		$lines[] = $indent . '}';
++		return implode( "
++", $lines );
++	}
++}
+diff --git a/themes/neora-theme/inc/DesignSystem/TokenSanitizer.php b/themes/neora-theme/inc/DesignSystem/TokenSanitizer.php
+new file mode 100644
+index 0000000..2a7b338
+--- /dev/null
++++ b/themes/neora-theme/inc/DesignSystem/TokenSanitizer.php
+@@ -0,0 +1,151 @@
++<?php
++/**
++ * Neora Theme — Design Token Sanitizer & Reference Compiler.
++ *
++ * Normalizes nested or flat token keys to valid --neora-* custom properties,
++ * resolves declarative {tier.token} references into CSS var(--neora-*) calls,
++ * and rejects unsafe CSS characters or injection payloads.
++ *
++ * @package NeoraTheme\DesignSystem
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\DesignSystem;
++
++final class TokenSanitizer {
++	/**
++	 * Normalize a single token key segment to lowercase kebab-case.
++	 */
++	public static function sanitize_key( string $key ): string {
++		$normalized = strtolower( str_replace( [ '_', '.' ], '-', trim( $key ) ) );
++		$normalized = preg_replace( '/[^a-z0-9\-]/', '', $normalized ) ?? '';
++		$normalized = preg_replace( '/-+/', '-', $normalized ) ?? '';
++		$normalized = trim( $normalized, '-' );
++
++		if ( 0 === strpos( $normalized, 'neora-' ) ) {
++			$normalized = substr( $normalized, 6 );
++		}
++
++		return $normalized;
++	}
++
++	/**
++	 * Convert a token key into its CSS custom property name.
++	 */
++	public static function to_css_var_name( string $key ): string {
++		$clean = self::sanitize_key( $key );
++		return '' !== $clean ? '--neora-' . $clean : '';
++	}
++
++	/**
++	 * Flatten nested or flat token maps into [ clean_key => compiled_value ].
++	 *
++	 * @param array<string, mixed> $map    Raw token map.
++	 * @param string               $prefix Optional prefix for nested recursion.
++	 * @return array<string, string>
++	 */
++	public static function flatten_token_map( array $map, string $prefix = '' ): array {
++		$flat = [];
++
++		foreach ( $map as $raw_key => $raw_value ) {
++			if ( ! is_string( $raw_key ) && ! is_int( $raw_key ) ) {
++				continue;
++			}
++
++			$segment = self::sanitize_key( (string) $raw_key );
++			if ( '' === $segment ) {
++				continue;
++			}
++
++			$full_key = '' !== $prefix ? $prefix . '-' . $segment : $segment;
++
++			if ( is_array( $raw_value ) ) {
++				$nested = self::flatten_token_map( $raw_value, $full_key );
++				foreach ( $nested as $n_key => $n_val ) {
++					$flat[ $n_key ] = $n_val;
++				}
++				continue;
++			}
++
++			if ( is_string( $raw_value ) || is_int( $raw_value ) || is_float( $raw_value ) ) {
++				$compiled = self::compile_value( (string) $raw_value );
++				if ( '' !== $compiled ) {
++					$flat[ $full_key ] = $compiled;
++				}
++			}
++		}
++
++		return $flat;
++	}
++
++	/**
++	 * Resolve {tier.token} references into var(--neora-*) and sanitize CSS value.
++	 */
++	public static function compile_value( string $raw_value ): string {
++		$trimmed = trim( $raw_value );
++		if ( '' === $trimmed ) {
++			return '';
++		}
++
++		$resolved = preg_replace_callback(
++			'/\{(primitive|semantic|component)\.([a-zA-Z0-9._\-]+)\}/',
++			static function ( array $matches ): string {
++				$var_name = self::to_css_var_name( $matches[2] );
++				return '' !== $var_name ? 'var(' . $var_name . ')' : '';
++			},
++			$trimmed
++		);
++
++		return self::sanitize_value( is_string( $resolved ) ? $resolved : '' );
++	}
++
++	/**
++	 * Validate CSS declaration value against injection vectors.
++	 */
++	public static function sanitize_value( string $value ): string {
++		$clean = trim( $value );
++		if ( '' === $clean ) {
++			return '';
++		}
++
++		if ( 1 === preg_match( '/[\x00-\x1F\x7F;\{\}]/', $clean ) ) {
++			return '';
++		}
++
++		if ( 1 === preg_match( '/<\/?style|<\/?script|expression\s*\(|javascript:|vbscript:|data:text\/html|-moz-binding|@import|\/\*|\*\//i', $clean ) ) {
++			return '';
++		}
++
++		if ( 1 === preg_match( '/url\s*\(/i', $clean ) ) {
++			if ( 1 !== preg_match( '/^url\(\s*["\']?(https:\/\/|\/)[^"\'\(\)]+["\']?\s*\)$/i', $clean ) ) {
++				return '';
++			}
++		}
++
++		$double_quotes = substr_count( $clean, '"' );
++		$single_quotes = substr_count( $clean, "'" );
++		if ( 0 !== $double_quotes % 2 || 0 !== $single_quotes % 2 ) {
++			return '';
++		}
++
++		$open_parens  = substr_count( $clean, '(' );
++		$close_parens = substr_count( $clean, ')' );
++		if ( $open_parens !== $close_parens ) {
++			return '';
++		}
++
++		return $clean;
++	}
++
++	/**
++	 * Sanitize a CSS breakpoint length (e.g. '48rem', '768px').
++	 */
++	public static function sanitize_breakpoint_value( string $value ): string {
++		$clean = strtolower( trim( $value ) );
++		if ( 1 === preg_match( '/^[0-9]+(?:\.[0-9]+)?(?:rem|em|px)$/', $clean ) ) {
++			return $clean;
++		}
++		return '';
++	}
++}
+diff --git a/themes/neora-theme/inc/helpers.php b/themes/neora-theme/inc/helpers.php
+index 7ec1586..1e749b4 100644
+--- a/themes/neora-theme/inc/helpers.php
++++ b/themes/neora-theme/inc/helpers.php
+@@ -12,6 +12,7 @@ declare(strict_types=1);
+ 
+ use NeoraTheme\Assets\AssetManager;
+ use NeoraTheme\Core\ThemeKernel;
++use NeoraTheme\DesignSystem\DesignSystemEngine;
+ use NeoraTheme\Templates\TemplateLocator;
+ 
+ if ( ! function_exists( 'neora_theme_kernel' ) ) {
+@@ -89,3 +90,33 @@ if ( ! function_exists( 'neora_theme_has_seo_plugin' ) ) {
+ 		return neora_theme_kernel()->seo()->has_seo_plugin();
+ 	}
+ }
++
++if ( ! function_exists( 'neora_theme_design_system' ) ) {
++	/**
++	 * Return the active DesignSystemEngine service.
++	 */
++	function neora_theme_design_system(): DesignSystemEngine {
++		return neora_theme_kernel()->design_system();
++	}
++}
++
++if ( ! function_exists( 'neora_theme_register_tokens' ) ) {
++	/**
++	 * Register client or plugin design token overrides programmatically.
++	 *
++	 * @param array<string, mixed> $tokens   Partial token tree.
++	 * @param int                  $priority Merge priority (higher overrides lower).
++	 */
++	function neora_theme_register_tokens( array $tokens, int $priority = 10 ): void {
++		neora_theme_design_system()->register_tokens( $tokens, $priority );
++	}
++}
++
++if ( ! function_exists( 'neora_theme_get_token' ) ) {
++	/**
++	 * Read a compiled design token value for the current text direction.
++	 */
++	function neora_theme_get_token( string $key, string $default = '' ): string {
++		return neora_theme_design_system()->get_token( $key, $default );
++	}
++}
+diff --git a/themes/neora-theme/src/styles/layers/shell.css b/themes/neora-theme/src/styles/layers/shell.css
+index f7c1dd1..01df408 100644
+--- a/themes/neora-theme/src/styles/layers/shell.css
++++ b/themes/neora-theme/src/styles/layers/shell.css
+@@ -17,8 +17,8 @@
+ 	z-index: var(--neora-z-skip-link, 1000);
+ 	padding-block: var(--neora-space-xs, 0.5rem);
+ 	padding-inline: var(--neora-space-md, 1rem);
+-	color: var(--neora-color-surface, #fff);
+-	background-color: var(--neora-color-text, #111827);
++	color: var(--neora-color-primary-contrast, #fff);
++	background-color: var(--neora-color-primary, #111827);
+ 	border-radius: var(--neora-radius-sm, 0.25rem);
+ 	text-decoration: none;
+ }
+@@ -40,8 +40,8 @@
+ 
+ .neora-site-header {
+ 	position: relative;
+-	border-block-end: 1px solid var(--neora-color-border, #e5e7eb);
+-	background-color: var(--neora-color-surface, #fff);
++	border-block-end: 1px solid var(--neora-header-border, var(--neora-color-border, #e5e7eb));
++	background-color: var(--neora-header-bg, var(--neora-color-surface, #fff));
+ }
+ 
+ .neora-site-header__inner {
+@@ -54,6 +54,7 @@
+ }
+ 
+ .neora-brand__link {
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
+ 	font-weight: 700;
+ 	font-size: var(--neora-text-lg, 1.125rem);
+ 	text-decoration: none;
+@@ -66,10 +67,11 @@
+ 	gap: var(--neora-space-xs, 0.5rem);
+ 	padding-block: var(--neora-space-xs, 0.5rem);
+ 	padding-inline: var(--neora-space-sm, 0.75rem);
+-	border: 1px solid var(--neora-color-border, #d1d5db);
+-	border-radius: var(--neora-radius-sm, 0.25rem);
++	border: 1px solid var(--neora-color-border-strong, var(--neora-color-border, #d1d5db));
++	border-radius: var(--neora-button-radius, var(--neora-radius-sm, 0.25rem));
+ 	background-color: transparent;
+ 	cursor: pointer;
++	transition: border-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease);
+ }
+ 
+ .neora-nav {
+@@ -84,8 +86,8 @@
+ 	z-index: var(--neora-z-nav, 50);
+ 	padding-block: var(--neora-space-md, 1rem);
+ 	padding-inline: var(--neora-gutter, 1.25rem);
+-	background-color: var(--neora-color-surface, #fff);
+-	border-block-end: 1px solid var(--neora-color-border, #e5e7eb);
++	background-color: var(--neora-header-bg, var(--neora-color-surface, #fff));
++	border-block-end: 1px solid var(--neora-header-border, var(--neora-color-border, #e5e7eb));
+ }
+ 
+ .neora-nav__list,
+@@ -103,6 +105,12 @@
+ 	padding-block: var(--neora-space-xl, 2.5rem);
+ }
+ 
++.neora-entry__title,
++.neora-empty-state__title {
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	line-height: var(--neora-leading-tight, 1.25);
++}
++
+ .neora-entry + .neora-entry {
+ 	margin-block-start: var(--neora-space-xl, 2.5rem);
+ 	padding-block-start: var(--neora-space-xl, 2.5rem);
+@@ -110,7 +118,8 @@
+ }
+ 
+ .neora-site-footer {
+-	border-block-start: 1px solid var(--neora-color-border, #e5e7eb);
++	border-block-start: 1px solid var(--neora-footer-border, var(--neora-color-border, #e5e7eb));
++	background-color: var(--neora-footer-bg, var(--neora-color-surface-muted, #f9fafb));
+ 	padding-block: var(--neora-space-lg, 1.5rem);
+ }
+ 
+@@ -124,6 +133,7 @@
+ 
+ .neora-site-footer__copyright {
+ 	margin: 0;
++	color: var(--neora-color-text-muted, inherit);
+ 	font-size: var(--neora-text-sm, 0.875rem);
+ }
+ 
+diff --git a/themes/neora-theme/src/styles/layers/tokens.css b/themes/neora-theme/src/styles/layers/tokens.css
+new file mode 100644
+index 0000000..c3881ac
+--- /dev/null
++++ b/themes/neora-theme/src/styles/layers/tokens.css
+@@ -0,0 +1,74 @@
++:root {
++	/* Primitive fallbacks */
++	--neora-color-white: #fff;
++	--neora-color-neutral-50: #f9fafb;
++	--neora-color-neutral-100: #f3f4f6;
++	--neora-color-neutral-200: #e5e7eb;
++	--neora-color-neutral-300: #d1d5db;
++	--neora-color-neutral-600: #4b5563;
++	--neora-color-neutral-800: #1f2937;
++	--neora-color-neutral-900: #111827;
++	--neora-color-brand-500: #2563eb;
++	--neora-color-brand-600: #1d4ed8;
++	--neora-color-brand-700: #1e40af;
++	--neora-text-xs: 0.75rem;
++	--neora-text-sm: 0.875rem;
++	--neora-text-base: 1rem;
++	--neora-text-lg: 1.125rem;
++	--neora-text-xl: 1.25rem;
++	--neora-text-2xl: 1.5rem;
++	--neora-text-3xl: 1.875rem;
++	--neora-leading-tight: 1.25;
++	--neora-leading-normal: 1.6;
++	--neora-space-2xs: 0.25rem;
++	--neora-space-xs: 0.5rem;
++	--neora-space-sm: 0.75rem;
++	--neora-space-md: 1rem;
++	--neora-space-lg: 1.5rem;
++	--neora-space-xl: 2.5rem;
++	--neora-space-2xl: 4rem;
++	--neora-radius-sm: 0.25rem;
++	--neora-radius-md: 0.5rem;
++	--neora-radius-lg: 0.75rem;
++	--neora-z-nav: 50;
++	--neora-z-skip-link: 1000;
++	--neora-duration-fast: 150ms;
++	--neora-duration-normal: 240ms;
++	--neora-easing-standard: cubic-bezier(0.2, 0, 0, 1);
++
++	/* Semantic fallbacks */
++	--neora-color-surface: var(--neora-color-white);
++	--neora-color-surface-muted: var(--neora-color-neutral-50);
++	--neora-color-surface-elevated: var(--neora-color-white);
++	--neora-color-text: var(--neora-color-neutral-900);
++	--neora-color-text-muted: var(--neora-color-neutral-600);
++	--neora-color-primary: var(--neora-color-brand-600);
++	--neora-color-primary-hover: var(--neora-color-brand-700);
++	--neora-color-primary-contrast: var(--neora-color-white);
++	--neora-color-border: var(--neora-color-neutral-200);
++	--neora-color-border-strong: var(--neora-color-neutral-300);
++	--neora-font-sans: system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
++	--neora-font-heading: var(--neora-font-sans);
++	--neora-focus-ring-width: 2px;
++	--neora-focus-ring-offset: 2px;
++	--neora-focus-ring-color: var(--neora-color-brand-600);
++	--neora-gutter: var(--neora-space-md);
++	--neora-container-max: 78rem;
++	--neora-header-height: 4.25rem;
++	--neora-motion-duration: var(--neora-duration-normal);
++	--neora-motion-easing: var(--neora-easing-standard);
++
++	/* Component fallbacks */
++	--neora-header-bg: var(--neora-color-surface);
++	--neora-header-border: var(--neora-color-border);
++	--neora-footer-bg: var(--neora-color-surface-muted);
++	--neora-footer-border: var(--neora-color-border);
++	--neora-card-bg: var(--neora-color-surface-elevated);
++	--neora-card-border: var(--neora-color-border);
++	--neora-card-radius: var(--neora-radius-md);
++	--neora-card-padding: var(--neora-space-lg);
++	--neora-button-bg: var(--neora-color-primary);
++	--neora-button-bg-hover: var(--neora-color-primary-hover);
++	--neora-button-text: var(--neora-color-primary-contrast);
++	--neora-button-radius: var(--neora-radius-sm);
++}
+diff --git a/themes/neora-theme/src/styles/main.css b/themes/neora-theme/src/styles/main.css
+index 4bd8c63..a49ef76 100644
+--- a/themes/neora-theme/src/styles/main.css
++++ b/themes/neora-theme/src/styles/main.css
+@@ -1,4 +1,5 @@
+ @layer neora.reset, neora.tokens, neora.primitives, neora.components, neora.sections, neora.utilities, neora.overrides;
+ 
+ @import url("./layers/reset.css") layer(neora.reset);
++@import url("./layers/tokens.css") layer(neora.tokens);
+ @import url("./layers/shell.css") layer(neora.components);
+diff --git a/themes/neora-theme/tests/js/smoke.test.mjs b/themes/neora-theme/tests/js/smoke.test.mjs
+index 8ffccf8..f401ee2 100644
+--- a/themes/neora-theme/tests/js/smoke.test.mjs
++++ b/themes/neora-theme/tests/js/smoke.test.mjs
+@@ -151,6 +151,11 @@ test('Theme provides classic templates, PHP kernel infrastructure, and ordered C
+ 		'inc/Compat/SeoCompat.php',
+ 		'inc/Compat/LocaleContext.php',
+ 		'inc/helpers.php',
++		'inc/DesignSystem/DesignSystemEngine.php',
++		'inc/DesignSystem/TokenCompiler.php',
++		'inc/DesignSystem/TokenSanitizer.php',
++		'design-system/tokens.default.json',
++		'src/styles/layers/tokens.css',
+ 	]) {
+ 		assert.equal(fs.existsSync(path.join(themeRoot, rel)), true, `Missing ${rel}`);
+ 	}
+@@ -161,3 +166,15 @@ test('Theme provides classic templates, PHP kernel infrastructure, and ordered C
+ 		/@layer\s+neora\.reset,\s*neora\.tokens,\s*neora\.primitives,\s*neora\.components,\s*neora\.sections,\s*neora\.utilities,\s*neora\.overrides;/
+ 	);
+ });
++
++test('Phase 3 design-system tokens.default.json defines 4-tier schema and CSS layer import', () => {
++	const schema = JSON.parse(
++		fs.readFileSync(path.join(themeRoot, 'design-system/tokens.default.json'), 'utf8')
++	);
++	for (const tier of ['primitive', 'semantic', 'component', 'breakpoints', 'responsive', 'directions']) {
++		assert.equal(typeof schema[tier], 'object', `Missing token tier: ${tier}`);
++	}
++
++	const css = fs.readFileSync(path.join(themeRoot, 'src/styles/main.css'), 'utf8');
++	assert.match(css, /@import\s+url\(["']\.\/layers\/tokens\.css["']\)\s+layer\(neora\.tokens\);/);
++});
+diff --git a/themes/neora-theme/tests/php/Phase3DesignSystemTest.php b/themes/neora-theme/tests/php/Phase3DesignSystemTest.php
+new file mode 100644
+index 0000000..e98c3fd
+--- /dev/null
++++ b/themes/neora-theme/tests/php/Phase3DesignSystemTest.php
+@@ -0,0 +1,250 @@
++<?php
++/**
++ * Unit & integration tests for Phase 3 Design System Engine, TokenCompiler,
++ * TokenSanitizer, child-theme overrides, and ThemeKernel inline CSS injection.
++ *
++ * @package NeoraTheme\Tests
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Tests;
++
++use Brain\Monkey;
++use Brain\Monkey\Filters;
++use Brain\Monkey\Functions;
++use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Compat\LocaleContext;
++use NeoraTheme\Compat\SeoCompat;
++use NeoraTheme\Core\ThemeKernel;
++use NeoraTheme\DesignSystem\DesignSystemEngine;
++use NeoraTheme\DesignSystem\TokenCompiler;
++use NeoraTheme\DesignSystem\TokenSanitizer;
++use NeoraTheme\Templates\TemplateLocator;
++use PHPUnit\Framework\TestCase;
++
++final class Phase3DesignSystemTest extends TestCase {
++	private string $temp_dir = '';
++
++	protected function setUp(): void {
++		parent::setUp();
++		Monkey\setUp();
++		Functions\stubTranslationFunctions();
++		Functions\stubEscapeFunctions();
++		ThemeKernel::reset();
++		$this->temp_dir = sys_get_temp_dir() . '/neora-ds-test-' . uniqid( '', true );
++		mkdir( $this->temp_dir, 0777, true );
++	}
++
++	protected function tearDown(): void {
++		$this->remove_dir( $this->temp_dir );
++		ThemeKernel::reset();
++		Monkey\tearDown();
++		parent::tearDown();
++	}
++
++	public function test_token_sanitizer_compiles_references_and_blocks_css_injection(): void {
++		$this->assertSame(
++			'var(--neora-color-brand-600)',
++			TokenSanitizer::compile_value( '{primitive.color-brand-600}' )
++		);
++		$this->assertSame(
++			'var(--neora-color-surface)',
++			TokenSanitizer::compile_value( '{semantic.color.surface}' )
++		);
++
++		$flat = TokenSanitizer::flatten_token_map(
++			[
++				'color' => [
++					'brand-600' => '#0f766e',
++					'bad-semi'  => 'red; } body { display: none',
++					'bad-tag'   => '</style><script>alert(1)</script>',
++					'bad-expr'  => 'expression(alert(1))',
++					'bad-js'    => 'url(javascript:alert(1))',
++					'bad-quote' => '"unclosed',
++					'bad-paren' => 'calc(1rem + 2px',
++				],
++				'bg-img' => 'url("https://cdn.example.test/bg.webp")',
++			]
++		);
++
++		$this->assertSame( '#0f766e', $flat['color-brand-600'] ?? '' );
++		$this->assertSame( 'url("https://cdn.example.test/bg.webp")', $flat['bg-img'] ?? '' );
++		$this->assertArrayNotHasKey( 'color-bad-semi', $flat );
++		$this->assertArrayNotHasKey( 'color-bad-tag', $flat );
++		$this->assertArrayNotHasKey( 'color-bad-expr', $flat );
++		$this->assertArrayNotHasKey( 'color-bad-js', $flat );
++		$this->assertArrayNotHasKey( 'color-bad-quote', $flat );
++		$this->assertArrayNotHasKey( 'color-bad-paren', $flat );
++	}
++
++	public function test_token_compiler_emits_layered_css_with_directions_and_responsive_media(): void {
++		$compiler = new TokenCompiler();
++		$css      = $compiler->compile(
++			[
++				'primitive'   => [ 'color-brand-600' => '#0f766e' ],
++				'semantic'    => [ 'color-primary' => '{primitive.color-brand-600}' ],
++				'component'   => [ 'button-bg' => '{semantic.color-primary}' ],
++				'breakpoints' => [ 'md' => '52rem' ],
++				'responsive'  => [
++					'md' => [ 'gutter' => '2rem' ],
++				],
++				'directions'  => [
++					'rtl' => [ 'leading-normal' => '1.85' ],
++				],
++			]
++		);
++
++		$this->assertStringStartsWith( '@layer neora.tokens {', $css );
++		$this->assertStringContainsString( '--neora-color-brand-600: #0f766e;', $css );
++		$this->assertStringContainsString( '--neora-color-primary: var(--neora-color-brand-600);', $css );
++		$this->assertStringContainsString( '--neora-button-bg: var(--neora-color-primary);', $css );
++		$this->assertStringContainsString( ':root[dir="rtl"]', $css );
++		$this->assertStringContainsString( '--neora-leading-normal: 1.85;', $css );
++		$this->assertStringContainsString( '@media (width >= 52rem)', $css );
++		$this->assertStringContainsString( '--neora-gutter: 2rem;', $css );
++	}
++
++	public function test_design_system_engine_merges_parent_child_programmatic_and_filter_precedence(): void {
++		$parent_dir = $this->temp_dir . '/parent';
++		$child_dir  = $this->temp_dir . '/child';
++		mkdir( $parent_dir . '/design-system', 0777, true );
++		mkdir( $child_dir . '/design-system', 0777, true );
++
++		file_put_contents(
++			$parent_dir . '/design-system/tokens.default.json',
++			json_encode(
++				[
++					'primitive' => [
++						'color-brand-600' => '#1d4ed8',
++						'radius-sm'       => '0.25rem',
++					],
++					'semantic' => [
++						'color-primary' => '{primitive.color-brand-600}',
++						'container-max' => '78rem',
++					],
++					'directions' => [
++						'rtl' => [ 'leading-normal' => '1.75' ],
++					],
++				]
++			)
++		);
++
++		file_put_contents(
++			$child_dir . '/design-system/tokens.json',
++			json_encode(
++				[
++					'primitive' => [ 'color-brand-600' => '#0f766e' ],
++					'semantic'  => [ 'container-max' => '72rem' ],
++					'directions' => [
++						'rtl' => [ 'leading-normal' => '1.85' ],
++					],
++				]
++			)
++		);
++
++		Functions\when( 'is_rtl' )->justReturn( true );
++		Functions\when( 'get_locale' )->justReturn( 'fa_IR' );
++
++		Filters\expectApplied( 'neora_theme_design_tokens' )
++			->once()
++			->andReturnUsing(
++				static function ( array $tokens ): array {
++					$tokens['semantic']['filtered-accent'] = '#9333ea';
++					return $tokens;
++				}
++			);
++
++		$engine = new DesignSystemEngine( new LocaleContext(), new TokenCompiler(), $parent_dir, $child_dir );
++		$engine->register_tokens( [ 'primitive' => [ 'radius-sm' => '0.5rem' ] ], 5 );
++		$engine->register_tokens( [ 'primitive' => [ 'radius-sm' => '0.75rem' ] ], 20 );
++
++		$this->assertSame( '#0f766e', $engine->get_token( 'color-brand-600' ) );
++		$this->assertSame( '72rem', $engine->get_token( 'container-max' ) );
++		$this->assertSame( '0.75rem', $engine->get_token( 'radius-sm' ) );
++		$this->assertSame( '#9333ea', $engine->get_token( 'filtered-accent' ) );
++		$this->assertSame( '1.85', $engine->get_token( 'leading-normal' ) );
++	}
++
++	public function test_theme_kernel_injects_compiled_design_system_tokens_on_enqueue(): void {
++		$parent_dir = $this->temp_dir . '/theme-parent';
++		$child_dir  = $this->temp_dir . '/theme-child';
++		mkdir( $parent_dir . '/dist/.vite', 0777, true );
++		mkdir( $parent_dir . '/design-system', 0777, true );
++		mkdir( $child_dir . '/design-system', 0777, true );
++
++		file_put_contents(
++			$parent_dir . '/dist/.vite/manifest.json',
++			json_encode(
++				[
++					'src/styles/main.css' => [ 'file' => 'css/styles-111.css' ],
++					'src/main.js'         => [ 'file' => 'js/main-222.js' ],
++				]
++			)
++		);
++		file_put_contents(
++			$parent_dir . '/design-system/tokens.default.json',
++			file_get_contents( dirname( __DIR__, 2 ) . '/design-system/tokens.default.json' )
++		);
++		file_put_contents(
++			$child_dir . '/design-system/tokens.json',
++			json_encode(
++				[
++					'primitive' => [ 'color-brand-600' => '#be123c' ],
++				]
++			)
++		);
++
++		Functions\when( 'get_stylesheet_directory' )->justReturn( $child_dir );
++		Functions\when( 'get_stylesheet_directory_uri' )->justReturn( 'https://example.test/wp-content/themes/client-child' );
++		Functions\when( 'home_url' )->justReturn( 'https://example.test/' );
++		Functions\when( 'is_rtl' )->justReturn( false );
++		Functions\when( 'get_locale' )->justReturn( 'en_US' );
++		Functions\when( 'wp_enqueue_style' )->justReturn( true );
++		Functions\when( 'wp_enqueue_script' )->justReturn( true );
++		Functions\when( 'wp_localize_script' )->justReturn( true );
++
++		$inline = [];
++		Functions\when( 'wp_add_inline_style' )->alias(
++			static function ( string $handle, string $css ) use ( &$inline ): bool {
++				$inline[ $handle ] = $css;
++				return true;
++			}
++		);
++
++		$locale = new LocaleContext();
++		$assets = new AssetManager( $locale, $parent_dir, 'https://example.test/wp-content/themes/neora-theme' );
++		$engine = new DesignSystemEngine( $locale, new TokenCompiler(), $parent_dir, $child_dir );
++		$kernel = new ThemeKernel( $locale, new SeoCompat(), new TemplateLocator(), $assets, $engine );
++
++		$kernel->enqueue_assets();
++		$kernel->enqueue_assets(); // Second call must not duplicate tokens CSS.
++
++		$this->assertArrayHasKey( AssetManager::STYLE_HANDLE, $inline );
++		$css = $inline[ AssetManager::STYLE_HANDLE ];
++		$this->assertSame( 1, substr_count( $css, '@layer neora.tokens' ) );
++		$this->assertStringContainsString( '--neora-color-brand-600: #be123c;', $css );
++	}
++
++	private function remove_dir( string $dir ): void {
++		if ( '' === $dir || ! is_dir( $dir ) ) {
++			return;
++		}
++		$items = scandir( $dir );
++		if ( ! is_array( $items ) ) {
++			return;
++		}
++		foreach ( $items as $item ) {
++			if ( '.' === $item || '..' === $item ) {
++				continue;
++			}
++			$path = $dir . '/' . $item;
++			if ( is_dir( $path ) ) {
++				$this->remove_dir( $path );
++			} else {
++				unlink( $path );
++			}
++		}
++		rmdir( $dir );
++	}
++}

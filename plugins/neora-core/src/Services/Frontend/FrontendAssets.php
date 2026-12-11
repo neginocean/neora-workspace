@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace NeoraStudio\NeoraCore\Services\Frontend;
 
+use NeoraStudio\NeoraCore\Contracts\AdapterRegistry;
 use NeoraStudio\NeoraCore\Core\Bootstrap;
 use NeoraStudio\NeoraCore\Core\HookRegistry;
 use NeoraStudio\NeoraCore\Modules\Multilingual\PolylangModule;
@@ -23,10 +24,14 @@ final class FrontendAssets {
 
 	public const STYLE_HANDLE  = 'neora-core-ui';
 	public const SCRIPT_HANDLE = 'neora-core-ui';
+	public const SDK_HANDLE    = 'neora-core-sdk';
 
-	private bool $registered = false;
-	private bool $requested  = false;
-	private bool $enqueued   = false;
+	private bool $registered         = false;
+	private bool $requested          = false;
+	private bool $enqueued           = false;
+	private bool $sdk_registered     = false;
+	private bool $sdk_enqueued       = false;
+	private bool $sdk_auth_localized = false;
 
 	public function boot( HookRegistry $hooks ): void {
 		$hooks->action( 'wp_enqueue_scripts', [ $this, 'register_assets' ], 5 );
@@ -37,9 +42,12 @@ final class FrontendAssets {
 	 * Reset internal request lifecycle state (primarily for isolated tests).
 	 */
 	public function reset(): void {
-		$this->registered = false;
-		$this->requested  = false;
-		$this->enqueued   = false;
+		$this->registered         = false;
+		$this->requested          = false;
+		$this->enqueued           = false;
+		$this->sdk_registered     = false;
+		$this->sdk_enqueued       = false;
+		$this->sdk_auth_localized = false;
 	}
 
 	/**
@@ -59,6 +67,14 @@ final class FrontendAssets {
 
 	public function is_enqueued(): bool {
 		return $this->enqueued;
+	}
+
+	public function is_sdk_registered(): bool {
+		return $this->sdk_registered;
+	}
+
+	public function is_sdk_enqueued(): bool {
+		return $this->sdk_enqueued;
 	}
 
 	/**
@@ -121,21 +137,106 @@ final class FrontendAssets {
 	}
 
 	/**
+	 * Register the headless Neora Core behavioral JS SDK without Core styles.
+	 */
+	public function register_sdk_assets(): void {
+		if ( $this->sdk_registered ) {
+			return;
+		}
+
+		$base_url = defined( 'NEORA_CORE_URL' ) ? NEORA_CORE_URL : '';
+		$version  = defined( 'NEORA_CORE_VERSION' ) ? NEORA_CORE_VERSION : '0.1.0';
+		$sdk_ver  = defined( 'NEORA_CORE_PATH' ) && is_file( NEORA_CORE_PATH . 'assets/frontend/neora-core-sdk.js' )
+			? (string) filemtime( NEORA_CORE_PATH . 'assets/frontend/neora-core-sdk.js' )
+			: $version;
+
+		if ( function_exists( 'wp_register_script' ) ) {
+			wp_register_script(
+				self::SDK_HANDLE,
+				$base_url . 'assets/frontend/neora-core-sdk.js',
+				[],
+				$sdk_ver,
+				true
+			);
+
+			if ( function_exists( 'wp_localize_script' ) ) {
+				wp_localize_script(
+					self::SDK_HANDLE,
+					'neoraUiConfig',
+					$this->get_frontend_config()
+				);
+			}
+		}
+
+		$this->sdk_registered = true;
+	}
+
+	/**
+	 * Enqueue only the headless Neora Core JS SDK without visual CSS or legacy UI JS.
+	 */
+	public function enqueue_sdk(): void {
+		$this->register_sdk_assets();
+		if ( $this->sdk_enqueued ) {
+			return;
+		}
+
+		if ( function_exists( 'wp_enqueue_script' ) ) {
+			wp_enqueue_script( self::SDK_HANDLE );
+		}
+
+		$this->sdk_enqueued = true;
+	}
+
+	/**
+	 * Attach neoraAuthAccountConfig to the headless SDK handle when Core legacy scripts are suppressed.
+	 *
+	 * @param array<string, mixed> $config Canonical auth/account localization payload.
+	 */
+	public function localize_sdk_auth_config( array $config ): void {
+		$this->register_sdk_assets();
+		if ( $this->sdk_auth_localized ) {
+			return;
+		}
+
+		if ( function_exists( 'wp_localize_script' ) ) {
+			wp_localize_script(
+				self::SDK_HANDLE,
+				'neoraAuthAccountConfig',
+				$config
+			);
+		}
+
+		$this->sdk_auth_localized = true;
+	}
+
+	/**
 	 * Ensure frontend design system assets are registered and enqueued immediately.
 	 */
 	public function enqueue(): void {
 		$this->requested = true;
-		$this->register_assets();
+
+		$registry         = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		$has_adapter      = $registry instanceof AdapterRegistry && $registry->has_active();
+		$use_core_styles  = ! $has_adapter || $registry->should_enqueue_core_styles();
+		$use_core_scripts = ! $has_adapter || $registry->should_enqueue_core_scripts();
+
+		if ( $has_adapter ) {
+			$this->enqueue_sdk();
+		}
+
+		if ( $use_core_styles || $use_core_scripts ) {
+			$this->register_assets();
+		}
 
 		if ( $this->enqueued ) {
 			return;
 		}
 
-		if ( function_exists( 'wp_enqueue_style' ) ) {
+		if ( $use_core_styles && function_exists( 'wp_enqueue_style' ) ) {
 			wp_enqueue_style( self::STYLE_HANDLE );
 		}
 
-		if ( function_exists( 'wp_enqueue_script' ) ) {
+		if ( $use_core_scripts && function_exists( 'wp_enqueue_script' ) ) {
 			wp_enqueue_script( self::SCRIPT_HANDLE );
 		}
 

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace NeoraStudio\NeoraCore\Modules\WooCommerce;
 
+use NeoraStudio\NeoraCore\Contracts\AdapterRegistry;
 use NeoraStudio\NeoraCore\Core\Bootstrap;
 use NeoraStudio\NeoraCore\Core\Container;
 use NeoraStudio\NeoraCore\Core\HookRegistry;
@@ -164,6 +165,15 @@ final class WooCommerceBridgeModule implements ModuleMetadataInterface {
 	 * Route WooCommerce order view links (e.g. email order links) into [neora_account].
 	 */
 	public function bridge_view_order_url( string $url, mixed $order ): string {
+		$registry = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		if ( $registry instanceof AdapterRegistry && $registry->has_active() && ! $registry->overrides_woocommerce_account() ) {
+			$explicit_override = function_exists( 'apply_filters' )
+				&& (bool) apply_filters( 'neora_wc_override_my_account', false, $url, $order );
+			if ( ! $explicit_override ) {
+				return $url;
+			}
+		}
+
 		$app     = Bootstrap::app();
 		$enabled = null === $app || $app->module_manager()->is_active( \NeoraStudio\NeoraCore\Modules\Account\UserPanelModule::KEY );
 		if ( ! $enabled ) {

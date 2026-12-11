@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace NeoraStudio\NeoraCore\Modules\Account;
 
+use NeoraStudio\NeoraCore\Contracts\AdapterRegistry;
+use NeoraStudio\NeoraCore\Contracts\ViewModels\AccountViewModel;
 use NeoraStudio\NeoraCore\Core\Container;
 use NeoraStudio\NeoraCore\Core\HookRegistry;
 use NeoraStudio\NeoraCore\Core\ModuleMetadataInterface;
@@ -140,7 +142,11 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			}
 		}
 
-		if ( ! $should_enqueue && function_exists( 'is_account_page' ) && is_account_page() ) {
+		$registry          = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		$has_adapter       = $registry instanceof AdapterRegistry && $registry->has_active();
+		$allow_wc_override = ! $has_adapter || $registry->overrides_woocommerce_account();
+
+		if ( ! $should_enqueue && $allow_wc_override && function_exists( 'is_account_page' ) && is_account_page() ) {
 			$should_enqueue = true;
 		}
 
@@ -154,6 +160,11 @@ final class UserPanelModule implements ModuleMetadataInterface {
 	}
 
 	public static function register_frontend_assets(): void {
+		$registry         = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		$has_adapter      = $registry instanceof AdapterRegistry && $registry->has_active();
+		$use_core_styles  = ! $has_adapter || $registry->should_enqueue_core_styles();
+		$use_core_scripts = ! $has_adapter || $registry->should_enqueue_core_scripts();
+
 		$base_url = defined( 'NEORA_CORE_URL' ) ? NEORA_CORE_URL : '';
 		$version  = defined( 'NEORA_CORE_VERSION' ) ? NEORA_CORE_VERSION : '0.1.0';
 		$css_ver  = defined( 'NEORA_CORE_PATH' ) && is_file( NEORA_CORE_PATH . 'assets/frontend/neora-auth-account.css' )
@@ -163,7 +174,7 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			? (string) filemtime( NEORA_CORE_PATH . 'assets/frontend/neora-auth-account.js' )
 			: $version;
 
-		if ( function_exists( 'wp_register_style' ) && ( ! function_exists( 'wp_style_is' ) || ! wp_style_is( self::FRONTEND_HANDLE, 'registered' ) ) ) {
+		if ( $use_core_styles && function_exists( 'wp_register_style' ) && ( ! function_exists( 'wp_style_is' ) || ! wp_style_is( self::FRONTEND_HANDLE, 'registered' ) ) ) {
 			wp_register_style(
 				self::FRONTEND_HANDLE,
 				$base_url . 'assets/frontend/neora-auth-account.css',
@@ -172,7 +183,7 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			);
 		}
 
-		if ( function_exists( 'wp_register_script' ) && ( ! function_exists( 'wp_script_is' ) || ! wp_script_is( self::FRONTEND_HANDLE, 'registered' ) ) ) {
+		if ( $use_core_scripts && function_exists( 'wp_register_script' ) && ( ! function_exists( 'wp_script_is' ) || ! wp_script_is( self::FRONTEND_HANDLE, 'registered' ) ) ) {
 			wp_register_script(
 				self::FRONTEND_HANDLE,
 				$base_url . 'assets/frontend/neora-auth-account.js',
@@ -195,11 +206,20 @@ final class UserPanelModule implements ModuleMetadataInterface {
 		neora_enqueue_ui();
 		self::register_frontend_assets();
 
-		if ( function_exists( 'wp_enqueue_style' ) ) {
+		$registry         = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		$has_adapter      = $registry instanceof AdapterRegistry && $registry->has_active();
+		$use_core_styles  = ! $has_adapter || $registry->should_enqueue_core_styles();
+		$use_core_scripts = ! $has_adapter || $registry->should_enqueue_core_scripts();
+
+		if ( $use_core_styles && function_exists( 'wp_enqueue_style' ) ) {
 			wp_enqueue_style( self::FRONTEND_HANDLE );
 		}
-		if ( function_exists( 'wp_enqueue_script' ) ) {
+		if ( $use_core_scripts && function_exists( 'wp_enqueue_script' ) ) {
 			wp_enqueue_script( self::FRONTEND_HANDLE );
+		} elseif ( $has_adapter ) {
+			$assets = neora_frontend_assets();
+			$assets->enqueue_sdk();
+			$assets->localize_sdk_auth_config( self::get_frontend_account_config() );
 		}
 	}
 
@@ -1926,8 +1946,189 @@ final class UserPanelModule implements ModuleMetadataInterface {
 	 *
 	 * @param array<string, mixed> $args Optional rendering arguments.
 	 */
+	/**
+	 * Build an immutable view model for the user account surface.
+	 *
+	 * @param array<string, mixed> $args Optional rendering arguments.
+	 */
+	public function build_account_view_model( array $args = [] ): AccountViewModel {
+		$frontend_assets = neora_frontend_assets();
+		$default_theme   = $frontend_assets->get_theme_variant();
+		$is_rtl          = $frontend_assets->is_rtl();
+		$direction       = $frontend_assets->get_direction();
+		$branding        = neora_branding_service();
+		$brand_name      = $branding->get_display_brand_name();
+		$logo_url        = function_exists( 'neora_get_brand_logo_url' ) ? neora_get_brand_logo_url() : '';
+		$logged_in       = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
+
+		if ( ! $logged_in ) {
+			$auth_active = $this->is_auth_module_active();
+			$guest_theme = (string) ( $args['theme'] ?? '' );
+			$auth_model  = null;
+			if ( $auth_active && class_exists( AuthModule::class ) ) {
+				$auth_model = ( new AuthModule() )->build_auth_view_model(
+					[
+						'mode'     => 'card',
+						'theme'    => $guest_theme,
+						'redirect' => (string) ( $args['redirect'] ?? '' ),
+						'title'    => __( 'Account', 'neora-core' ),
+						'subtitle' => __( 'Sign in to view your account.', 'neora-core' ),
+					]
+				);
+			}
+
+			$guest_model = AccountViewModel::from_array(
+				[
+					'surface'        => 'account_guest',
+					'logged_in'      => false,
+					'visible'        => true,
+					'guest_mode'     => $auth_active ? 'auth' : 'fallback',
+					'auth_model'     => $auth_model,
+					'theme'          => $guest_theme,
+					'default_theme'  => $default_theme,
+					'resolved_theme' => in_array( $guest_theme, [ 'light', 'dark' ], true ) ? $guest_theme : $default_theme,
+					'direction'      => $direction,
+					'is_rtl'         => $is_rtl,
+					'brand'          => [
+						'name'     => $brand_name,
+						'monogram' => $branding->get_monogram( $brand_name ),
+						'logo_url' => $logo_url,
+					],
+					'config'         => self::get_frontend_account_config(),
+					'args'           => $args,
+				]
+			);
+
+			if ( function_exists( 'apply_filters' ) ) {
+				$filtered = apply_filters( 'neora_core_account_view_model', $guest_model, $args );
+				if ( $filtered instanceof AccountViewModel ) {
+					$guest_model = $filtered;
+				}
+			}
+
+			return $guest_model;
+		}
+
+		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+		$user    = $user_id > 0 && function_exists( 'get_userdata' ) ? get_userdata( $user_id ) : null;
+		if ( $user_id <= 0 || ! is_object( $user ) ) {
+			return AccountViewModel::from_array(
+				[
+					'surface'       => 'account',
+					'logged_in'     => false,
+					'visible'       => false,
+					'guest_mode'    => 'none',
+					'theme'         => (string) ( $args['theme'] ?? '' ),
+					'default_theme' => $default_theme,
+					'direction'     => $direction,
+					'is_rtl'        => $is_rtl,
+					'args'          => $args,
+				]
+			);
+		}
+
+		$tabs      = $this->get_tabs( $user_id );
+		$tab_keys  = array_keys( $tabs );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$raw_tab   = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
+		$req_tab   = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
+		$arg_tab   = (string) ( $args['tab'] ?? '' );
+		$candidate = '' !== $req_tab ? $req_tab : $arg_tab;
+		$candidate = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $candidate ) ) ?? '';
+		if ( 'overview' === $candidate && isset( $tabs['dashboard'] ) ) {
+			$candidate = 'dashboard';
+		}
+		$active_tab = in_array( $candidate, $tab_keys, true ) ? $candidate : ( $tab_keys[0] ?? 'dashboard' );
+
+		$profile  = $this->accounts->get_profile( $user_id, $user );
+		$settings = $this->accounts->get_account_settings( $user_id, $user );
+		$theme    = (string) ( $args['theme'] ?? '' );
+		if ( '' === $theme && in_array( $settings['theme'], [ 'light', 'dark' ], true ) ) {
+			$theme = $settings['theme'];
+		}
+		$resolved_theme = in_array( $theme, [ 'light', 'dark' ], true ) ? $theme : $default_theme;
+
+		$monogram   = $branding->get_monogram( $profile['display_name'] );
+		$base_url   = function_exists( 'get_permalink' ) ? (string) get_permalink() : '';
+		$logout_url = function_exists( 'wp_logout_url' ) ? (string) wp_logout_url( $base_url ) : '';
+
+		foreach ( $tabs as $slug => &$tab_item ) {
+			$tab_item['url'] = $this->build_tab_url( $slug, $base_url );
+		}
+		unset( $tab_item );
+
+		$tab_data     = $this->build_tab_data( $active_tab, $tabs[ $active_tab ], $user_id, $user, $profile, $base_url, $tabs );
+		$tab_title    = (string) ( $tabs[ $active_tab ]['label'] ?? __( 'Dashboard', 'neora-core' ) );
+		$tab_subtitle = ! empty( $tabs[ $active_tab ]['subtitle'] )
+			? (string) $tabs[ $active_tab ]['subtitle']
+			: __( 'Manage your profile, verified mobile number, and account activity.', 'neora-core' );
+
+		$clean_tabs = [];
+		foreach ( $tabs as $slug => $item ) {
+			$clean_item = $item;
+			unset( $clean_item['callback'] );
+			$clean_item['has_callback'] = ! empty( $item['callback'] ) && is_callable( $item['callback'] );
+			$clean_tabs[ $slug ]        = $clean_item;
+		}
+
+		$model = AccountViewModel::from_array(
+			[
+				'surface'         => 'account',
+				'logged_in'       => true,
+				'visible'         => true,
+				'guest_mode'      => 'none',
+				'auth_model'      => null,
+				'theme'           => $theme,
+				'default_theme'   => $default_theme,
+				'resolved_theme'  => $resolved_theme,
+				'direction'       => $direction,
+				'is_rtl'          => $is_rtl,
+				'user_id'         => $user_id,
+				'profile'         => $profile,
+				'settings'        => $settings,
+				'brand'           => [
+					'name'     => $brand_name,
+					'monogram' => $monogram,
+					'logo_url' => $logo_url,
+				],
+				'base_url'        => $base_url,
+				'logout_url'      => $logout_url,
+				'tabs'            => $clean_tabs,
+				'active_tab'      => $active_tab,
+				'active_tab_meta' => $clean_tabs[ $active_tab ] ?? [],
+				'tab_title'       => $tab_title,
+				'tab_subtitle'    => $tab_subtitle,
+				'tab_data'        => $tab_data,
+				'config'          => self::get_frontend_account_config(),
+				'args'            => $args,
+			]
+		);
+
+		if ( function_exists( 'apply_filters' ) ) {
+			$filtered = apply_filters( 'neora_core_account_view_model', $model, $args );
+			if ( $filtered instanceof AccountViewModel ) {
+				$model = $filtered;
+			}
+		}
+
+		return $model;
+	}
+
 	public function render_panel( array $args = [] ): string {
 		self::enqueue_frontend_assets();
+
+		$registry = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		if ( $registry instanceof AdapterRegistry && $registry->has_active( 'account' ) ) {
+			$adapter = $registry->get();
+			if ( null !== $adapter ) {
+				$model = $this->build_account_view_model( $args );
+				if ( ! $model->visible ) {
+					return '';
+				}
+				return $adapter->render_account( $model );
+			}
+		}
+
 		$logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
 
 		if ( ! $logged_in ) {
@@ -2035,6 +2236,50 @@ final class UserPanelModule implements ModuleMetadataInterface {
 	 * @param array<string, mixed>                                                                                $profile
 	 * @param array<string, array<string, mixed>>                                                                 $all_tabs
 	 */
+	/**
+	 * Build structured tab view-model payload for adapters and standalone templates.
+	 *
+	 * @param array{label: string, subtitle?: string, icon?: string, group?: string, priority?: int, badge?: string, badge_key?: string, callback?: callable|null, content?: string} $tab
+	 * @param array<string, mixed>                                                                                $profile
+	 * @param array<string, array<string, mixed>>                                                                 $all_tabs
+	 * @return array<string, mixed>
+	 */
+	private function build_tab_data(
+		string $slug,
+		array $tab,
+		int $user_id,
+		object $user,
+		array $profile,
+		string $base_url,
+		array $all_tabs
+	): array {
+		if ( ! empty( $tab['callback'] ) && is_callable( $tab['callback'] ) ) {
+			$result = call_user_func( $tab['callback'], $user_id, $user, $profile );
+			return [
+				'type'        => 'custom',
+				'custom_html' => is_string( $result ) ? $result : '',
+			];
+		}
+		if ( ! empty( $tab['content'] ) && is_string( $tab['content'] ) ) {
+			return [
+				'type'        => 'custom',
+				'custom_html' => $tab['content'],
+			];
+		}
+
+		return match ( $slug ) {
+			'profile'       => [ 'type' => 'profile' ] + $this->get_profile_tab_data( $profile ),
+			'security'      => [ 'type' => 'security' ] + $this->get_security_tab_data( $user_id, $user ),
+			'orders'        => [ 'type' => 'orders' ] + $this->get_orders_tab_data( $user_id ),
+			'addresses'     => [ 'type' => 'addresses' ] + $this->get_addresses_tab_data( $user_id ),
+			'notifications' => [ 'type' => 'notifications' ] + $this->get_notifications_tab_data( $user_id ),
+			'services'      => [ 'type' => 'services' ] + $this->get_services_tab_data( $user_id ),
+			'support'       => [ 'type' => 'support' ] + $this->get_support_tab_data( $user_id ),
+			'settings'      => [ 'type' => 'settings' ] + $this->get_settings_tab_data( $user_id, $user ),
+			default         => [ 'type' => 'dashboard' ] + $this->get_dashboard_tab_data( $user_id, $profile, $base_url, $all_tabs ),
+		};
+	}
+
 	private function render_tab_content(
 		string $slug,
 		array $tab,
@@ -2044,25 +2289,13 @@ final class UserPanelModule implements ModuleMetadataInterface {
 		string $base_url,
 		array $all_tabs
 	): string {
-		if ( ! empty( $tab['callback'] ) && is_callable( $tab['callback'] ) ) {
-			$result = call_user_func( $tab['callback'], $user_id, $user, $profile );
-			return is_string( $result ) ? $result : '';
+		$data = $this->build_tab_data( $slug, $tab, $user_id, $user, $profile, $base_url, $all_tabs );
+		$type = (string) ( $data['type'] ?? 'dashboard' );
+		if ( 'custom' === $type ) {
+			return (string) ( $data['custom_html'] ?? '' );
 		}
-		if ( ! empty( $tab['content'] ) && is_string( $tab['content'] ) ) {
-			return $tab['content'];
-		}
-
-		return match ( $slug ) {
-			'profile'       => $this->render_profile_tab( $profile ),
-			'security'      => $this->render_security_tab( $user_id, $user, $profile ),
-			'orders'        => $this->render_orders_tab( $user_id ),
-			'addresses'     => $this->render_addresses_tab( $user_id ),
-			'notifications' => $this->render_notifications_tab( $user_id ),
-			'services'      => $this->render_services_tab( $user_id ),
-			'support'       => $this->render_support_tab( $user_id ),
-			'settings'      => $this->render_settings_tab( $user_id, $user ),
-			default         => $this->render_dashboard_tab( $user_id, $profile, $base_url, $all_tabs ),
-		};
+		unset( $data['type'] );
+		return $this->render_view( 'tabs/' . $type, $data );
 	}
 
 	/**
@@ -2070,8 +2303,9 @@ final class UserPanelModule implements ModuleMetadataInterface {
 	 *
 	 * @param array<string, mixed>                $profile
 	 * @param array<string, array<string, mixed>> $all_tabs
+	 * @return array<string, mixed>
 	 */
-	private function render_dashboard_tab( int $user_id, array $profile, string $base_url, array $all_tabs ): string {
+	private function get_dashboard_tab_data( int $user_id, array $profile, string $base_url, array $all_tabs ): array {
 		$unread_count = $this->accounts->get_unread_notifications_count( $user_id );
 		$sessions     = $this->accounts->get_active_sessions( $user_id );
 		$ticket_count = $this->tickets->get_user_ticket_count( $user_id );
@@ -2118,38 +2352,33 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			];
 		}
 
-		return $this->render_view(
-			'tabs/dashboard',
-			[
-				'profile'           => $profile,
-				'cards'             => $cards,
-				'quick_actions'     => $quick_actions,
-				'notifications'     => array_slice( $this->accounts->get_notifications( $user_id ), 0, 3 ),
-				'activity'          => array_slice( $this->accounts->get_activity_log( $user_id ), 0, 5 ),
-				'notifications_url' => $this->build_tab_url( 'notifications', $base_url ),
-			]
-		);
+		return [
+			'profile'           => $profile,
+			'cards'             => $cards,
+			'quick_actions'     => $quick_actions,
+			'notifications'     => array_slice( $this->accounts->get_notifications( $user_id ), 0, 3 ),
+			'activity'          => array_slice( $this->accounts->get_activity_log( $user_id ), 0, 5 ),
+			'notifications_url' => $this->build_tab_url( 'notifications', $base_url ),
+		];
 	}
 
 	/**
 	 * Section 2: My Profile.
 	 *
 	 * @param array<string, mixed> $profile
+	 * @return array<string, mixed>
 	 */
-	private function render_profile_tab( array $profile ): string {
+	private function get_profile_tab_data( array $profile ): array {
 		$user_id = (int) ( $profile['id'] ?? 0 );
 
-		return $this->render_view(
-			'tabs/profile',
-			[
-				'profile'                 => $profile,
-				'has_custom_avatar'       => $user_id > 0 && $this->accounts->has_custom_avatar( $user_id ),
-				'monogram'                => neora_branding_service()->get_monogram( (string) $profile['display_name'] ),
-				'pw_initialized'          => $user_id > 0 && $this->accounts->is_password_initialized( $user_id ),
-				'requires_mobile_step_up' => $user_id > 0 && $this->accounts->requires_mobile_change_step_up( $user_id ),
-				'default_country'         => PhoneNumber::get_default_country(),
-			]
-		);
+		return [
+			'profile'                 => $profile,
+			'has_custom_avatar'       => $user_id > 0 && $this->accounts->has_custom_avatar( $user_id ),
+			'monogram'                => neora_branding_service()->get_monogram( (string) $profile['display_name'] ),
+			'pw_initialized'          => $user_id > 0 && $this->accounts->is_password_initialized( $user_id ),
+			'requires_mobile_step_up' => $user_id > 0 && $this->accounts->requires_mobile_change_step_up( $user_id ),
+			'default_country'         => PhoneNumber::get_default_country(),
+		];
 	}
 
 	/**
@@ -2169,7 +2398,12 @@ final class UserPanelModule implements ModuleMetadataInterface {
 		return class_exists( AuthModule::class );
 	}
 
-	private function render_security_tab( int $user_id, object $user, array $profile ): string {
+	/**
+	 * Section 3: Security & Privacy.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function get_security_tab_data( int $user_id, object $user ): array {
 		$auth_active   = $this->is_auth_module_active();
 		$auth_settings = $auth_active && class_exists( AuthSettings::class ) ? AuthSettings::get_settings() : [];
 		$passkeys_on   = $auth_active && ! empty( $auth_settings['enable_passkeys'] ) && class_exists( WebAuthnService::class );
@@ -2183,73 +2417,66 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			: [];
 		$show_devices  = $devices_on || ( $auth_active && ! empty( $devices ) );
 
-		return $this->render_view(
-			'tabs/security',
-			[
-				'requires_otp_setup' => $this->accounts->requires_password_setup_otp( $user_id, $user ),
-				'last_login'         => $this->accounts->get_last_login( $user_id ),
-				'sessions'           => $this->accounts->get_active_sessions( $user_id ),
-				'passkeys'           => $passkeys,
-				'devices'            => $devices,
-				'show_passkeys'      => $show_passkeys,
-				'can_add_passkey'    => $passkeys_on,
-				'show_devices'       => $show_devices,
-			]
-		);
+		return [
+			'requires_otp_setup' => $this->accounts->requires_password_setup_otp( $user_id, $user ),
+			'last_login'         => $this->accounts->get_last_login( $user_id ),
+			'sessions'           => $this->accounts->get_active_sessions( $user_id ),
+			'passkeys'           => $passkeys,
+			'devices'            => $devices,
+			'show_passkeys'      => $show_passkeys,
+			'can_add_passkey'    => $passkeys_on,
+			'show_devices'       => $show_devices,
+		];
 	}
 
 	/**
 	 * Section 4: Orders & Payments (Conditional).
+	 *
+	 * @return array<string, mixed>
 	 */
-	private function render_orders_tab( int $user_id ): string {
+	private function get_orders_tab_data( int $user_id ): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$raw_order  = isset( $_GET['neora_order'] ) && is_scalar( $_GET['neora_order'] ) ? (string) $_GET['neora_order'] : '';
 		$auto_order = '' !== $raw_order && function_exists( 'wp_unslash' ) ? max( 0, (int) wp_unslash( $raw_order ) ) : max( 0, (int) $raw_order );
-
-		return $this->render_view(
-			'tabs/orders',
-			[
-				'paginated'  => $this->commerce->get_orders_paginated( $user_id, 'all', 1, 10 ),
-				'auto_order' => $auto_order,
-			]
-		);
+		return [
+			'paginated'  => $this->commerce->get_orders_paginated( $user_id, 'all', 1, 10 ),
+			'auto_order' => $auto_order,
+		];
 	}
 
 	/**
 	 * Section 5: Addresses (Conditional).
+	 *
+	 * @return array<string, mixed>
 	 */
-	private function render_addresses_tab( int $user_id ): string {
-		return $this->render_view(
-			'tabs/addresses',
-			[
-				'addresses'       => $this->commerce->get_addresses( $user_id ),
-				'country_choices' => $this->get_address_country_choices(),
-			]
-		);
+	private function get_addresses_tab_data( int $user_id ): array {
+		return [
+			'addresses'       => $this->commerce->get_addresses( $user_id ),
+			'country_choices' => $this->get_address_country_choices(),
+		];
 	}
 
 	/**
 	 * Section 6: Notifications.
+	 *
+	 * @return array<string, mixed>
 	 */
-	private function render_notifications_tab( int $user_id ): string {
-		return $this->render_view(
-			'tabs/notifications',
-			[
-				'items' => $this->accounts->get_notifications( $user_id ),
-				'prefs' => $this->accounts->get_notification_preferences( $user_id ),
-			]
-		);
+	private function get_notifications_tab_data( int $user_id ): array {
+		return [
+			'items' => $this->accounts->get_notifications( $user_id ),
+			'prefs' => $this->accounts->get_notification_preferences( $user_id ),
+		];
 	}
 
 	/**
 	 * Section 7: My Services & Content (Conditional).
+	 *
+	 * @return array<string, mixed>
 	 */
-	private function render_services_tab( int $user_id ): string {
-		return $this->render_view(
-			'tabs/services',
-			[
-				'items' => $this->commerce->get_services_and_content( $user_id ),
-			]
-		);
+	private function get_services_tab_data( int $user_id ): array {
+		return [
+			'items' => $this->commerce->get_services_and_content( $user_id ),
+		];
 	}
 
 	/**
@@ -2346,7 +2573,12 @@ final class UserPanelModule implements ModuleMetadataInterface {
 		}
 	}
 
-	private function render_support_tab( int $user_id ): string {
+	/**
+	 * Section 8: Support.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function get_support_tab_data( int $user_id ): array {
 		$inbox = $this->tickets->get_tickets_inbox(
 			$user_id,
 			[
@@ -2356,22 +2588,21 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			]
 		);
 
-		return $this->render_view(
-			'tabs/support',
-			[
-				'categories' => $this->tickets->get_categories(),
-				'priorities' => $this->tickets->get_priorities(),
-				'statuses'   => $this->tickets->get_statuses(),
-				'is_staff'   => $this->tickets->is_ticket_staff( $user_id ),
-				'paginated'  => is_array( $inbox ) ? $inbox : $this->tickets->get_user_tickets_paginated( $user_id, 1, 15 ),
-			]
-		);
+		return [
+			'categories' => $this->tickets->get_categories(),
+			'priorities' => $this->tickets->get_priorities(),
+			'statuses'   => $this->tickets->get_statuses(),
+			'is_staff'   => $this->tickets->is_ticket_staff( $user_id ),
+			'paginated'  => is_array( $inbox ) ? $inbox : $this->tickets->get_user_tickets_paginated( $user_id, 1, 15 ),
+		];
 	}
 
 	/**
 	 * Section 9: Account Settings.
+	 *
+	 * @return array<string, mixed>
 	 */
-	private function render_settings_tab( int $user_id, object $user ): string {
+	private function get_settings_tab_data( int $user_id, object $user ): array {
 		$settings = $this->accounts->get_account_settings( $user_id, $user );
 
 		if ( PolylangModule::is_polylang_active() ) {
@@ -2417,17 +2648,14 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			}
 		}
 
-		return $this->render_view(
-			'tabs/settings',
-			[
-				'locales'         => $locales,
-				'selected_locale' => $selected_locale,
-				'selected_theme'  => (string) ( $settings['theme'] ?? 'auto' ),
-				'is_admin'        => $this->accounts->is_privileged_user( $user_id ),
-				'del_req'         => $this->accounts->get_deletion_request( $user_id ),
-				'pw_initialized'  => $this->accounts->is_password_initialized( $user_id, $user ),
-			]
-		);
+		return [
+			'locales'         => $locales,
+			'selected_locale' => $selected_locale,
+			'selected_theme'  => (string) ( $settings['theme'] ?? 'auto' ),
+			'is_admin'        => $this->accounts->is_privileged_user( $user_id ),
+			'del_req'         => $this->accounts->get_deletion_request( $user_id ),
+			'pw_initialized'  => $this->accounts->is_password_initialized( $user_id, $user ),
+		];
 	}
 
 	/**

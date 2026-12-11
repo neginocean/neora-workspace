@@ -1,0 +1,1145 @@
+diff --git a/docs/core-integration.md b/docs/core-integration.md
+new file mode 100644
+index 0000000..f1c555a
+--- /dev/null
++++ b/docs/core-integration.md
+@@ -0,0 +1,7 @@
++# Neora Core Integration & WooCommerce Boundary (Phase 6)
++
++- `NeoraTheme\Integration\CorePresentationAdapter` implements Core's `PresentationAdapterInterface` (`v1.0`) lazily on `neora_core_register_presentation_adapter`.
++- `NeoraTheme\Core\ThemeKernel` runs with zero fatal dependencies when `Neora Core` is deactivated.
++- Core legacy stylesheets/scripts remain disabled (`should_enqueue_core_styles() === false`, `should_enqueue_core_scripts() === false`), while `CoreSurfaceRenderer` queues conditional `src/components/core-auth.js` consuming `window.NeoraCoreSDK`.
++- WooCommerce My Account presentation stays untouched (`overrides_woocommerce_account() === false`) unless explicitly filtered via `neora_theme_override_woocommerce_account`.
++- Child themes can override `components/core/auth.php`, `components/core/account.php`, and `components/core/account-tab.php`.
+diff --git a/scripts/verify-phase.sh b/scripts/verify-phase.sh
+index 47b99f1..acdbe63 100755
+--- a/scripts/verify-phase.sh
++++ b/scripts/verify-phase.sh
+@@ -27,6 +27,9 @@ for required in \
+   "themes/neora-theme/inc/Composition/ShortcodeRegistry.php" \
+   "themes/neora-theme/page.php" \
+   "themes/neora-theme/page-templates/template-landing.php" \
++  "themes/neora-theme/inc/Integration/CorePresentationAdapter.php" \
++  "themes/neora-theme/inc/Integration/CoreSurfaceRenderer.php" \
++  "themes/neora-theme/src/components/core-auth.js" \
+   "themes/neora-theme/design-system/tokens.default.json" \
+   "themes/neora-theme/src/styles/layers/tokens.css" \
+   "themes/neora-child-starter/design-system/tokens.json" \
+diff --git a/themes/neora-theme/components/core/account-tab.php b/themes/neora-theme/components/core/account-tab.php
+new file mode 100644
+index 0000000..06d76e9
+--- /dev/null
++++ b/themes/neora-theme/components/core/account-tab.php
+@@ -0,0 +1,60 @@
++<?php
++/**
++ * Neora Theme — Core Account Tab Content Renderer.
++ *
++ * Child themes may override this file at `components/core/account-tab.php`.
++ *
++ * @package NeoraTheme\Integration
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_tab_data   = isset( $neora_args['tab_data'] ) && is_array( $neora_args['tab_data'] ) ? $neora_args['tab_data'] : [];
++$neora_type       = isset( $neora_tab_data['type'] ) ? (string) $neora_tab_data['type'] : (string) ( $neora_args['active_tab'] ?? 'dashboard' );
++$neora_profile    = isset( $neora_args['profile'] ) && is_array( $neora_args['profile'] ) ? $neora_args['profile'] : [];
++$neora_custom     = isset( $neora_tab_data['custom_html'] ) ? (string) $neora_tab_data['custom_html'] : '';
++?>
++<div class="neora-account-panel" data-neora-account-tab="<?php echo esc_attr( $neora_type ); ?>">
++	<?php if ( 'custom' === $neora_type && '' !== $neora_custom ) : ?>
++		<div class="neora-account-panel__custom">
++			<?php echo $neora_custom; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Extension tab HTML provided via neora_account_tabs filter. ?>
++		</div>
++	<?php elseif ( 'profile' === $neora_type ) : ?>
++		<form class="neora-auth-form" data-neora-account-profile-form="1">
++			<div class="neora-field">
++				<label class="neora-field__label" for="neora-account-display-name"><?php esc_html_e( 'Display name', 'neora-theme' ); ?></label>
++				<input id="neora-account-display-name" class="neora-input" type="text" name="display_name" value="<?php echo esc_attr( (string) ( $neora_profile['display_name'] ?? '' ) ); ?>" />
++			</div>
++			<div class="neora-field">
++				<label class="neora-field__label" for="neora-account-email"><?php esc_html_e( 'Email address', 'neora-theme' ); ?></label>
++				<input id="neora-account-email" class="neora-input" type="email" name="email" value="<?php echo esc_attr( (string) ( $neora_profile['email'] ?? '' ) ); ?>" />
++			</div>
++			<button type="submit" class="neora-btn neora-btn--primary neora-btn--md">
++				<?php esc_html_e( 'Save profile', 'neora-theme' ); ?>
++			</button>
++		</form>
++	<?php else : ?>
++		<div class="neora-account-panel__summary">
++			<?php
++			if ( ! empty( $neora_tab_data['message'] ) ) {
++				echo '<p>' . esc_html( (string) $neora_tab_data['message'] ) . '</p>';
++			} elseif ( ! empty( $neora_tab_data['items'] ) && is_array( $neora_tab_data['items'] ) ) {
++				echo '<ul class="neora-account-panel__list">';
++				foreach ( $neora_tab_data['items'] as $neora_item ) {
++					$neora_item_label = is_array( $neora_item ) ? (string) ( $neora_item['label'] ?? '' ) : (string) $neora_item;
++					if ( '' !== $neora_item_label ) {
++						echo '<li>' . esc_html( $neora_item_label ) . '</li>';
++					}
++				}
++				echo '</ul>';
++			} else {
++				echo '<p>' . esc_html__( 'Welcome to your account workspace.', 'neora-theme' ) . '</p>';
++			}
++			?>
++		</div>
++	<?php endif; ?>
++</div>
+diff --git a/themes/neora-theme/components/core/account.php b/themes/neora-theme/components/core/account.php
+new file mode 100644
+index 0000000..bfa2b9e
+--- /dev/null
++++ b/themes/neora-theme/components/core/account.php
+@@ -0,0 +1,113 @@
++<?php
++/**
++ * Neora Theme — Core User Account Surface Template.
++ *
++ * Child themes may override this file at `components/core/account.php`.
++ *
++ * @package NeoraTheme\Integration
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_dir       = isset( $neora_args['direction'] ) && 'rtl' === $neora_args['direction'] ? 'rtl' : 'ltr';
++$neora_logged_in = ! empty( $neora_args['logged_in'] );
++$neora_guest     = isset( $neora_args['guest_mode'] ) ? (string) $neora_args['guest_mode'] : 'none';
++
++if ( ! $neora_logged_in ) :
++	if ( 'auth' === $neora_guest && ! empty( $neora_args['auth_model'] ) && is_array( $neora_args['auth_model'] ) ) {
++		neora_theme_render_template( 'components/core/auth', $neora_args['auth_model'], '', true );
++	} else {
++		?>
++		<section class="neora-card neora-account-guest" dir="<?php echo esc_attr( $neora_dir ); ?>">
++			<h2 class="neora-card__title"><?php esc_html_e( 'Sign in required', 'neora-theme' ); ?></h2>
++			<p class="neora-card__body"><?php esc_html_e( 'Please sign in to access your account dashboard.', 'neora-theme' ); ?></p>
++		</section>
++		<?php
++	}
++	return;
++endif;
++
++$neora_tabs       = isset( $neora_args['tabs'] ) && is_array( $neora_args['tabs'] ) ? $neora_args['tabs'] : [];
++$neora_active_tab = isset( $neora_args['active_tab'] ) ? (string) $neora_args['active_tab'] : 'dashboard';
++$neora_tab_title  = isset( $neora_args['tab_title'] ) ? (string) $neora_args['tab_title'] : '';
++$neora_tab_sub    = isset( $neora_args['tab_subtitle'] ) ? (string) $neora_args['tab_subtitle'] : '';
++$neora_profile    = isset( $neora_args['profile'] ) && is_array( $neora_args['profile'] ) ? $neora_args['profile'] : [];
++$neora_logout_url = isset( $neora_args['logout_url'] ) ? (string) $neora_args['logout_url'] : '';
++?>
++<section class="neora-account" dir="<?php echo esc_attr( $neora_dir ); ?>" data-neora-account-surface="1">
++	<aside class="neora-card neora-account__sidebar" aria-label="<?php esc_attr_e( 'Account Navigation', 'neora-theme' ); ?>">
++		<div class="neora-account__identity">
++			<strong class="neora-account__name"><?php echo esc_html( (string) ( $neora_profile['display_name'] ?? '' ) ); ?></strong>
++			<?php if ( ! empty( $neora_profile['email'] ) ) : ?>
++				<span class="neora-account__meta"><?php echo esc_html( (string) $neora_profile['email'] ); ?></span>
++			<?php endif; ?>
++		</div>
++
++		<nav class="neora-account__nav">
++			<ul class="neora-account__nav-list">
++				<?php foreach ( $neora_tabs as $neora_slug => $neora_tab ) : ?>
++					<?php
++					if ( ! is_array( $neora_tab ) ) {
++						continue;
++					}
++					$neora_is_active = (string) $neora_slug === $neora_active_tab;
++					$neora_tab_url   = isset( $neora_tab['url'] ) ? (string) $neora_tab['url'] : '';
++					$neora_tab_lbl   = isset( $neora_tab['label'] ) ? (string) $neora_tab['label'] : (string) $neora_slug;
++					?>
++					<li class="neora-account__nav-item">
++						<a
++							class="neora-account__nav-link<?php echo $neora_is_active ? ' is-active' : ''; ?>"
++							href="<?php echo esc_url( $neora_tab_url ); ?>"
++							<?php echo $neora_is_active ? 'aria-current="page"' : ''; ?>
++						><?php echo esc_html( $neora_tab_lbl ); ?></a>
++					</li>
++				<?php endforeach; ?>
++			</ul>
++		</nav>
++
++		<?php if ( '' !== $neora_logout_url ) : ?>
++			<div class="neora-account__logout">
++				<?php
++				neora_theme_render_component(
++					'primitives/button',
++					[
++						'label'   => __( 'Log out', 'neora-theme' ),
++						'href'    => $neora_logout_url,
++						'variant' => 'secondary',
++						'size'    => 'sm',
++					],
++					true
++				);
++				?>
++			</div>
++		<?php endif; ?>
++	</aside>
++
++	<div class="neora-card neora-account__main">
++		<?php if ( '' !== $neora_tab_title ) : ?>
++			<header class="neora-account__header">
++				<h1 class="neora-heading neora-heading--2xl"><?php echo esc_html( $neora_tab_title ); ?></h1>
++				<?php if ( '' !== $neora_tab_sub ) : ?>
++					<p class="neora-card__body"><?php echo esc_html( $neora_tab_sub ); ?></p>
++				<?php endif; ?>
++			</header>
++		<?php endif; ?>
++
++		<?php
++		neora_theme_render_template(
++			'components/core/account-tab',
++			[
++				'active_tab' => $neora_active_tab,
++				'tab_data'   => isset( $neora_args['tab_data'] ) && is_array( $neora_args['tab_data'] ) ? $neora_args['tab_data'] : [],
++				'profile'    => $neora_profile,
++			],
++			'',
++			true
++		);
++		?>
++	</div>
++</section>
+diff --git a/themes/neora-theme/components/core/auth.php b/themes/neora-theme/components/core/auth.php
+new file mode 100644
+index 0000000..e5f620f
+--- /dev/null
++++ b/themes/neora-theme/components/core/auth.php
+@@ -0,0 +1,193 @@
++<?php
++/**
++ * Neora Theme — Core Authentication Surface Template.
++ *
++ * Child themes may override this file at `components/core/auth.php`.
++ *
++ * @package NeoraTheme\Integration
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_mode      = isset( $neora_args['mode'] ) ? (string) $neora_args['mode'] : 'card';
++$neora_modal_id  = isset( $neora_args['modal_id'] ) ? sanitize_key( (string) $neora_args['modal_id'] ) : 'neora-auth-modal';
++$neora_modal_id  = '' !== $neora_modal_id ? $neora_modal_id : 'neora-auth-modal';
++$neora_dir       = isset( $neora_args['direction'] ) && 'rtl' === $neora_args['direction'] ? 'rtl' : 'ltr';
++$neora_logged_in = ! empty( $neora_args['logged_in'] );
++$neora_title     = isset( $neora_args['title'] ) && '' !== $neora_args['title'] ? (string) $neora_args['title'] : __( 'Sign in', 'neora-theme' );
++$neora_subtitle  = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_trigger   = isset( $neora_args['trigger_label'] ) && '' !== $neora_args['trigger_label'] ? (string) $neora_args['trigger_label'] : __( 'Sign in', 'neora-theme' );
++$neora_redirect  = isset( $neora_args['redirect_url'] ) ? (string) $neora_args['redirect_url'] : '';
++$neora_brand     = isset( $neora_args['brand'] ) && is_array( $neora_args['brand'] ) ? $neora_args['brand'] : [];
++$neora_user      = isset( $neora_args['user'] ) && is_array( $neora_args['user'] ) ? $neora_args['user'] : [];
++$neora_methods   = isset( $neora_args['methods'] ) && is_array( $neora_args['methods'] ) ? $neora_args['methods'] : [];
++$neora_phone     = isset( $neora_args['phone'] ) && is_array( $neora_args['phone'] ) ? $neora_args['phone'] : [];
++
++ob_start();
++?>
++<div
++	class="neora-card neora-auth-card"
++	dir="<?php echo esc_attr( $neora_dir ); ?>"
++	data-neora-auth-surface="1"
++	data-neora-redirect="<?php echo esc_url( $neora_redirect ); ?>"
++>
++	<header class="neora-auth-card__header">
++		<?php if ( ! empty( $neora_brand['name'] ) ) : ?>
++			<div class="neora-auth-card__brand"><?php echo esc_html( (string) $neora_brand['name'] ); ?></div>
++		<?php endif; ?>
++		<h2 class="neora-card__title neora-auth-card__title"><?php echo esc_html( $neora_title ); ?></h2>
++		<?php if ( '' !== $neora_subtitle ) : ?>
++			<p class="neora-card__body neora-auth-card__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++		<?php endif; ?>
++	</header>
++
++	<?php if ( $neora_logged_in ) : ?>
++		<div class="neora-auth-card__signed-in" data-neora-auth-state="signed-in">
++			<p class="neora-auth-card__welcome">
++				<?php
++				echo esc_html(
++					sprintf(
++						/* translators: %s: user display name. */
++						__( 'Signed in as %s', 'neora-theme' ),
++						(string) ( $neora_user['display_name'] ?? '' )
++					)
++				);
++				?>
++			</p>
++			<div class="neora-auth-card__actions">
++				<?php if ( ! empty( $neora_user['account_url'] ) ) : ?>
++					<?php
++					neora_theme_render_component(
++						'primitives/button',
++						[
++							'label'   => __( 'My Account', 'neora-theme' ),
++							'href'    => (string) $neora_user['account_url'],
++							'variant' => 'primary',
++						],
++						true
++					);
++					?>
++				<?php endif; ?>
++				<?php if ( ! empty( $neora_user['logout_url'] ) ) : ?>
++					<?php
++					neora_theme_render_component(
++						'primitives/button',
++						[
++							'label'   => __( 'Log out', 'neora-theme' ),
++							'href'    => (string) $neora_user['logout_url'],
++							'variant' => 'secondary',
++						],
++						true
++					);
++					?>
++				<?php endif; ?>
++			</div>
++		</div>
++	<?php else : ?>
++		<div class="neora-auth-card__status" role="status" aria-live="polite" data-neora-auth-status="1" hidden></div>
++
++		<div class="neora-auth-card__methods">
++			<?php if ( ! empty( $neora_methods['mobile_otp'] ) || empty( $neora_methods['password_login'] ) ) : ?>
++				<form class="neora-auth-form" data-neora-auth-form="otp-request">
++					<div class="neora-field">
++						<label class="neora-field__label" for="<?php echo esc_attr( $neora_modal_id . '-mobile' ); ?>">
++							<?php esc_html_e( 'Mobile number', 'neora-theme' ); ?>
++						</label>
++						<input
++							id="<?php echo esc_attr( $neora_modal_id . '-mobile' ); ?>"
++							class="neora-input"
++							type="tel"
++							name="mobile"
++							autocomplete="tel"
++							data-neora-country="<?php echo esc_attr( (string) ( $neora_phone['default_country'] ?? 'IR' ) ); ?>"
++							required
++						/>
++					</div>
++					<button type="submit" class="neora-btn neora-btn--primary neora-btn--md">
++						<?php esc_html_e( 'Send verification code', 'neora-theme' ); ?>
++					</button>
++				</form>
++
++				<form class="neora-auth-form" data-neora-auth-form="otp-verify" hidden>
++					<div class="neora-otp-group" data-neora-otp-group="1">
++						<?php for ( $neora_i = 0; $neora_i < 6; $neora_i++ ) : ?>
++							<input
++								type="text"
++								inputmode="numeric"
++								maxlength="1"
++								class="neora-input neora-otp-digit"
++								data-neora-otp-digit="<?php echo (int) $neora_i; ?>"
++								aria-label="<?php echo esc_attr( sprintf( __( 'Digit %d', 'neora-theme' ), $neora_i + 1 ) ); ?>"
++							/>
++						<?php endfor; ?>
++						<input type="hidden" name="otp_code" data-neora-otp-value="1" value="" />
++					</div>
++					<button type="submit" class="neora-btn neora-btn--primary neora-btn--md">
++						<?php esc_html_e( 'Verify & Sign in', 'neora-theme' ); ?>
++					</button>
++				</form>
++			<?php endif; ?>
++
++			<?php if ( ! empty( $neora_methods['password_login'] ) ) : ?>
++				<form class="neora-auth-form" data-neora-auth-form="password">
++					<div class="neora-field">
++						<label class="neora-field__label" for="<?php echo esc_attr( $neora_modal_id . '-identifier' ); ?>">
++							<?php esc_html_e( 'Username or email', 'neora-theme' ); ?>
++						</label>
++						<input id="<?php echo esc_attr( $neora_modal_id . '-identifier' ); ?>" class="neora-input" type="text" name="identifier" autocomplete="username" required />
++					</div>
++					<div class="neora-field">
++						<label class="neora-field__label" for="<?php echo esc_attr( $neora_modal_id . '-password' ); ?>">
++							<?php esc_html_e( 'Password', 'neora-theme' ); ?>
++						</label>
++						<input id="<?php echo esc_attr( $neora_modal_id . '-password' ); ?>" class="neora-input" type="password" name="password" autocomplete="current-password" required />
++					</div>
++					<button type="submit" class="neora-btn neora-btn--secondary neora-btn--md">
++						<?php esc_html_e( 'Sign in with password', 'neora-theme' ); ?>
++					</button>
++				</form>
++			<?php endif; ?>
++
++			<?php if ( ! empty( $neora_methods['google'] ) ) : ?>
++				<button type="button" class="neora-btn neora-btn--secondary neora-btn--md" data-neora-google-auth="1">
++					<?php echo esc_html( ! empty( $neora_methods['google_label'] ) ? (string) $neora_methods['google_label'] : __( 'Continue with Google', 'neora-theme' ) ); ?>
++				</button>
++			<?php endif; ?>
++
++			<?php if ( ! empty( $neora_methods['passkeys'] ) ) : ?>
++				<button type="button" class="neora-btn neora-btn--secondary neora-btn--md" data-neora-passkey-auth="1">
++					<?php esc_html_e( 'Sign in with Passkey', 'neora-theme' ); ?>
++				</button>
++			<?php endif; ?>
++		</div>
++	<?php endif; ?>
++</div>
++<?php
++$neora_card_html = (string) ob_get_clean();
++
++if ( 'modal' === $neora_mode && ! $neora_logged_in ) {
++	neora_theme_render_component(
++		'primitives/button',
++		[
++			'label'   => $neora_trigger,
++			'variant' => (string) ( $neora_args['trigger_variant'] ?? 'primary' ),
++			'attrs'   => [ 'data-neora-modal-open' => $neora_modal_id ],
++		],
++		true
++	);
++	neora_theme_render_component(
++		'ui/modal',
++		[
++			'id'    => $neora_modal_id,
++			'title' => $neora_title,
++			'html'  => $neora_card_html,
++		],
++		true
++	);
++} else {
++	echo $neora_card_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped card buffer above.
++}
+diff --git a/themes/neora-theme/inc/Core/ThemeKernel.php b/themes/neora-theme/inc/Core/ThemeKernel.php
+index 5509127..01509c6 100644
+--- a/themes/neora-theme/inc/Core/ThemeKernel.php
++++ b/themes/neora-theme/inc/Core/ThemeKernel.php
+@@ -21,6 +21,8 @@ use NeoraTheme\Composition\ShortcodeRegistry;
+ use NeoraTheme\Compat\LocaleContext;
+ use NeoraTheme\Compat\SeoCompat;
+ use NeoraTheme\DesignSystem\DesignSystemEngine;
++use NeoraTheme\Integration\CorePresentationAdapter;
++use NeoraTheme\Integration\CoreSurfaceRenderer;
+ use NeoraTheme\Templates\TemplateLocator;
+ 
+ final class ThemeKernel {
+@@ -42,6 +44,8 @@ final class ThemeKernel {
+ 
+ 	private ShortcodeRegistry $shortcodes;
+ 
++	private CoreSurfaceRenderer $core_renderer;
++
+ 	private bool $booted = false;
+ 
+ 	private bool $tokens_injected = false;
+@@ -54,7 +58,8 @@ final class ThemeKernel {
+ 		?DesignSystemEngine $design_system = null,
+ 		?ComponentRegistry $components = null,
+ 		?PageComposer $composer = null,
+-		?ShortcodeRegistry $shortcodes = null
++		?ShortcodeRegistry $shortcodes = null,
++		?CoreSurfaceRenderer $core_renderer = null
+ 	) {
+ 		$this->i18n          = $i18n ?? new LocaleContext();
+ 		$this->seo           = $seo ?? new SeoCompat();
+@@ -64,6 +69,7 @@ final class ThemeKernel {
+ 		$this->components    = $components ?? new ComponentRegistry( $this->templates, $this->assets );
+ 		$this->composer      = $composer ?? new PageComposer( $this->components, $this->templates );
+ 		$this->shortcodes    = $shortcodes ?? new ShortcodeRegistry( $this->components );
++		$this->core_renderer = $core_renderer ?? new CoreSurfaceRenderer( $this->templates, $this->assets );
+ 	}
+ 
+ 	/**
+@@ -103,6 +109,7 @@ final class ThemeKernel {
+ 		if ( function_exists( 'add_action' ) ) {
+ 			add_action( 'after_setup_theme', [ $this, 'setup_theme' ], 10 );
+ 			add_action( 'init', [ $this->shortcodes, 'register' ], 10 );
++			add_action( 'neora_core_register_presentation_adapter', [ $this, 'register_core_presentation_adapter' ], 10 );
+ 			add_action( 'widgets_init', [ $this, 'register_sidebars' ], 10 );
+ 			add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ], 20 );
+ 			add_action( 'wp_head', [ $this->seo, 'render_meta_description' ], 1 );
+@@ -255,4 +262,21 @@ final class ThemeKernel {
+ 	public function shortcodes(): ShortcodeRegistry {
+ 		return $this->shortcodes;
+ 	}
++
++	public function core_renderer(): CoreSurfaceRenderer {
++		return $this->core_renderer;
++	}
++
++	/**
++	 * Register Neora Theme's adapter when Neora Core discovers presentation adapters.
++	 */
++	public function register_core_presentation_adapter( object $registry ): void {
++		if ( ! interface_exists( '\\NeoraStudio\\NeoraCore\\Contracts\\PresentationAdapterInterface' ) ) {
++			return;
++		}
++
++		if ( method_exists( $registry, 'register' ) ) {
++			$registry->register( new CorePresentationAdapter( $this->core_renderer ) );
++		}
++	}
+ }
+diff --git a/themes/neora-theme/inc/Integration/CorePresentationAdapter.php b/themes/neora-theme/inc/Integration/CorePresentationAdapter.php
+new file mode 100644
+index 0000000..d7ff0ef
+--- /dev/null
++++ b/themes/neora-theme/inc/Integration/CorePresentationAdapter.php
+@@ -0,0 +1,76 @@
++<?php
++/**
++ * Neora Theme — Neora Core Presentation Adapter (v1.0).
++ *
++ * Implements Neora Core's versioned PresentationAdapterInterface so Neora Theme
++ * owns all frontend auth and account markup cleanly while Core retains business
++ * logic, security, REST endpoints, and headless SDK behaviors, and WooCommerce
++ * native My Account presentation stays preserved by default.
++ *
++ * @package NeoraTheme\Integration
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Integration;
++
++use NeoraStudio\NeoraCore\Contracts\PresentationAdapterInterface;
++use NeoraStudio\NeoraCore\Contracts\ViewModels\AccountViewModel;
++use NeoraStudio\NeoraCore\Contracts\ViewModels\AuthViewModel;
++
++final class CorePresentationAdapter implements PresentationAdapterInterface {
++	private CoreSurfaceRenderer $renderer;
++
++	public function __construct( ?CoreSurfaceRenderer $renderer = null ) {
++		$this->renderer = $renderer ?? new CoreSurfaceRenderer();
++	}
++
++	public function get_api_version(): string {
++		return self::API_VERSION;
++	}
++
++	public function get_slug(): string {
++		return 'neora-theme';
++	}
++
++	public function supports( string $surface ): bool {
++		return in_array( $surface, [ 'auth', 'account' ], true );
++	}
++
++	public function should_enqueue_core_styles(): bool {
++		if ( function_exists( 'apply_filters' ) ) {
++			return (bool) apply_filters( 'neora_theme_enqueue_core_styles', false );
++		}
++
++		return false;
++	}
++
++	public function should_enqueue_core_scripts(): bool {
++		if ( function_exists( 'apply_filters' ) ) {
++			return (bool) apply_filters( 'neora_theme_enqueue_core_scripts', false );
++		}
++
++		return false;
++	}
++
++	public function overrides_woocommerce_account(): bool {
++		if ( function_exists( 'apply_filters' ) ) {
++			return (bool) apply_filters( 'neora_theme_override_woocommerce_account', false );
++		}
++
++		return false;
++	}
++
++	public function render_auth( AuthViewModel $model ): string {
++		return $this->renderer->render_auth( $model->to_array() );
++	}
++
++	public function render_account( AccountViewModel $model ): string {
++		$data = $model->to_array();
++		if ( $model->auth_model instanceof AuthViewModel ) {
++			$data['auth_model'] = $model->auth_model->to_array();
++		}
++
++		return $this->renderer->render_account( $data );
++	}
++}
+diff --git a/themes/neora-theme/inc/Integration/CoreSurfaceRenderer.php b/themes/neora-theme/inc/Integration/CoreSurfaceRenderer.php
+new file mode 100644
+index 0000000..230467f
+--- /dev/null
++++ b/themes/neora-theme/inc/Integration/CoreSurfaceRenderer.php
+@@ -0,0 +1,107 @@
++<?php
++/**
++ * Neora Theme — Core Surface Renderer.
++ *
++ * Renders Neora Core auth and account surfaces using Theme templates,
++ * Design System tokens, and conditional Vite assets without hard-coupling
++ * core theme classes to plugin availability.
++ *
++ * @package NeoraTheme\Integration
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Integration;
++
++use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Templates\TemplateLocator;
++
++final class CoreSurfaceRenderer {
++	public const FRONTEND_HANDLE = 'neora-core-auth-ui';
++	public const FRONTEND_ENTRY  = 'src/components/core-auth.js';
++
++	private TemplateLocator $templates;
++
++	private AssetManager $assets;
++
++	public function __construct(
++		?TemplateLocator $templates = null,
++		?AssetManager $assets = null
++	) {
++		$this->templates = $templates ?? new TemplateLocator();
++		$this->assets    = $assets ?? new AssetManager();
++	}
++
++	/**
++	 * Render normalized auth view payload through child-overridable template.
++	 *
++	 * @param array<string, mixed> $model Normalized AuthViewModel array.
++	 */
++	public function render_auth( array $model ): string {
++		if ( isset( $model['visible'] ) && ! $model['visible'] ) {
++			return '';
++		}
++
++		$this->request_frontend_assets( 'auth', $model );
++
++		$html = $this->templates->render( 'components/core/auth', $model );
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_render_core_auth', $html, $model );
++			if ( is_string( $filtered ) ) {
++				$html = $filtered;
++			}
++		}
++
++		return $html;
++	}
++
++	/**
++	 * Render normalized account panel view payload through child-overridable template.
++	 *
++	 * @param array<string, mixed> $model Normalized AccountViewModel array.
++	 */
++	public function render_account( array $model ): string {
++		if ( isset( $model['visible'] ) && ! $model['visible'] ) {
++			return '';
++		}
++
++		$this->request_frontend_assets( 'account', $model );
++
++		$html = $this->templates->render( 'components/core/account', $model );
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_render_core_account', $html, $model );
++			if ( is_string( $filtered ) ) {
++				$html = $filtered;
++			}
++		}
++
++		return $html;
++	}
++
++	/**
++	 * Request the theme's lightweight behavioral adapter script when a Core surface renders.
++	 *
++	 * @param array<string, mixed> $model Surface model payload.
++	 */
++	private function request_frontend_assets( string $surface, array $model ): void {
++		$this->assets->request_script(
++			self::FRONTEND_HANDLE,
++			self::FRONTEND_ENTRY,
++			[ AssetManager::SCRIPT_HANDLE ],
++			true,
++			'defer'
++		);
++
++		if ( 'auth' === $surface && isset( $model['mode'] ) && 'modal' === $model['mode'] ) {
++			$this->assets->request_script(
++				'neora-component-modal',
++				'src/components/modal.js',
++				[ AssetManager::SCRIPT_HANDLE ],
++				true,
++				'defer'
++			);
++		}
++	}
++}
+diff --git a/themes/neora-theme/src/components/core-auth.js b/themes/neora-theme/src/components/core-auth.js
+new file mode 100644
+index 0000000..1c93dc1
+--- /dev/null
++++ b/themes/neora-theme/src/components/core-auth.js
+@@ -0,0 +1,103 @@
++/**
++ * Neora Theme — Core Auth & Account Frontend Bridge.
++ *
++ * Connects Core-rendered auth/account surfaces via stable `data-neora-*`
++ * hooks to `window.NeoraCoreSDK` without Core CSS or unescaped HTML injection.
++ */
++
++export function setAuthStatus(statusEl, message, isError = false) {
++	if (!statusEl) {
++		return;
++	}
++	statusEl.textContent = String(message || '');
++	statusEl.setAttribute('data-neora-status-type', isError ? 'error' : 'info');
++	if (!message) {
++		statusEl.setAttribute('hidden', '');
++	} else if (typeof statusEl.removeAttribute === 'function') {
++		statusEl.removeAttribute('hidden');
++	}
++}
++
++export function initCoreAuthSurfaces(root = document, sdk = null) {
++	if (!root || typeof root.querySelectorAll !== 'function') {
++		return null;
++	}
++
++	const bridge = sdk || (typeof window !== 'undefined' && window.NeoraCoreSDK) || null;
++	const surfaces = Array.from(root.querySelectorAll('[data-neora-auth-surface]'));
++	const cleanups = [];
++
++	for (const surface of surfaces) {
++		const statusEl = surface.querySelector('[data-neora-auth-status]');
++		const otpVerifyForm = surface.querySelector('[data-neora-auth-form="otp-verify"]');
++
++		const onOtpComplete = (event) => {
++			const code = event && event.detail && event.detail.code ? String(event.detail.code) : '';
++			const hidden = surface.querySelector('[data-neora-otp-value]');
++			if (hidden && code) {
++				hidden.value = code;
++			}
++		};
++
++		const onSubmit = async (event) => {
++			const form = event && event.target;
++			if (!form || typeof form.getAttribute !== 'function') {
++				return;
++			}
++			const kind = form.getAttribute('data-neora-auth-form');
++			if (!kind || !bridge || typeof bridge.requestJson !== 'function') {
++				return;
++			}
++			event.preventDefault();
++
++			const cfg = typeof bridge.getConfig === 'function' ? bridge.getConfig() : {};
++			const restBase = cfg.restBase ? String(cfg.restBase).replace(/\/+$/, '') : '';
++			if (!restBase) {
++				return;
++			}
++
++			try {
++				if (kind === 'otp-request') {
++					const mobileInput = form.querySelector('input[name="mobile"]');
++					const rawMobile = mobileInput ? mobileInput.value : '';
++					const mobile = typeof bridge.normalizeDigits === 'function' ? bridge.normalizeDigits(rawMobile) : rawMobile;
++					await bridge.requestJson(`${restBase}/auth/otp/request`, { body: { mobile } });
++					if (otpVerifyForm && typeof otpVerifyForm.removeAttribute === 'function') {
++						otpVerifyForm.removeAttribute('hidden');
++					}
++					setAuthStatus(statusEl, 'Verification code sent.', false);
++				} else if (kind === 'otp-verify') {
++					const codeInput = form.querySelector('[data-neora-otp-value]');
++					const code = codeInput ? codeInput.value : '';
++					await bridge.requestJson(`${restBase}/auth/otp/verify`, { body: { code } });
++					setAuthStatus(statusEl, 'Signed in successfully.', false);
++				}
++			} catch (err) {
++				setAuthStatus(statusEl, err && err.message ? err.message : 'Authentication request failed.', true);
++			}
++		};
++
++		if (typeof surface.addEventListener === 'function') {
++			surface.addEventListener('neora:otp-complete', onOtpComplete);
++			surface.addEventListener('submit', onSubmit);
++			cleanups.push(() => {
++				if (typeof surface.removeEventListener === 'function') {
++					surface.removeEventListener('neora:otp-complete', onOtpComplete);
++					surface.removeEventListener('submit', onSubmit);
++				}
++			});
++		}
++	}
++
++	return {
++		destroy: () => {
++			for (const fn of cleanups) {
++				fn();
++			}
++		},
++	};
++}
++
++if (typeof document !== 'undefined') {
++	initCoreAuthSurfaces(document);
++}
+diff --git a/themes/neora-theme/src/styles/layers/components.css b/themes/neora-theme/src/styles/layers/components.css
+index ae7f153..a54a8cd 100644
+--- a/themes/neora-theme/src/styles/layers/components.css
++++ b/themes/neora-theme/src/styles/layers/components.css
+@@ -135,3 +135,86 @@
+ 	color: var(--neora-color-primary, #1d4ed8);
+ 	border-block-end-color: var(--neora-color-primary, #1d4ed8);
+ }
++
++.neora-auth-card {
++	max-inline-size: 28rem;
++	margin-inline: auto;
++}
++
++.neora-auth-card__title {
++	margin-block: 0;
++}
++
++.neora-auth-form,
++.neora-auth-card__methods {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-md, 1rem);
++}
++
++.neora-field {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-2xs, 0.25rem);
++}
++
++.neora-field__label {
++	font-size: var(--neora-text-sm, 0.875rem);
++	font-weight: 600;
++}
++
++.neora-input {
++	inline-size: 100%;
++	padding-block: var(--neora-space-xs, 0.5rem);
++	padding-inline: var(--neora-space-sm, 0.75rem);
++	background-color: var(--neora-input-bg, var(--neora-color-surface, #fff));
++	border: 1px solid var(--neora-input-border, var(--neora-color-border-strong, #d1d5db));
++	border-radius: var(--neora-input-radius, var(--neora-radius-sm, 0.25rem));
++}
++
++.neora-otp-group {
++	display: grid;
++	grid-template-columns: repeat(6, minmax(0, 1fr));
++	gap: var(--neora-space-xs, 0.5rem);
++}
++
++.neora-otp-digit {
++	text-align: center;
++	font-weight: 700;
++}
++
++.neora-account {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-lg, 1.5rem);
++}
++
++.neora-account__nav-list {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-2xs, 0.25rem);
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.neora-account__nav-link {
++	display: block;
++	padding-block: var(--neora-space-xs, 0.5rem);
++	padding-inline: var(--neora-space-sm, 0.75rem);
++	border-radius: var(--neora-radius-sm, 0.25rem);
++	text-decoration: none;
++	color: inherit;
++}
++
++.neora-account__nav-link.is-active {
++	color: var(--neora-button-text, #fff);
++	background-color: var(--neora-button-bg, var(--neora-color-primary, #1d4ed8));
++}
++
++@media (width >= 48rem) {
++	.neora-account {
++		grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
++		align-items: start;
++	}
++}
+diff --git a/themes/neora-theme/tests/js/smoke.test.mjs b/themes/neora-theme/tests/js/smoke.test.mjs
+index eb4a208..b420d43 100644
+--- a/themes/neora-theme/tests/js/smoke.test.mjs
++++ b/themes/neora-theme/tests/js/smoke.test.mjs
+@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
+ import { NEORA_THEME_VERSION, bootNeoraTheme } from '../../src/main.js';
+ import { initNavigation } from '../../src/modules/navigation.js';
+ import { initModals } from '../../src/components/modal.js';
++import { initCoreAuthSurfaces, setAuthStatus } from '../../src/components/core-auth.js';
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+ const themeRoot = path.resolve(__dirname, '../..');
+@@ -164,6 +165,11 @@ test('Theme provides classic templates, PHP kernel infrastructure, and ordered C
+ 		'archive.php',
+ 		'page-templates/template-landing.php',
+ 		'page-templates/template-canvas.php',
++		'inc/Integration/CorePresentationAdapter.php',
++		'inc/Integration/CoreSurfaceRenderer.php',
++		'components/core/auth.php',
++		'components/core/account.php',
++		'src/components/core-auth.js',
+ 	]) {
+ 		assert.equal(fs.existsSync(path.join(themeRoot, rel)), true, `Missing ${rel}`);
+ 	}
+@@ -239,3 +245,34 @@ test('Phase 4 imports primitives, components, and sections CSS cascade layers',
+ 	assert.match(css, /layer\(neora\.components\)/);
+ 	assert.match(css, /layer\(neora\.sections\)/);
+ });
++
++test('Phase 6 Core auth JS bridge handles OTP completion and safe status announcements', () => {
++	const statusAttrs = new Map([['hidden', '']]);
++	const statusEl = {
++		textContent: '',
++		setAttribute: (k, v) => statusAttrs.set(k, v),
++		removeAttribute: (k) => statusAttrs.delete(k),
++	};
++	setAuthStatus(statusEl, 'Verification code sent.', false);
++	assert.equal(statusEl.textContent, 'Verification code sent.');
++	assert.equal(statusAttrs.get('data-neora-status-type'), 'info');
++	assert.equal(statusAttrs.has('hidden'), false);
++
++	const hiddenInput = { value: '' };
++	const listeners = new Map();
++	const surface = {
++		querySelector: (sel) => {
++			if (sel === '[data-neora-auth-status]') return statusEl;
++			if (sel === '[data-neora-otp-value]') return hiddenInput;
++			return null;
++		},
++		addEventListener: (type, fn) => listeners.set(type, fn),
++		removeEventListener: (type) => listeners.delete(type),
++	};
++	const fakeDoc = { querySelectorAll: () => [surface] };
++	const ctrl = initCoreAuthSurfaces(fakeDoc, {});
++	assert.ok(ctrl);
++	listeners.get('neora:otp-complete')({ detail: { code: '654321' } });
++	assert.equal(hiddenInput.value, '654321');
++	ctrl.destroy();
++});
+diff --git a/themes/neora-theme/tests/php/Phase6CoreIntegrationTest.php b/themes/neora-theme/tests/php/Phase6CoreIntegrationTest.php
+new file mode 100644
+index 0000000..c0c46eb
+--- /dev/null
++++ b/themes/neora-theme/tests/php/Phase6CoreIntegrationTest.php
+@@ -0,0 +1,204 @@
++<?php
++/**
++ * Integration tests for Phase 6 CorePresentationAdapter, CoreSurfaceRenderer,
++ * WooCommerce preservation boundary, and child-theme template overrides.
++ *
++ * @package NeoraTheme\Tests
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Tests;
++
++use Brain\Monkey;
++use Brain\Monkey\Filters;
++use Brain\Monkey\Functions;
++use NeoraStudio\NeoraCore\Contracts\AdapterRegistry;
++use NeoraStudio\NeoraCore\Contracts\PresentationAdapterInterface;
++use NeoraStudio\NeoraCore\Contracts\ViewModels\AccountViewModel;
++use NeoraStudio\NeoraCore\Contracts\ViewModels\AuthViewModel;
++use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Compat\LocaleContext;
++use NeoraTheme\Compat\SeoCompat;
++use NeoraTheme\Core\ThemeKernel;
++use NeoraTheme\Integration\CorePresentationAdapter;
++use NeoraTheme\Integration\CoreSurfaceRenderer;
++use NeoraTheme\Templates\TemplateLocator;
++use PHPUnit\Framework\TestCase;
++
++final class Phase6CoreIntegrationTest extends TestCase {
++	private string $temp_dir = '';
++
++	protected function setUp(): void {
++		parent::setUp();
++		Monkey\setUp();
++		Functions\stubTranslationFunctions();
++		Functions\stubEscapeFunctions();
++		Functions\when( 'sanitize_key' )->alias(
++			static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? ''
++		);
++		Functions\when( 'sanitize_html_class' )->alias(
++			static fn( string $cls ): string => preg_replace( '/[^A-Za-z0-9_-]/', '', $cls ) ?? ''
++		);
++		ThemeKernel::reset();
++		AdapterRegistry::reset_fallback();
++		$this->temp_dir = sys_get_temp_dir() . '/neora-p6-test-' . uniqid( '', true );
++		mkdir( $this->temp_dir, 0777, true );
++	}
++
++	protected function tearDown(): void {
++		$this->remove_dir( $this->temp_dir );
++		ThemeKernel::reset();
++		AdapterRegistry::reset_fallback();
++		Monkey\tearDown();
++		parent::tearDown();
++	}
++
++	public function test_adapter_implements_contract_preserves_woocommerce_and_disables_core_visual_assets(): void {
++		$adapter = new CorePresentationAdapter( new CoreSurfaceRenderer() );
++
++		$this->assertInstanceOf( PresentationAdapterInterface::class, $adapter );
++		$this->assertSame( PresentationAdapterInterface::API_VERSION, $adapter->get_api_version() );
++		$this->assertSame( 'neora-theme', $adapter->get_slug() );
++		$this->assertTrue( $adapter->supports( 'auth' ) );
++		$this->assertTrue( $adapter->supports( 'account' ) );
++		$this->assertFalse( $adapter->should_enqueue_core_styles() );
++		$this->assertFalse( $adapter->should_enqueue_core_scripts() );
++		$this->assertFalse( $adapter->overrides_woocommerce_account() );
++
++		Filters\expectApplied( 'neora_theme_override_woocommerce_account' )->once()->andReturn( true );
++		$this->assertTrue( $adapter->overrides_woocommerce_account() );
++	}
++
++	public function test_theme_kernel_registers_adapter_on_core_discovery_and_renders_auth_modal_and_account(): void {
++		$parent_dir = $this->temp_dir . '/parent';
++		mkdir( $parent_dir . '/dist/.vite', 0777, true );
++		file_put_contents(
++			$parent_dir . '/dist/.vite/manifest.json',
++			json_encode(
++				[
++					'src/styles/main.css'          => [ 'file' => 'css/styles-1.css' ],
++					'src/main.js'                  => [ 'file' => 'js/main-1.js' ],
++					'src/components/core-auth.js'  => [ 'file' => 'js/component-core-auth-1.js' ],
++					'src/components/modal.js'      => [ 'file' => 'js/component-modal-1.js' ],
++				]
++			)
++		);
++
++		Functions\when( 'get_template_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory_uri' )->justReturn( NEORA_THEME_URI );
++		Functions\when( 'home_url' )->justReturn( 'https://example.test/' );
++		Functions\when( 'is_rtl' )->justReturn( false );
++		Functions\when( 'get_locale' )->justReturn( 'en_US' );
++		Functions\when( 'wp_enqueue_style' )->justReturn( true );
++		Functions\when( 'wp_localize_script' )->justReturn( true );
++
++		$enqueued_scripts = [];
++		Functions\when( 'wp_enqueue_script' )->alias(
++			static function ( string $handle, string $src ) use ( &$enqueued_scripts ): void {
++				$enqueued_scripts[ $handle ] = $src;
++			}
++		);
++
++		$locale   = new LocaleContext();
++		$assets   = new AssetManager( $locale, $parent_dir, 'https://example.test/wp-content/themes/neora-theme' );
++		$renderer = new CoreSurfaceRenderer( new TemplateLocator(), $assets );
++		$kernel   = new ThemeKernel( $locale, new SeoCompat(), new TemplateLocator(), $assets, null, null, null, null, $renderer );
++
++		$registry = new AdapterRegistry();
++		$kernel->register_core_presentation_adapter( $registry );
++
++		$adapter = $registry->get();
++		$this->assertInstanceOf( CorePresentationAdapter::class, $adapter );
++
++		$assets->enqueue_frontend();
++
++		$auth_model = AuthViewModel::from_array(
++			[
++				'mode'      => 'modal',
++				'modal_id'  => 'client-login',
++				'direction' => 'rtl',
++				'is_rtl'    => true,
++				'title'     => 'Member Access',
++				'methods'   => [ 'mobile_otp' => true, 'google' => true ],
++			]
++		);
++
++		$auth_html = $adapter->render_auth( $auth_model );
++		$this->assertStringContainsString( 'data-neora-modal-open="client-login"', $auth_html );
++		$this->assertStringContainsString( 'data-neora-otp-group="1"', $auth_html );
++		$this->assertStringContainsString( 'dir="rtl"', $auth_html );
++		$this->assertArrayHasKey( CoreSurfaceRenderer::FRONTEND_HANDLE, $enqueued_scripts );
++		$this->assertArrayHasKey( 'neora-component-modal', $enqueued_scripts );
++
++		$account_model = AccountViewModel::from_array(
++			[
++				'logged_in'  => true,
++				'active_tab' => 'invoices',
++				'tab_title'  => 'Invoices',
++				'logout_url' => 'https://example.test/logout',
++				'profile'    => [ 'display_name' => 'Negin', 'email' => 'negin@example.test' ],
++				'tabs'       => [
++					'invoices' => [ 'label' => 'Invoices', 'url' => 'https://example.test/account/?neora_tab=invoices' ],
++				],
++				'tab_data'   => [
++					'type'        => 'custom',
++					'custom_html' => '<div data-client-invoices="1">INV-1001</div>',
++				],
++			]
++		);
++
++		$account_html = $adapter->render_account( $account_model );
++		$this->assertStringContainsString( 'data-neora-account-surface="1"', $account_html );
++		$this->assertStringContainsString( 'aria-current="page"', $account_html );
++		$this->assertStringContainsString( '<div data-client-invoices="1">INV-1001</div>', $account_html );
++	}
++
++	public function test_child_theme_can_override_core_account_template(): void {
++		$child_dir = $this->temp_dir . '/child';
++		mkdir( $child_dir . '/components/core', 0777, true );
++		file_put_contents(
++			$child_dir . '/components/core/account.php',
++			'<?php echo "<section data-child-account=\"1\">" . esc_html( (string) ( $neora_args["tab_title"] ?? "" ) ) . "</section>";'
++		);
++
++		Functions\when( 'get_template_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory' )->justReturn( $child_dir );
++		Filters\expectApplied( 'neora_theme_template_paths' )
++			->zeroOrMoreTimes()
++			->andReturn( [ $child_dir, NEORA_THEME_DIR ] );
++
++		$adapter = new CorePresentationAdapter( new CoreSurfaceRenderer() );
++		$model   = AccountViewModel::from_array(
++			[
++				'logged_in' => true,
++				'tab_title' => 'Custom Client Portal',
++			]
++		);
++
++		$this->assertSame( '<section data-child-account="1">Custom Client Portal</section>', $adapter->render_account( $model ) );
++	}
++
++	private function remove_dir( string $dir ): void {
++		if ( '' === $dir || ! is_dir( $dir ) ) {
++			return;
++		}
++		$items = scandir( $dir );
++		if ( ! is_array( $items ) ) {
++			return;
++		}
++		foreach ( $items as $item ) {
++			if ( '.' === $item || '..' === $item ) {
++				continue;
++			}
++			$path = $dir . '/' . $item;
++			if ( is_dir( $path ) ) {
++				$this->remove_dir( $path );
++			} else {
++				unlink( $path );
++			}
++		}
++		rmdir( $dir );
++	}
++}

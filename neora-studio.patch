@@ -1,0 +1,4845 @@
+diff --git a/docs/neora-studio.md b/docs/neora-studio.md
+new file mode 100644
+index 0000000..a2241ac
+--- /dev/null
++++ b/docs/neora-studio.md
+@@ -0,0 +1,30 @@
++# Neora Studio — Client Child Theme Architecture
++
++`themes/neora-studio` is the production flagship client theme built cleanly atop `themes/neora-theme` and `plugins/neora-core` without mutating any parent or core file.
++
++## Highlights
++
++- **Visual System (`design-system/tokens.json`)**: Minimalist white and ice-blue Glassmorphism palette with blurred translucent surfaces, ambient radial gradients, 4-tier tokens (`primitive`, `semantic`, `component`, `directions`), and native font stacks for English LTR (`Plus Jakarta Sans`) and Persian RTL (`Vazirmatn`).
++- **Modular Components (`components/studio/*.php`)**:
++  - `studio/hero` — Cinematic gradient hero, ambient light orbs, and glass KPI showcase card
++  - `studio/services` — 6-card capability grid with vector icons
++  - `studio/portfolio` — Interactive category filters (`src/components/studio-portfolio.js`)
++  - `studio/case-studies` — Deep architectural case studies with outcome metrics
++  - `studio/about` — Studio introduction and engineering principles
++  - `studio/process` — 4-stage delivery workflow
++  - `studio/pricing` — Fixed project vs. monthly retainer switcher (`src/components/studio-pricing.js`)
++  - `studio/testimonials` — Client perspective cards
++  - `studio/contact-cta` — Callout banner paired with parent `ui/modal` inquiry flow
++- **Child Overrides (`template-parts/`)**: Sticky frosted-glass header (`site-header.php`) and multi-column glass footer (`site-footer.php`), including automatic `.custom-logo` sizing bounds.
++- **Conditional Assets**: Vite builds `src/main.js`, `src/styles/main.css`, `src/components/studio-portfolio.js`, and `src/components/studio-pricing.js` into `themes/neora-studio/dist/.vite/manifest.json`. Scripts load strictly when their component renders via `neora_theme_component_assets`.
++
++## LocalWP Setup
++
++1. Build assets at the workspace root:
++   ```bash
++   npm install
++   npm run build
++   ```
++2. Ensure `wp-content/themes/neora-theme` and `wp-content/themes/neora-studio` (plus `wp-content/plugins/neora-core`) are linked in LocalWP.
++3. Activate **Neora Studio** under **Appearance → Themes** in WordPress Admin.
++4. Visit the homepage to view the full bilingual site (automatically adapts between Persian RTL and English LTR based on WordPress site language).
+diff --git a/phpcs.theme.xml.dist b/phpcs.theme.xml.dist
+index fdb14f9..85f0213 100644
+--- a/phpcs.theme.xml.dist
++++ b/phpcs.theme.xml.dist
+@@ -4,6 +4,7 @@
+ 
+ 	<file>./themes/neora-theme</file>
+ 	<file>./themes/neora-child-starter</file>
++	<file>./themes/neora-studio</file>
+ 	<exclude-pattern>/themes/*/dist/*</exclude-pattern>
+ 	<exclude-pattern>/themes/*/node_modules/*</exclude-pattern>
+ 	<exclude-pattern>/themes/*/tests/*</exclude-pattern>
+@@ -27,6 +28,7 @@
+ 				<element value="NeoraTheme"/>
+ 				<element value="NeoraChild"/>
+ 				<element value="NeoraStudio"/>
++				<element value="NeoraStudioTheme"/>
+ 			</property>
+ 		</properties>
+ 	</rule>
+@@ -36,6 +38,7 @@
+ 			<property name="text_domain" type="array">
+ 				<element value="neora-theme"/>
+ 				<element value="neora-child-starter"/>
++				<element value="neora-studio"/>
+ 			</property>
+ 		</properties>
+ 	</rule>
+diff --git a/phpunit.theme.xml.dist b/phpunit.theme.xml.dist
+index 87874da..2330011 100644
+--- a/phpunit.theme.xml.dist
++++ b/phpunit.theme.xml.dist
+@@ -9,5 +9,8 @@
+         <testsuite name="Neora Theme Test Suite">
+             <directory suffix="Test.php">themes/neora-theme/tests/php</directory>
+         </testsuite>
++        <testsuite name="Neora Studio Child Test Suite">
++            <directory suffix="Test.php">themes/neora-studio/tests/php</directory>
++        </testsuite>
+     </testsuites>
+ </phpunit>
+diff --git a/scripts/build-themes.mjs b/scripts/build-themes.mjs
+index f105766..90fa325 100644
+--- a/scripts/build-themes.mjs
++++ b/scripts/build-themes.mjs
+@@ -1,7 +1,7 @@
+ import { build } from 'vite';
+ import { createThemeViteConfig } from '../vite.config.mjs';
+ 
+-const targets = ['neora-theme', 'neora-child-starter'];
++const targets = ['neora-theme', 'neora-child-starter', 'neora-studio'];
+ 
+ for (const theme of targets) {
+   console.log(`[Neora Vite] Building ${theme}...`);
+diff --git a/scripts/verify-phase.sh b/scripts/verify-phase.sh
+index e330d07..599ff42 100755
+--- a/scripts/verify-phase.sh
++++ b/scripts/verify-phase.sh
+@@ -37,7 +37,11 @@ for required in \
+   "themes/neora-child-starter/functions.php" \
+   "themes/neora-child-starter/components/child/cta-banner.php" \
+   "themes/neora-child-starter/page-templates/template-client-showcase.php" \
+-  "plugins/neora-client-example/neora-client-example.php"
++  "plugins/neora-client-example/neora-client-example.php" \
++  "themes/neora-studio/style.css" \
++  "themes/neora-studio/functions.php" \
++  "themes/neora-studio/design-system/tokens.json" \
++  "themes/neora-studio/front-page.php"
+ do
+   if [ ! -f "$required" ]; then
+     echo "ERROR: Missing required file: $required" >&2
+@@ -55,6 +59,7 @@ echo "==> 4. Vite Production Build (Parent + Child Starter)"
+ npm run build
+ test -f "themes/neora-theme/dist/.vite/manifest.json"
+ test -f "themes/neora-child-starter/dist/.vite/manifest.json"
++test -f "themes/neora-studio/dist/.vite/manifest.json"
+ 
+ if command -v composer >/dev/null 2>&1 && command -v php >/dev/null 2>&1; then
+   if [ -d "plugins/neora-core/vendor" ]; then
+diff --git a/themes/neora-studio/components/studio/about.php b/themes/neora-studio/components/studio/about.php
+new file mode 100644
+index 0000000..21aff36
+--- /dev/null
++++ b/themes/neora-studio/components/studio/about.php
+@@ -0,0 +1,80 @@
++<?php
++/**
++ * Neora Studio Component — Studio Introduction & Core Principles.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id          = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'about';
++$neora_eyebrow     = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title       = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_lead        = isset( $neora_args['lead'] ) ? (string) $neora_args['lead'] : '';
++$neora_narrative   = isset( $neora_args['narrative'] ) ? (string) $neora_args['narrative'] : '';
++$neora_badge_title = isset( $neora_args['badge_title'] ) ? (string) $neora_args['badge_title'] : '';
++$neora_pillars     = isset( $neora_args['pillars'] ) && is_array( $neora_args['pillars'] ) ? $neora_args['pillars'] : [];
++$neora_svg_allow   = function_exists( 'neora_studio_svg_allowed_html' ) ? neora_studio_svg_allowed_html() : [];
++?>
++<section id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'about' ); ?>" class="neora-studio-section neora-studio-section--tinted">
++	<div class="neora-container neora-studio-about-grid">
++		<div class="neora-studio-about__story" data-studio-reveal="1">
++			<?php if ( '' !== $neora_eyebrow ) : ?>
++				<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++			<?php endif; ?>
++			<?php
++			if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++				echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++					'primitives/heading',
++					[
++						'text'  => $neora_title,
++						'level' => 2,
++						'size'  => '2xl',
++						'class' => 'neora-studio-section-head__title',
++					]
++				);
++			}
++			?>
++			<?php if ( '' !== $neora_lead ) : ?>
++				<p class="neora-studio-about__lead"><?php echo esc_html( $neora_lead ); ?></p>
++			<?php endif; ?>
++			<?php if ( '' !== $neora_narrative ) : ?>
++				<p class="neora-studio-about__text"><?php echo esc_html( $neora_narrative ); ?></p>
++			<?php endif; ?>
++		</div>
++
++		<div class="neora-studio-glass-card neora-studio-about__pillars" data-studio-reveal="1">
++			<?php if ( '' !== $neora_badge_title ) : ?>
++				<h3 class="neora-studio-about__pillars-title"><?php echo esc_html( $neora_badge_title ); ?></h3>
++			<?php endif; ?>
++			<ul class="neora-studio-pillar-list">
++				<?php foreach ( $neora_pillars as $neora_pillar ) : ?>
++					<?php
++					if ( ! is_array( $neora_pillar ) || empty( $neora_pillar['title'] ) ) {
++						continue;
++					}
++					?>
++					<li class="neora-studio-pillar-item">
++						<span class="neora-studio-pillar-item__icon" aria-hidden="true">
++							<?php
++							if ( function_exists( 'neora_studio_render_icon' ) ) {
++								echo wp_kses( neora_studio_render_icon( 'check', 'neora-studio-check-svg' ), $neora_svg_allow );
++							}
++							?>
++						</span>
++						<div>
++							<h4 class="neora-studio-pillar-item__title"><?php echo esc_html( (string) $neora_pillar['title'] ); ?></h4>
++							<?php if ( ! empty( $neora_pillar['description'] ) ) : ?>
++								<p class="neora-studio-pillar-item__desc"><?php echo esc_html( (string) $neora_pillar['description'] ); ?></p>
++							<?php endif; ?>
++						</div>
++					</li>
++				<?php endforeach; ?>
++			</ul>
++		</div>
++	</div>
++</section>
+diff --git a/themes/neora-studio/components/studio/case-studies.php b/themes/neora-studio/components/studio/case-studies.php
+new file mode 100644
+index 0000000..b475a51
+--- /dev/null
++++ b/themes/neora-studio/components/studio/case-studies.php
+@@ -0,0 +1,106 @@
++<?php
++/**
++ * Neora Studio Component — Featured Case Studies.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id       = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'case-studies';
++$neora_eyebrow  = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title    = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_items    = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? $neora_args['items'] : [];
++?>
++<section id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'case-studies' ); ?>" class="neora-studio-section">
++	<div class="neora-container">
++		<header class="neora-studio-section-head" data-studio-reveal="1">
++			<?php if ( '' !== $neora_eyebrow ) : ?>
++				<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++			<?php endif; ?>
++			<?php
++			if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++				echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++					'primitives/heading',
++					[
++						'text'  => $neora_title,
++						'level' => 2,
++						'size'  => '2xl',
++						'class' => 'neora-studio-section-head__title',
++					]
++				);
++			}
++			?>
++			<?php if ( '' !== $neora_subtitle ) : ?>
++				<p class="neora-studio-section-head__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++			<?php endif; ?>
++		</header>
++
++		<div class="neora-studio-case-list">
++			<?php foreach ( $neora_items as $neora_case ) : ?>
++				<?php
++				if ( ! is_array( $neora_case ) || empty( $neora_case['title'] ) ) {
++					continue;
++				}
++				$neora_outcomes = isset( $neora_case['outcomes'] ) && is_array( $neora_case['outcomes'] ) ? $neora_case['outcomes'] : [];
++				$neora_stack    = isset( $neora_case['stack'] ) && is_array( $neora_case['stack'] ) ? $neora_case['stack'] : [];
++				?>
++				<article class="neora-studio-glass-card neora-studio-case-card" data-studio-reveal="1">
++					<div class="neora-studio-case-card__main">
++						<div class="neora-studio-case-card__head">
++							<span class="neora-studio-tag"><?php echo esc_html( (string) ( $neora_case['client'] ?? '' ) ); ?></span>
++							<?php if ( ! empty( $neora_case['sector'] ) ) : ?>
++								<span class="neora-studio-case-card__sector"><?php echo esc_html( (string) $neora_case['sector'] ); ?></span>
++							<?php endif; ?>
++						</div>
++						<h3 class="neora-studio-case-card__title"><?php echo esc_html( (string) $neora_case['title'] ); ?></h3>
++
++						<div class="neora-studio-case-card__narrative">
++							<?php if ( ! empty( $neora_case['challenge'] ) ) : ?>
++								<div class="neora-studio-case-block">
++									<h4 class="neora-studio-case-block__label"><?php esc_html_e( 'Challenge', 'neora-studio' ); ?></h4>
++									<p class="neora-studio-case-block__text"><?php echo esc_html( (string) $neora_case['challenge'] ); ?></p>
++								</div>
++							<?php endif; ?>
++							<?php if ( ! empty( $neora_case['solution'] ) ) : ?>
++								<div class="neora-studio-case-block">
++									<h4 class="neora-studio-case-block__label"><?php esc_html_e( 'Architecture', 'neora-studio' ); ?></h4>
++									<p class="neora-studio-case-block__text"><?php echo esc_html( (string) $neora_case['solution'] ); ?></p>
++								</div>
++							<?php endif; ?>
++						</div>
++
++						<?php if ( ! empty( $neora_stack ) ) : ?>
++							<ul class="neora-studio-chip-list">
++								<?php foreach ( $neora_stack as $neora_tech ) : ?>
++									<li class="neora-studio-chip"><?php echo esc_html( (string) $neora_tech ); ?></li>
++								<?php endforeach; ?>
++							</ul>
++						<?php endif; ?>
++					</div>
++
++					<?php if ( ! empty( $neora_outcomes ) ) : ?>
++						<dl class="neora-studio-case-outcomes">
++							<?php foreach ( $neora_outcomes as $neora_outcome ) : ?>
++								<?php
++								if ( ! is_array( $neora_outcome ) || empty( $neora_outcome['value'] ) ) {
++									continue;
++								}
++								?>
++								<div class="neora-studio-outcome-tile">
++									<dt class="neora-studio-outcome-tile__label"><?php echo esc_html( (string) ( $neora_outcome['label'] ?? '' ) ); ?></dt>
++									<dd class="neora-studio-outcome-tile__value"><?php echo esc_html( (string) $neora_outcome['value'] ); ?></dd>
++								</div>
++							<?php endforeach; ?>
++						</dl>
++					<?php endif; ?>
++				</article>
++			<?php endforeach; ?>
++		</div>
++	</div>
++</section>
+diff --git a/themes/neora-studio/components/studio/contact-cta.php b/themes/neora-studio/components/studio/contact-cta.php
+new file mode 100644
+index 0000000..89bf860
+--- /dev/null
++++ b/themes/neora-studio/components/studio/contact-cta.php
+@@ -0,0 +1,182 @@
++<?php
++/**
++ * Neora Studio Component — Final Call to Action & Inquiry Modal.
++ *
++ * Reuses parent `ui/modal` component and handles interactive inquiry submission
++ * cleanly on the client without page reload.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id            = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'contact';
++$neora_eyebrow       = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title         = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle      = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_primary_cta   = isset( $neora_args['primary_cta'] ) ? (string) $neora_args['primary_cta'] : '';
++$neora_secondary_cta = isset( $neora_args['secondary_cta'] ) ? (string) $neora_args['secondary_cta'] : '';
++$neora_resp_note     = isset( $neora_args['response_note'] ) ? (string) $neora_args['response_note'] : '';
++$neora_modal         = isset( $neora_args['modal'] ) && is_array( $neora_args['modal'] ) ? $neora_args['modal'] : [];
++$neora_modal_id      = isset( $neora_modal['id'] ) ? sanitize_key( (string) $neora_modal['id'] ) : 'neora-studio-inquiry';
++$neora_modal_id      = '' !== $neora_modal_id ? $neora_modal_id : 'neora-studio-inquiry';
++
++$neora_scope_options = isset( $neora_modal['scope_options'] ) && is_array( $neora_modal['scope_options'] )
++	? $neora_modal['scope_options']
++	: [];
++
++ob_start();
++?>
++<form
++	class="neora-studio-inquiry-form"
++	data-studio-inquiry-form="1"
++	data-success-msg="<?php echo esc_attr( (string) ( $neora_modal['success_msg'] ?? '' ) ); ?>"
++	data-error-msg="<?php echo esc_attr( (string) ( $neora_modal['error_msg'] ?? '' ) ); ?>"
++	novalidate
++>
++	<div class="neora-field">
++		<label class="neora-field__label" for="neora-inquiry-name">
++			<?php echo esc_html( (string) ( $neora_modal['name_label'] ?? __( 'Full Name', 'neora-studio' ) ) ); ?>
++		</label>
++		<input
++			id="neora-inquiry-name"
++			name="name"
++			type="text"
++			class="neora-input"
++			placeholder="<?php echo esc_attr( (string) ( $neora_modal['name_ph'] ?? '' ) ); ?>"
++			required
++		/>
++	</div>
++
++	<div class="neora-field">
++		<label class="neora-field__label" for="neora-inquiry-email">
++			<?php echo esc_html( (string) ( $neora_modal['email_label'] ?? __( 'Work Email', 'neora-studio' ) ) ); ?>
++		</label>
++		<input
++			id="neora-inquiry-email"
++			name="email"
++			type="email"
++			class="neora-input"
++			placeholder="<?php echo esc_attr( (string) ( $neora_modal['email_ph'] ?? '' ) ); ?>"
++			required
++		/>
++	</div>
++
++	<?php if ( ! empty( $neora_scope_options ) ) : ?>
++		<div class="neora-field">
++			<label class="neora-field__label" for="neora-inquiry-scope">
++				<?php echo esc_html( (string) ( $neora_modal['scope_label'] ?? __( 'Scope', 'neora-studio' ) ) ); ?>
++			</label>
++			<select id="neora-inquiry-scope" name="scope" class="neora-input">
++				<?php foreach ( $neora_scope_options as $neora_opt ) : ?>
++					<option value="<?php echo esc_attr( (string) $neora_opt ); ?>"><?php echo esc_html( (string) $neora_opt ); ?></option>
++				<?php endforeach; ?>
++			</select>
++		</div>
++	<?php endif; ?>
++
++	<div class="neora-field">
++		<label class="neora-field__label" for="neora-inquiry-message">
++			<?php echo esc_html( (string) ( $neora_modal['message_label'] ?? __( 'Message', 'neora-studio' ) ) ); ?>
++		</label>
++		<textarea
++			id="neora-inquiry-message"
++			name="message"
++			rows="3"
++			class="neora-input"
++			placeholder="<?php echo esc_attr( (string) ( $neora_modal['message_ph'] ?? '' ) ); ?>"
++		></textarea>
++	</div>
++
++	<div class="neora-studio-inquiry-form__actions">
++		<button type="submit" class="neora-btn neora-btn--primary neora-studio-btn-glow">
++			<?php echo esc_html( (string) ( $neora_modal['submit_label'] ?? __( 'Send Request', 'neora-studio' ) ) ); ?>
++		</button>
++	</div>
++
++	<p class="neora-studio-inquiry-form__status" data-studio-inquiry-status="1" role="status" aria-live="polite" hidden></p>
++</form>
++<?php
++$neora_form_html = (string) ob_get_clean();
++?>
++<section id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'contact' ); ?>" class="neora-studio-section neora-studio-cta-section">
++	<div class="neora-container">
++		<div class="neora-studio-glass-card neora-studio-cta-panel" data-studio-reveal="1">
++			<?php if ( '' !== $neora_eyebrow ) : ?>
++				<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++			<?php endif; ?>
++
++			<?php
++			if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++				echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++					'primitives/heading',
++					[
++						'text'  => $neora_title,
++						'level' => 2,
++						'size'  => '2xl',
++						'class' => 'neora-studio-cta-panel__title',
++					]
++				);
++			}
++			?>
++
++			<?php if ( '' !== $neora_subtitle ) : ?>
++				<p class="neora-studio-cta-panel__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++			<?php endif; ?>
++
++			<div class="neora-studio-cta-panel__actions">
++				<?php
++				if ( '' !== $neora_primary_cta && function_exists( 'neora_theme_render_component' ) ) {
++					echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++						'primitives/button',
++						[
++							'label'   => $neora_primary_cta,
++							'variant' => 'primary',
++							'size'    => 'lg',
++							'class'   => 'neora-studio-btn-glow',
++							'attrs'   => [
++								'data-neora-modal-open' => $neora_modal_id,
++							],
++						]
++					);
++				}
++				if ( '' !== $neora_secondary_cta && function_exists( 'neora_theme_render_component' ) ) {
++					echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++						'primitives/button',
++						[
++							'label'   => $neora_secondary_cta,
++							'href'    => 'mailto:' . $neora_secondary_cta,
++							'variant' => 'secondary',
++							'size'    => 'lg',
++							'class'   => 'neora-studio-btn-glass',
++						]
++					);
++				}
++				?>
++			</div>
++
++			<?php if ( '' !== $neora_resp_note ) : ?>
++				<p class="neora-studio-cta-panel__note"><?php echo esc_html( $neora_resp_note ); ?></p>
++			<?php endif; ?>
++		</div>
++	</div>
++
++	<?php
++	if ( function_exists( 'neora_theme_render_component' ) ) {
++		echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++			'ui/modal',
++			[
++				'id'          => $neora_modal_id,
++				'title'       => (string) ( $neora_modal['title'] ?? __( 'Start a Project', 'neora-studio' ) ),
++				'close_label' => (string) ( $neora_modal['close_label'] ?? __( 'Close dialog', 'neora-studio' ) ),
++				'html'        => $neora_form_html,
++				'class'       => 'neora-studio-modal',
++			]
++		);
++	}
++	?>
++</section>
+diff --git a/themes/neora-studio/components/studio/hero.php b/themes/neora-studio/components/studio/hero.php
+new file mode 100644
+index 0000000..a844cc0
+--- /dev/null
++++ b/themes/neora-studio/components/studio/hero.php
+@@ -0,0 +1,121 @@
++<?php
++/**
++ * Neora Studio Component — Cinematic Glassmorphism Hero Section.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id             = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'hero';
++$neora_eyebrow        = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title          = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle       = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_primary_cta    = isset( $neora_args['primary_cta'] ) ? (string) $neora_args['primary_cta'] : '';
++$neora_secondary_cta  = isset( $neora_args['secondary_cta'] ) ? (string) $neora_args['secondary_cta'] : '';
++$neora_secondary_href = isset( $neora_args['secondary_href'] ) ? (string) $neora_args['secondary_href'] : '#work';
++$neora_trust_note     = isset( $neora_args['trust_note'] ) ? (string) $neora_args['trust_note'] : '';
++$neora_showcase_title = isset( $neora_args['showcase_title'] ) ? (string) $neora_args['showcase_title'] : '';
++$neora_showcase_badge = isset( $neora_args['showcase_badge'] ) ? (string) $neora_args['showcase_badge'] : '';
++$neora_metrics        = isset( $neora_args['metrics'] ) && is_array( $neora_args['metrics'] ) ? $neora_args['metrics'] : [];
++?>
++<section id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'hero' ); ?>" class="neora-studio-hero" data-neora-studio-hero="1">
++	<div class="neora-studio-ambient-orbs" aria-hidden="true">
++		<span class="neora-studio-orb neora-studio-orb--one"></span>
++		<span class="neora-studio-orb neora-studio-orb--two"></span>
++	</div>
++
++	<div class="neora-container neora-studio-hero__grid">
++		<div class="neora-studio-hero__content" data-studio-reveal="1">
++			<?php if ( '' !== $neora_eyebrow ) : ?>
++				<p class="neora-studio-eyebrow">
++					<span class="neora-studio-eyebrow__dot" aria-hidden="true"></span>
++					<span><?php echo esc_html( $neora_eyebrow ); ?></span>
++				</p>
++			<?php endif; ?>
++
++			<?php if ( '' !== $neora_title ) : ?>
++				<h1 class="neora-studio-hero__title"><?php echo esc_html( $neora_title ); ?></h1>
++			<?php endif; ?>
++
++			<?php if ( '' !== $neora_subtitle ) : ?>
++				<p class="neora-studio-hero__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++			<?php endif; ?>
++
++			<div class="neora-studio-hero__actions">
++				<?php
++				if ( '' !== $neora_primary_cta && function_exists( 'neora_theme_render_component' ) ) {
++					echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++						'primitives/button',
++						[
++							'label'   => $neora_primary_cta,
++							'variant' => 'primary',
++							'size'    => 'lg',
++							'class'   => 'neora-studio-btn-glow',
++							'attrs'   => [
++								'data-neora-modal-open' => 'neora-studio-inquiry',
++							],
++						]
++					);
++				}
++				if ( '' !== $neora_secondary_cta && function_exists( 'neora_theme_render_component' ) ) {
++					echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++						'primitives/button',
++						[
++							'label'   => $neora_secondary_cta,
++							'href'    => $neora_secondary_href,
++							'variant' => 'secondary',
++							'size'    => 'lg',
++							'class'   => 'neora-studio-btn-glass',
++						]
++					);
++				}
++				?>
++			</div>
++
++			<?php if ( '' !== $neora_trust_note ) : ?>
++				<p class="neora-studio-hero__trust">
++					<span class="neora-studio-status-pulse" aria-hidden="true"></span>
++					<span><?php echo esc_html( $neora_trust_note ); ?></span>
++				</p>
++			<?php endif; ?>
++		</div>
++
++		<aside class="neora-studio-glass-card neora-studio-hero-panel" aria-label="<?php echo esc_attr( $neora_showcase_title ); ?>" data-studio-reveal="1">
++			<div class="neora-studio-hero-panel__top">
++				<span class="neora-studio-hero-panel__label"><?php echo esc_html( $neora_showcase_title ); ?></span>
++				<?php if ( '' !== $neora_showcase_badge ) : ?>
++					<span class="neora-studio-tag"><?php echo esc_html( $neora_showcase_badge ); ?></span>
++				<?php endif; ?>
++			</div>
++
++			<div class="neora-studio-hero-panel__visual" aria-hidden="true">
++				<div class="neora-studio-prism">
++					<span class="neora-studio-prism__ring neora-studio-prism__ring--outer"></span>
++					<span class="neora-studio-prism__ring neora-studio-prism__ring--inner"></span>
++					<span class="neora-studio-prism__core"></span>
++				</div>
++			</div>
++
++			<?php if ( ! empty( $neora_metrics ) ) : ?>
++				<dl class="neora-studio-metrics">
++					<?php foreach ( $neora_metrics as $neora_metric ) : ?>
++						<?php
++						if ( ! is_array( $neora_metric ) || empty( $neora_metric['value'] ) ) {
++							continue;
++						}
++						?>
++						<div class="neora-studio-metric">
++							<dt class="neora-studio-metric__label"><?php echo esc_html( (string) ( $neora_metric['label'] ?? '' ) ); ?></dt>
++							<dd class="neora-studio-metric__value"><?php echo esc_html( (string) $neora_metric['value'] ); ?></dd>
++						</div>
++					<?php endforeach; ?>
++				</dl>
++			<?php endif; ?>
++		</aside>
++	</div>
++</section>
+diff --git a/themes/neora-studio/components/studio/portfolio.php b/themes/neora-studio/components/studio/portfolio.php
+new file mode 100644
+index 0000000..e16e584
+--- /dev/null
++++ b/themes/neora-studio/components/studio/portfolio.php
+@@ -0,0 +1,126 @@
++<?php
++/**
++ * Neora Studio Component — Selected Projects & Interactive Category Filter.
++ *
++ * Conditionally requests `src/components/studio-portfolio.js` when rendered.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id         = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'work';
++$neora_eyebrow    = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title      = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle   = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_categories = isset( $neora_args['categories'] ) && is_array( $neora_args['categories'] ) ? $neora_args['categories'] : [];
++$neora_items      = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? $neora_args['items'] : [];
++?>
++<section
++	id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'work' ); ?>"
++	class="neora-studio-section neora-studio-section--tinted"
++	data-studio-portfolio="1"
++>
++	<div class="neora-container">
++		<div class="neora-studio-section-bar" data-studio-reveal="1">
++			<header class="neora-studio-section-head">
++				<?php if ( '' !== $neora_eyebrow ) : ?>
++					<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++				<?php endif; ?>
++				<?php
++				if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++					echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++						'primitives/heading',
++						[
++							'text'  => $neora_title,
++							'level' => 2,
++							'size'  => '2xl',
++							'class' => 'neora-studio-section-head__title',
++						]
++					);
++				}
++				?>
++				<?php if ( '' !== $neora_subtitle ) : ?>
++					<p class="neora-studio-section-head__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++				<?php endif; ?>
++			</header>
++
++			<?php if ( ! empty( $neora_categories ) ) : ?>
++				<div class="neora-studio-filter-group" role="group" aria-label="<?php esc_attr_e( 'Filter portfolio projects', 'neora-studio' ); ?>">
++					<?php foreach ( $neora_categories as $neora_idx => $neora_cat ) : ?>
++						<?php
++						if ( ! is_array( $neora_cat ) || empty( $neora_cat['key'] ) || empty( $neora_cat['label'] ) ) {
++							continue;
++						}
++						$neora_cat_key = sanitize_key( (string) $neora_cat['key'] );
++						$neora_pressed = 0 === $neora_idx ? 'true' : 'false';
++						?>
++						<button
++							type="button"
++							class="neora-studio-filter-btn<?php echo 0 === $neora_idx ? ' is-active' : ''; ?>"
++							data-studio-filter="<?php echo esc_attr( $neora_cat_key ); ?>"
++							aria-pressed="<?php echo esc_attr( $neora_pressed ); ?>"
++						>
++							<?php echo esc_html( (string) $neora_cat['label'] ); ?>
++						</button>
++					<?php endforeach; ?>
++				</div>
++			<?php endif; ?>
++		</div>
++
++		<div class="neora-grid neora-grid--cols-3 neora-grid--gap-lg neora-studio-portfolio-grid">
++			<?php foreach ( $neora_items as $neora_index => $neora_project ) : ?>
++				<?php
++				if ( ! is_array( $neora_project ) || empty( $neora_project['title'] ) ) {
++					continue;
++				}
++				$neora_cat  = sanitize_key( (string) ( $neora_project['category'] ?? 'web' ) );
++				$neora_tags = isset( $neora_project['tags'] ) && is_array( $neora_project['tags'] ) ? $neora_project['tags'] : [];
++				?>
++				<article
++					class="neora-studio-glass-card neora-studio-project-card"
++					data-studio-project-cat="<?php echo esc_attr( $neora_cat ); ?>"
++					data-studio-reveal="1"
++				>
++					<div class="neora-studio-project-card__frame neora-studio-project-card__frame--<?php echo esc_attr( (string) ( ( $neora_index % 3 ) + 1 ) ); ?>" aria-hidden="true">
++						<span class="neora-studio-project-card__frame-grid"></span>
++						<span class="neora-studio-project-card__frame-pill">
++							<?php echo esc_html( (string) ( $neora_project['year'] ?? '' ) ); ?>
++						</span>
++					</div>
++
++					<div class="neora-studio-project-card__body">
++						<div class="neora-studio-project-card__meta">
++							<span class="neora-studio-tag"><?php echo esc_html( (string) ( $neora_project['cat_label'] ?? $neora_cat ) ); ?></span>
++							<?php if ( ! empty( $neora_project['metric'] ) ) : ?>
++								<span class="neora-studio-project-card__metric"><?php echo esc_html( (string) $neora_project['metric'] ); ?></span>
++							<?php endif; ?>
++						</div>
++
++						<h3 class="neora-studio-project-card__title"><?php echo esc_html( (string) $neora_project['title'] ); ?></h3>
++
++						<?php if ( ! empty( $neora_project['client'] ) ) : ?>
++							<p class="neora-studio-project-card__client"><?php echo esc_html( (string) $neora_project['client'] ); ?></p>
++						<?php endif; ?>
++
++						<?php if ( ! empty( $neora_project['summary'] ) ) : ?>
++							<p class="neora-studio-project-card__summary"><?php echo esc_html( (string) $neora_project['summary'] ); ?></p>
++						<?php endif; ?>
++
++						<?php if ( ! empty( $neora_tags ) ) : ?>
++							<ul class="neora-studio-chip-list">
++								<?php foreach ( $neora_tags as $neora_tag ) : ?>
++									<li class="neora-studio-chip"><?php echo esc_html( (string) $neora_tag ); ?></li>
++								<?php endforeach; ?>
++							</ul>
++						<?php endif; ?>
++					</div>
++				</article>
++			<?php endforeach; ?>
++		</div>
++	</div>
++</section>
+diff --git a/themes/neora-studio/components/studio/pricing.php b/themes/neora-studio/components/studio/pricing.php
+new file mode 100644
+index 0000000..623ef53
+--- /dev/null
++++ b/themes/neora-studio/components/studio/pricing.php
+@@ -0,0 +1,163 @@
++<?php
++/**
++ * Neora Studio Component — Service Packages & Interactive Billing Switch.
++ *
++ * Conditionally requests `src/components/studio-pricing.js` when rendered.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id              = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'pricing';
++$neora_eyebrow         = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title           = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle        = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_toggle_project  = isset( $neora_args['toggle_project'] ) ? (string) $neora_args['toggle_project'] : __( 'Fixed Project', 'neora-studio' );
++$neora_toggle_retainer = isset( $neora_args['toggle_retainer'] ) ? (string) $neora_args['toggle_retainer'] : __( 'Monthly Retainer', 'neora-studio' );
++$neora_billing_note    = isset( $neora_args['billing_note'] ) ? (string) $neora_args['billing_note'] : '';
++$neora_items           = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? $neora_args['items'] : [];
++$neora_svg_allow       = function_exists( 'neora_studio_svg_allowed_html' ) ? neora_studio_svg_allowed_html() : [];
++?>
++<section
++	id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'pricing' ); ?>"
++	class="neora-studio-section neora-studio-section--tinted"
++	data-studio-pricing="1"
++>
++	<div class="neora-container">
++		<div class="neora-studio-section-bar" data-studio-reveal="1">
++			<header class="neora-studio-section-head">
++				<?php if ( '' !== $neora_eyebrow ) : ?>
++					<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++				<?php endif; ?>
++				<?php
++				if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++					echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++						'primitives/heading',
++						[
++							'text'  => $neora_title,
++							'level' => 2,
++							'size'  => '2xl',
++							'class' => 'neora-studio-section-head__title',
++						]
++					);
++				}
++				?>
++				<?php if ( '' !== $neora_subtitle ) : ?>
++					<p class="neora-studio-section-head__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++				<?php endif; ?>
++			</header>
++
++			<div class="neora-studio-filter-group" role="group" aria-label="<?php esc_attr_e( 'Engagement Billing Mode', 'neora-studio' ); ?>">
++				<button
++					type="button"
++					class="neora-studio-filter-btn is-active"
++					data-studio-pricing-toggle="project"
++					aria-pressed="true"
++				>
++					<?php echo esc_html( $neora_toggle_project ); ?>
++				</button>
++				<button
++					type="button"
++					class="neora-studio-filter-btn"
++					data-studio-pricing-toggle="retainer"
++					aria-pressed="false"
++				>
++					<?php echo esc_html( $neora_toggle_retainer ); ?>
++				</button>
++			</div>
++		</div>
++
++		<div class="neora-grid neora-grid--cols-3 neora-grid--gap-lg neora-studio-pricing-grid">
++			<?php foreach ( $neora_items as $neora_plan ) : ?>
++				<?php
++				if ( ! is_array( $neora_plan ) || empty( $neora_plan['name'] ) ) {
++					continue;
++				}
++				$neora_featured   = ! empty( $neora_plan['featured'] );
++				$neora_features   = isset( $neora_plan['features'] ) && is_array( $neora_plan['features'] ) ? $neora_plan['features'] : [];
++				$neora_price_proj = (string) ( $neora_plan['price_project'] ?? '' );
++				$neora_per_proj   = (string) ( $neora_plan['period_project'] ?? '' );
++				$neora_price_ret  = (string) ( $neora_plan['price_retainer'] ?? '' );
++				$neora_per_ret    = (string) ( $neora_plan['period_retainer'] ?? '' );
++				$neora_plan_cls   = 'neora-studio-glass-card neora-studio-pricing-card' . ( $neora_featured ? ' is-featured' : '' );
++				?>
++				<article class="<?php echo esc_attr( $neora_plan_cls ); ?>" data-studio-reveal="1">
++					<div class="neora-studio-pricing-card__head">
++						<h3 class="neora-studio-pricing-card__name"><?php echo esc_html( (string) $neora_plan['name'] ); ?></h3>
++						<?php if ( ! empty( $neora_plan['badge'] ) ) : ?>
++							<span class="neora-studio-tag neora-studio-tag--accent"><?php echo esc_html( (string) $neora_plan['badge'] ); ?></span>
++						<?php endif; ?>
++					</div>
++
++					<?php if ( ! empty( $neora_plan['tagline'] ) ) : ?>
++						<p class="neora-studio-pricing-card__tagline"><?php echo esc_html( (string) $neora_plan['tagline'] ); ?></p>
++					<?php endif; ?>
++
++					<div class="neora-studio-pricing-card__amount">
++						<span
++							class="neora-studio-pricing-card__price"
++							data-studio-price="1"
++							data-price-project="<?php echo esc_attr( $neora_price_proj ); ?>"
++							data-price-retainer="<?php echo esc_attr( $neora_price_ret ); ?>"
++						>
++							<?php echo esc_html( $neora_price_proj ); ?>
++						</span>
++						<span
++							class="neora-studio-pricing-card__period"
++							data-studio-period="1"
++							data-period-project="<?php echo esc_attr( $neora_per_proj ); ?>"
++							data-period-retainer="<?php echo esc_attr( $neora_per_ret ); ?>"
++						>
++							<?php echo esc_html( $neora_per_proj ); ?>
++						</span>
++					</div>
++
++					<?php if ( ! empty( $neora_features ) ) : ?>
++						<ul class="neora-studio-pricing-card__features">
++							<?php foreach ( $neora_features as $neora_feat ) : ?>
++								<li class="neora-studio-pricing-card__feature">
++									<span class="neora-studio-pricing-card__check" aria-hidden="true">
++										<?php
++										if ( function_exists( 'neora_studio_render_icon' ) ) {
++											echo wp_kses( neora_studio_render_icon( 'check', 'neora-studio-check-svg' ), $neora_svg_allow );
++										}
++										?>
++									</span>
++									<span><?php echo esc_html( (string) $neora_feat ); ?></span>
++								</li>
++							<?php endforeach; ?>
++						</ul>
++					<?php endif; ?>
++
++					<div class="neora-studio-pricing-card__actions">
++						<?php
++						if ( ! empty( $neora_plan['cta'] ) && function_exists( 'neora_theme_render_component' ) ) {
++							echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++								'primitives/button',
++								[
++									'label'   => (string) $neora_plan['cta'],
++									'variant' => $neora_featured ? 'primary' : 'secondary',
++									'class'   => 'neora-studio-pricing-card__btn' . ( $neora_featured ? ' neora-studio-btn-glow' : ' neora-studio-btn-glass' ),
++									'attrs'   => [
++										'data-neora-modal-open' => 'neora-studio-inquiry',
++										'data-studio-plan'      => (string) $neora_plan['name'],
++									],
++								]
++							);
++						}
++						?>
++					</div>
++				</article>
++			<?php endforeach; ?>
++		</div>
++
++		<?php if ( '' !== $neora_billing_note ) : ?>
++			<p class="neora-studio-pricing__note" data-studio-reveal="1"><?php echo esc_html( $neora_billing_note ); ?></p>
++		<?php endif; ?>
++	</div>
++</section>
+diff --git a/themes/neora-studio/components/studio/process.php b/themes/neora-studio/components/studio/process.php
+new file mode 100644
+index 0000000..99df926
+--- /dev/null
++++ b/themes/neora-studio/components/studio/process.php
+@@ -0,0 +1,64 @@
++<?php
++/**
++ * Neora Studio Component — 4-Step Delivery Process.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id       = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'process';
++$neora_eyebrow  = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title    = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_steps    = isset( $neora_args['steps'] ) && is_array( $neora_args['steps'] ) ? $neora_args['steps'] : [];
++?>
++<section id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'process' ); ?>" class="neora-studio-section">
++	<div class="neora-container">
++		<header class="neora-studio-section-head" data-studio-reveal="1">
++			<?php if ( '' !== $neora_eyebrow ) : ?>
++				<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++			<?php endif; ?>
++			<?php
++			if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++				echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++					'primitives/heading',
++					[
++						'text'  => $neora_title,
++						'level' => 2,
++						'size'  => '2xl',
++						'class' => 'neora-studio-section-head__title',
++					]
++				);
++			}
++			?>
++			<?php if ( '' !== $neora_subtitle ) : ?>
++				<p class="neora-studio-section-head__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++			<?php endif; ?>
++		</header>
++
++		<ol class="neora-grid neora-grid--cols-4 neora-grid--gap-lg neora-studio-process-grid">
++			<?php foreach ( $neora_steps as $neora_step ) : ?>
++				<?php
++				if ( ! is_array( $neora_step ) || empty( $neora_step['title'] ) ) {
++					continue;
++				}
++				?>
++				<li class="neora-studio-glass-card neora-studio-process-card" data-studio-reveal="1">
++					<span class="neora-studio-process-card__num"><?php echo esc_html( (string) ( $neora_step['number'] ?? '' ) ); ?></span>
++					<h3 class="neora-studio-process-card__title"><?php echo esc_html( (string) $neora_step['title'] ); ?></h3>
++					<?php if ( ! empty( $neora_step['description'] ) ) : ?>
++						<p class="neora-studio-process-card__desc"><?php echo esc_html( (string) $neora_step['description'] ); ?></p>
++					<?php endif; ?>
++					<?php if ( ! empty( $neora_step['deliverable'] ) ) : ?>
++						<span class="neora-studio-process-card__deliverable"><?php echo esc_html( (string) $neora_step['deliverable'] ); ?></span>
++					<?php endif; ?>
++				</li>
++			<?php endforeach; ?>
++		</ol>
++	</div>
++</section>
+diff --git a/themes/neora-studio/components/studio/services.php b/themes/neora-studio/components/studio/services.php
+new file mode 100644
+index 0000000..71ee9f2
+--- /dev/null
++++ b/themes/neora-studio/components/studio/services.php
+@@ -0,0 +1,74 @@
++<?php
++/**
++ * Neora Studio Component — Services & Capabilities Grid.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id        = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'services';
++$neora_eyebrow   = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title     = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle  = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_items     = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? $neora_args['items'] : [];
++$neora_svg_allow = function_exists( 'neora_studio_svg_allowed_html' ) ? neora_studio_svg_allowed_html() : [];
++?>
++<section id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'services' ); ?>" class="neora-studio-section">
++	<div class="neora-container">
++		<header class="neora-studio-section-head" data-studio-reveal="1">
++			<?php if ( '' !== $neora_eyebrow ) : ?>
++				<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++			<?php endif; ?>
++			<?php
++			if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++				echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++					'primitives/heading',
++					[
++						'text'  => $neora_title,
++						'level' => 2,
++						'size'  => '2xl',
++						'class' => 'neora-studio-section-head__title',
++					]
++				);
++			}
++			?>
++			<?php if ( '' !== $neora_subtitle ) : ?>
++				<p class="neora-studio-section-head__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++			<?php endif; ?>
++		</header>
++
++		<div class="neora-grid neora-grid--cols-3 neora-grid--gap-lg neora-studio-services-grid">
++			<?php foreach ( $neora_items as $neora_item ) : ?>
++				<?php
++				if ( ! is_array( $neora_item ) || empty( $neora_item['title'] ) ) {
++					continue;
++				}
++				$neora_icon = isset( $neora_item['icon'] ) ? (string) $neora_item['icon'] : 'architecture';
++				?>
++				<article class="neora-studio-glass-card neora-studio-service-card" data-studio-reveal="1">
++					<div class="neora-studio-service-card__top">
++						<span class="neora-studio-icon-box" aria-hidden="true">
++							<?php
++							if ( function_exists( 'neora_studio_render_icon' ) ) {
++								echo wp_kses( neora_studio_render_icon( $neora_icon ), $neora_svg_allow );
++							}
++							?>
++						</span>
++						<?php if ( ! empty( $neora_item['tag'] ) ) : ?>
++							<span class="neora-studio-tag"><?php echo esc_html( (string) $neora_item['tag'] ); ?></span>
++						<?php endif; ?>
++					</div>
++					<h3 class="neora-studio-service-card__title"><?php echo esc_html( (string) $neora_item['title'] ); ?></h3>
++					<?php if ( ! empty( $neora_item['description'] ) ) : ?>
++						<p class="neora-studio-service-card__desc"><?php echo esc_html( (string) $neora_item['description'] ); ?></p>
++					<?php endif; ?>
++				</article>
++			<?php endforeach; ?>
++		</div>
++	</div>
++</section>
+diff --git a/themes/neora-studio/components/studio/testimonials.php b/themes/neora-studio/components/studio/testimonials.php
+new file mode 100644
+index 0000000..45eab06
+--- /dev/null
++++ b/themes/neora-studio/components/studio/testimonials.php
+@@ -0,0 +1,80 @@
++<?php
++/**
++ * Neora Studio Component — Client Testimonials.
++ *
++ * @package NeoraStudioTheme\Components
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_id       = isset( $neora_args['id'] ) ? sanitize_key( (string) $neora_args['id'] ) : 'testimonials';
++$neora_eyebrow  = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title    = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_subtitle = isset( $neora_args['subtitle'] ) ? (string) $neora_args['subtitle'] : '';
++$neora_items    = isset( $neora_args['items'] ) && is_array( $neora_args['items'] ) ? $neora_args['items'] : [];
++?>
++<section id="<?php echo esc_attr( '' !== $neora_id ? $neora_id : 'testimonials' ); ?>" class="neora-studio-section">
++	<div class="neora-container">
++		<header class="neora-studio-section-head" data-studio-reveal="1">
++			<?php if ( '' !== $neora_eyebrow ) : ?>
++				<p class="neora-studio-eyebrow"><?php echo esc_html( $neora_eyebrow ); ?></p>
++			<?php endif; ?>
++			<?php
++			if ( '' !== $neora_title && function_exists( 'neora_theme_render_component' ) ) {
++				echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component handles escaping.
++					'primitives/heading',
++					[
++						'text'  => $neora_title,
++						'level' => 2,
++						'size'  => '2xl',
++						'class' => 'neora-studio-section-head__title',
++					]
++				);
++			}
++			?>
++			<?php if ( '' !== $neora_subtitle ) : ?>
++				<p class="neora-studio-section-head__subtitle"><?php echo esc_html( $neora_subtitle ); ?></p>
++			<?php endif; ?>
++		</header>
++
++		<div class="neora-grid neora-grid--cols-3 neora-grid--gap-lg neora-studio-testimonials-grid">
++			<?php foreach ( $neora_items as $neora_item ) : ?>
++				<?php
++				if ( ! is_array( $neora_item ) || empty( $neora_item['quote'] ) ) {
++					continue;
++				}
++				$neora_author  = (string) ( $neora_item['author'] ?? '' );
++				$neora_initial = function_exists( 'mb_substr' ) ? mb_substr( $neora_author, 0, 1 ) : substr( $neora_author, 0, 1 );
++				?>
++				<figure class="neora-studio-glass-card neora-studio-quote-card" data-studio-reveal="1">
++					<blockquote class="neora-studio-quote-card__text">
++						<p><?php echo esc_html( (string) $neora_item['quote'] ); ?></p>
++					</blockquote>
++					<figcaption class="neora-studio-quote-card__author">
++						<span class="neora-studio-avatar" aria-hidden="true"><?php echo esc_html( $neora_initial ); ?></span>
++						<div class="neora-studio-quote-card__meta">
++							<strong class="neora-studio-quote-card__name"><?php echo esc_html( $neora_author ); ?></strong>
++							<span class="neora-studio-quote-card__role">
++								<?php
++								echo esc_html(
++									trim(
++										(string) ( $neora_item['role'] ?? '' ) . ' • ' . (string) ( $neora_item['company'] ?? '' ),
++										' •'
++									)
++								);
++								?>
++							</span>
++							<?php if ( ! empty( $neora_item['project'] ) ) : ?>
++								<span class="neora-studio-quote-card__project"><?php echo esc_html( (string) $neora_item['project'] ); ?></span>
++							<?php endif; ?>
++						</div>
++					</figcaption>
++				</figure>
++			<?php endforeach; ?>
++		</div>
++	</div>
++</section>
+diff --git a/themes/neora-studio/design-system/tokens.json b/themes/neora-studio/design-system/tokens.json
+new file mode 100644
+index 0000000..1331dff
+--- /dev/null
++++ b/themes/neora-studio/design-system/tokens.json
+@@ -0,0 +1,131 @@
++{
++  "schemaVersion": "1.0",
++  "primitive": {
++    "color-white": "#fff",
++    "color-ice-50": "#f8fbff",
++    "color-ice-100": "#eff6ff",
++    "color-sky-100": "#e0f2fe",
++    "color-sky-200": "#bae6fd",
++    "color-sky-300": "#7dd3fc",
++    "color-blue-400": "#60a5fa",
++    "color-blue-500": "#3b82f6",
++    "color-blue-600": "#2563eb",
++    "color-blue-700": "#1d4ed8",
++    "color-slate-400": "#94a3b8",
++    "color-slate-500": "#64748b",
++    "color-slate-700": "#334155",
++    "color-slate-900": "#0f172a",
++    "font-family-ltr": "\"Plus Jakarta Sans\", \"Inter\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
++    "font-family-rtl": "\"Vazirmatn\", \"IRANSansX\", Tahoma, system-ui, sans-serif",
++    "text-xs": "0.75rem",
++    "text-sm": "0.875rem",
++    "text-base": "1rem",
++    "text-lg": "1.125rem",
++    "text-xl": "1.3125rem",
++    "text-2xl": "1.75rem",
++    "text-3xl": "2.25rem",
++    "text-display": "clamp(2.25rem, 4.6vi, 4rem)",
++    "leading-tight": "1.22",
++    "leading-normal": "1.68",
++    "radius-sm": "0.625rem",
++    "radius-md": "1.125rem",
++    "radius-lg": "1.625rem",
++    "radius-pill": "9999px",
++    "space-2xs": "0.375rem",
++    "space-xs": "0.625rem",
++    "space-sm": "0.875rem",
++    "space-md": "1.25rem",
++    "space-lg": "2rem",
++    "space-xl": "3.25rem",
++    "space-2xl": "5rem",
++    "space-section": "5.5rem",
++    "blur-glass": "20px",
++    "blur-glass-soft": "12px",
++    "shadow-sm": "0 4px 16px -4px rgb(30 64 175 / 7%)",
++    "shadow-md": "0 18px 42px -14px rgb(30 64 175 / 13%)",
++    "shadow-glass": "0 14px 36px -12px rgb(37 99 235 / 11%), inset 0 1px 0 rgb(255 255 255 / 90%)",
++    "shadow-glass-hover": "0 24px 54px -14px rgb(37 99 235 / 18%), inset 0 1px 0 rgb(255 255 255 / 95%)",
++    "duration-fast": "180ms",
++    "duration-normal": "320ms",
++    "duration-slow": "620ms",
++    "easing-standard": "cubic-bezier(0.22, 1, 0.36, 1)"
++  },
++  "semantic": {
++    "color-surface": "{primitive.color-ice-50}",
++    "color-surface-muted": "{primitive.color-ice-100}",
++    "color-surface-elevated": "rgb(255 255 255 / 76%)",
++    "surface-glass": "rgb(255 255 255 / 68%)",
++    "surface-glass-strong": "rgb(255 255 255 / 86%)",
++    "surface-glass-blue": "rgb(239 246 255 / 64%)",
++    "border-glass": "rgb(191 219 254 / 68%)",
++    "border-glass-highlight": "rgb(255 255 255 / 88%)",
++    "gradient-ambient": "radial-gradient(circle at 14% 12%, rgb(186 230 253 / 52%) 0%, transparent 46%), radial-gradient(circle at 88% 18%, rgb(219 234 254 / 58%) 0%, transparent 44%), linear-gradient(180deg, #fff 0%, #f5f9ff 52%, #fff 100%)",
++    "gradient-accent": "linear-gradient(135deg, #2563eb 0%, #38bdf8 100%)",
++    "gradient-card-tint": "linear-gradient(145deg, rgb(255 255 255 / 84%) 0%, rgb(239 246 255 / 58%) 100%)",
++    "color-text": "{primitive.color-slate-900}",
++    "color-text-muted": "{primitive.color-slate-700}",
++    "color-text-subtle": "{primitive.color-slate-500}",
++    "color-primary": "{primitive.color-blue-600}",
++    "color-primary-hover": "{primitive.color-blue-700}",
++    "color-primary-contrast": "{primitive.color-white}",
++    "color-accent": "{primitive.color-sky-300}",
++    "color-border": "rgb(191 219 254 / 60%)",
++    "color-border-strong": "rgb(147 197 253 / 80%)",
++    "font-sans": "{primitive.font-family-ltr}",
++    "font-heading": "{primitive.font-family-ltr}",
++    "focus-ring-color": "{primitive.color-blue-600}",
++    "gutter": "{primitive.space-md}",
++    "container-max": "77rem",
++    "header-height": "4.75rem",
++    "logo-max-height": "2.4rem",
++    "motion-duration": "{primitive.duration-normal}",
++    "motion-easing": "{primitive.easing-standard}"
++  },
++  "component": {
++    "header-bg": "rgb(255 255 255 / 72%)",
++    "header-border": "{semantic.border-glass}",
++    "footer-bg": "rgb(248 251 255 / 78%)",
++    "footer-border": "{semantic.border-glass}",
++    "card-bg": "{semantic.surface-glass}",
++    "card-border": "{semantic.border-glass}",
++    "card-radius": "{primitive.radius-lg}",
++    "card-padding": "{primitive.space-lg}",
++    "button-bg": "{semantic.color-primary}",
++    "button-bg-hover": "{semantic.color-primary-hover}",
++    "button-text": "{semantic.color-primary-contrast}",
++    "button-radius": "{primitive.radius-pill}",
++    "input-bg": "rgb(255 255 255 / 82%)",
++    "input-border": "{semantic.border-glass}",
++    "input-radius": "{primitive.radius-sm}"
++  },
++  "breakpoints": {
++    "sm": "40rem",
++    "md": "48rem",
++    "lg": "64rem",
++    "xl": "80rem"
++  },
++  "responsive": {
++    "md": {
++      "gutter": "2rem",
++      "space-section": "6.5rem"
++    },
++    "lg": {
++      "gutter": "2.5rem",
++      "header-height": "5.25rem",
++      "space-section": "7.5rem"
++    }
++  },
++  "directions": {
++    "ltr": {
++      "font-sans": "{primitive.font-family-ltr}",
++      "font-heading": "{primitive.font-family-ltr}",
++      "leading-normal": "1.68"
++    },
++    "rtl": {
++      "font-sans": "{primitive.font-family-rtl}",
++      "font-heading": "{primitive.font-family-rtl}",
++      "leading-tight": "1.35",
++      "leading-normal": "1.82"
++    }
++  }
++}
+diff --git a/themes/neora-studio/front-page.php b/themes/neora-studio/front-page.php
+new file mode 100644
+index 0000000..ddbd72d
+--- /dev/null
++++ b/themes/neora-studio/front-page.php
+@@ -0,0 +1,40 @@
++<?php
++/**
++ * Neora Studio — Flagship Front Page Template.
++ *
++ * Composes all nine modular Neora Studio sections declaratively via
++ * PageComposer (`studio-front-page` context) while supporting optional
++ * WordPress page editor content when a static front page has blocks.
++ *
++ * @package NeoraStudioTheme
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++?>
++<main id="primary" class="neora-main neora-studio-main" tabindex="-1">
++	<?php
++	neora_theme_render_sections( [], 'studio-front-page', true );
++
++	if ( have_posts() ) :
++		while ( have_posts() ) :
++			the_post();
++			$neora_raw_content = trim( (string) get_post_field( 'post_content', get_the_ID() ) );
++			if ( '' !== $neora_raw_content ) :
++				?>
++				<div class="neora-container neora-studio-editor-slot">
++					<?php the_content(); ?>
++				</div>
++				<?php
++			endif;
++		endwhile;
++	endif;
++	?>
++</main>
++<?php
++get_footer();
+diff --git a/themes/neora-studio/functions.php b/themes/neora-studio/functions.php
+new file mode 100644
+index 0000000..4bb3c8d
+--- /dev/null
++++ b/themes/neora-studio/functions.php
+@@ -0,0 +1,255 @@
++<?php
++/**
++ * Neora Studio — Client Child Theme Bootstrap, Components & Composition.
++ *
++ * Implements the complete Neora Studio client website strictly via child-theme
++ * design tokens, component registration, conditional Vite assets, template
++ * overrides, and PageComposer filters without mutating parent `neora-theme`
++ * or `plugins/neora-core`.
++ *
++ * @package NeoraStudioTheme
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++if ( ! defined( 'NEORA_STUDIO_VERSION' ) ) {
++	define( 'NEORA_STUDIO_VERSION', '1.0.0' );
++}
++
++if ( ! defined( 'NEORA_STUDIO_DIR' ) ) {
++	define( 'NEORA_STUDIO_DIR', get_stylesheet_directory() );
++}
++
++if ( ! defined( 'NEORA_STUDIO_URI' ) ) {
++	define( 'NEORA_STUDIO_URI', get_stylesheet_directory_uri() );
++}
++
++require_once __DIR__ . '/inc/studio-content.php';
++
++if ( ! function_exists( 'neora_studio_setup' ) ) {
++	/**
++	 * Load child theme translations.
++	 */
++	function neora_studio_setup(): void {
++		if ( function_exists( 'load_child_theme_textdomain' ) ) {
++			load_child_theme_textdomain( 'neora-studio', NEORA_STUDIO_DIR . '/languages' );
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_studio_enqueue_webfonts' ) ) {
++	/**
++	 * Optionally enqueue Vazirmatn (RTL) and Plus Jakarta Sans (LTR) webfonts.
++	 */
++	function neora_studio_enqueue_webfonts(): void {
++		$enabled = function_exists( 'apply_filters' )
++			? (bool) apply_filters( 'neora_studio_load_webfonts', true )
++			: true;
++
++		if ( ! $enabled || ! function_exists( 'wp_enqueue_style' ) ) {
++			return;
++		}
++
++		if ( neora_studio_is_rtl() ) {
++			wp_enqueue_style(
++				'neora-studio-font-rtl',
++				'https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap',
++				[],
++				NEORA_STUDIO_VERSION
++			);
++		} else {
++			wp_enqueue_style(
++				'neora-studio-font-ltr',
++				'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
++				[],
++				NEORA_STUDIO_VERSION
++			);
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_studio_component_slugs' ) ) {
++	/**
++	 * Return all modular Neora Studio section component slugs.
++	 *
++	 * @return array<int, string>
++	 */
++	function neora_studio_component_slugs(): array {
++		return [
++			'studio/hero',
++			'studio/services',
++			'studio/portfolio',
++			'studio/case-studies',
++			'studio/about',
++			'studio/process',
++			'studio/pricing',
++			'studio/testimonials',
++			'studio/contact-cta',
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_studio_register_components' ) ) {
++	/**
++	 * Register modular Neora Studio components onto the parent registry.
++	 */
++	function neora_studio_register_components( object $registry ): void {
++		if ( ! method_exists( $registry, 'register' ) ) {
++			return;
++		}
++
++		$content = neora_studio_get_content();
++
++		$definitions = [
++			'studio/hero'         => $content['hero'] ?? [],
++			'studio/services'     => $content['services'] ?? [],
++			'studio/portfolio'    => $content['portfolio'] ?? [],
++			'studio/case-studies' => $content['case_studies'] ?? [],
++			'studio/about'        => $content['about'] ?? [],
++			'studio/process'      => $content['process'] ?? [],
++			'studio/pricing'      => $content['pricing'] ?? [],
++			'studio/testimonials' => $content['testimonials'] ?? [],
++			'studio/contact-cta'  => $content['contact_cta'] ?? [],
++		];
++
++		foreach ( $definitions as $slug => $defaults ) {
++			$registry->register(
++				$slug,
++				[
++					'template' => 'components/' . $slug,
++					'defaults' => is_array( $defaults ) ? $defaults : [],
++				]
++			);
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_studio_allow_shortcodes' ) ) {
++	/**
++	 * Allow all modular studio components inside [neora_component slug="..."].
++	 *
++	 * @param array<int, string> $allowed Existing allowed slugs.
++	 * @return array<int, string>
++	 */
++	function neora_studio_allow_shortcodes( array $allowed ): array {
++		foreach ( neora_studio_component_slugs() as $slug ) {
++			if ( ! in_array( $slug, $allowed, true ) ) {
++				$allowed[] = $slug;
++			}
++		}
++
++		return $allowed;
++	}
++}
++
++if ( ! function_exists( 'neora_studio_enqueue_component_assets' ) ) {
++	/**
++	 * Request child-theme conditional Vite JS assets when interactive studio sections render.
++	 */
++	function neora_studio_enqueue_component_assets( string $slug, object $assets ): void {
++		if ( ! method_exists( $assets, 'request_script' ) ) {
++			return;
++		}
++
++		$parent_js = \NeoraTheme\Assets\AssetManager::SCRIPT_HANDLE;
++
++		if ( 'studio/portfolio' === $slug ) {
++			$assets->request_script(
++				'neora-studio-portfolio',
++				'src/components/studio-portfolio.js',
++				[ $parent_js ],
++				true,
++				'defer',
++				NEORA_STUDIO_DIR,
++				NEORA_STUDIO_URI
++			);
++		}
++
++		if ( 'studio/pricing' === $slug ) {
++			$assets->request_script(
++				'neora-studio-pricing',
++				'src/components/studio-pricing.js',
++				[ $parent_js ],
++				true,
++				'defer',
++				NEORA_STUDIO_DIR,
++				NEORA_STUDIO_URI
++			);
++		}
++
++		if ( 'studio/contact-cta' === $slug ) {
++			$assets->request_script(
++				'neora-theme-modal',
++				'src/components/modal.js',
++				[ $parent_js ],
++				true,
++				'defer'
++			);
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_studio_get_front_page_sections' ) ) {
++	/**
++	 * Return declarative section definitions for the Neora Studio front page.
++	 *
++	 * @return array<int, array<string, mixed>>
++	 */
++	function neora_studio_get_front_page_sections(): array {
++		$content  = neora_studio_get_content();
++		$sections = [];
++
++		$mapping = [
++			'studio/hero'         => 'hero',
++			'studio/services'     => 'services',
++			'studio/portfolio'    => 'portfolio',
++			'studio/case-studies' => 'case_studies',
++			'studio/about'        => 'about',
++			'studio/process'      => 'process',
++			'studio/pricing'      => 'pricing',
++			'studio/testimonials' => 'testimonials',
++			'studio/contact-cta'  => 'contact_cta',
++		];
++
++		foreach ( $mapping as $component => $key ) {
++			$sections[] = [
++				'component' => $component,
++				'props'     => isset( $content[ $key ] ) && is_array( $content[ $key ] ) ? $content[ $key ] : [],
++			];
++		}
++
++		return $sections;
++	}
++}
++
++if ( ! function_exists( 'neora_studio_compose_front_sections' ) ) {
++	/**
++	 * Populate studio showcase contexts via PageComposer filters when empty.
++	 *
++	 * @param array<int, array<string, mixed>> $sections Section list.
++	 * @return array<int, array<string, mixed>>
++	 */
++	function neora_studio_compose_front_sections( array $sections, string $context ): array {
++		if ( in_array( $context, [ 'studio-front-page', 'studio-landing' ], true ) && empty( $sections ) ) {
++			return neora_studio_get_front_page_sections();
++		}
++
++		return $sections;
++	}
++}
++
++if ( function_exists( 'add_action' ) ) {
++	add_action( 'after_setup_theme', 'neora_studio_setup', 20 );
++	add_action( 'wp_enqueue_scripts', 'neora_studio_enqueue_webfonts', 15 );
++	add_action( 'neora_theme_register_components', 'neora_studio_register_components', 10 );
++	add_action( 'neora_theme_component_assets', 'neora_studio_enqueue_component_assets', 10, 2 );
++}
++
++if ( function_exists( 'add_filter' ) ) {
++	add_filter( 'neora_theme_shortcode_allowed_components', 'neora_studio_allow_shortcodes', 10 );
++	add_filter( 'neora_theme_compose_sections', 'neora_studio_compose_front_sections', 10, 2 );
++}
+diff --git a/themes/neora-studio/inc/studio-content.php b/themes/neora-studio/inc/studio-content.php
+new file mode 100644
+index 0000000..8a55c14
+--- /dev/null
++++ b/themes/neora-studio/inc/studio-content.php
+@@ -0,0 +1,986 @@
++<?php
++/**
++ * Neora Studio — Bilingual Editorial Content & Vector Icon Library.
++ *
++ * Supplies production-ready copy in Persian (RTL) and English (LTR) along
++ * with crisp inline SVG icons sanitized for WordPress templates.
++ *
++ * @package NeoraStudioTheme
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++if ( ! function_exists( 'neora_studio_is_rtl' ) ) {
++	/**
++	 * Determine whether Neora Studio should serve RTL editorial copy.
++	 */
++	function neora_studio_is_rtl(): bool {
++		$rtl = function_exists( 'neora_theme_is_rtl' )
++			? (bool) neora_theme_is_rtl()
++			: ( function_exists( 'is_rtl' ) && is_rtl() );
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$rtl = (bool) apply_filters( 'neora_studio_is_rtl', $rtl );
++		}
++
++		return $rtl;
++	}
++}
++
++if ( ! function_exists( 'neora_studio_svg_allowed_html' ) ) {
++	/**
++	 * Allowed SVG elements and attributes for wp_kses() sanitization.
++	 *
++	 * @return array<string, array<string, bool>>
++	 */
++	function neora_studio_svg_allowed_html(): array {
++		return [
++			'svg'    => [
++				'viewbox'     => true,
++				'fill'        => true,
++				'stroke'      => true,
++				'class'       => true,
++				'width'       => true,
++				'height'      => true,
++				'aria-hidden' => true,
++				'focusable'   => true,
++			],
++			'path'   => [
++				'd'               => true,
++				'stroke-width'    => true,
++				'stroke-linecap'  => true,
++				'stroke-linejoin' => true,
++				'fill'            => true,
++				'opacity'         => true,
++			],
++			'rect'   => [
++				'x'            => true,
++				'y'            => true,
++				'width'        => true,
++				'height'       => true,
++				'rx'           => true,
++				'stroke-width' => true,
++				'fill'         => true,
++				'opacity'      => true,
++			],
++			'circle' => [
++				'cx'           => true,
++				'cy'           => true,
++				'r'            => true,
++				'stroke-width' => true,
++				'fill'         => true,
++				'opacity'      => true,
++			],
++			'line'   => [
++				'x1'           => true,
++				'y1'           => true,
++				'x2'           => true,
++				'y2'           => true,
++				'stroke-width' => true,
++			],
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_studio_render_icon' ) ) {
++	/**
++	 * Return clean inline SVG markup for studio capabilities and UI badges.
++	 */
++	function neora_studio_render_icon( string $name, string $class_name = 'neora-studio-icon' ): string {
++		$cls = preg_replace( '/[^A-Za-z0-9_\-\s]/', '', $class_name ) ?? 'neora-studio-icon';
++		$map = [
++			'brand'        => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M5 18V6l14 12V6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="6" r="1.5" fill="currentColor"/><circle cx="19" cy="18" r="1.5" fill="currentColor"/></svg>',
++			'architecture' => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><rect x="3" y="4" width="8" height="7" rx="2" stroke-width="1.6"/><rect x="13" y="4" width="8" height="7" rx="2" stroke-width="1.6"/><rect x="3" y="13" width="18" height="7" rx="2" stroke-width="1.6"/></svg>',
++			'tokens'       => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="5" stroke-width="1.6"/><circle cx="15" cy="15" r="5" stroke-width="1.6"/></svg>',
++			'product'      => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3" stroke-width="1.6"/><line x1="3" y1="9" x2="21" y2="9" stroke-width="1.6"/><circle cx="7" cy="6.5" r="0.8" fill="currentColor"/><circle cx="10" cy="6.5" r="0.8" fill="currentColor"/></svg>',
++			'engineering'  => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
++			'localization' => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" stroke-width="1.6"/><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" stroke-width="1.5"/></svg>',
++			'performance'  => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M13 3L5 14h6l-1 7 9-11h-6l0-7z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
++			'arrow'        => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
++			'check'        => '<svg class="' . esc_attr( $cls ) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
++		];
++
++		return $map[ $name ] ?? $map['architecture'];
++	}
++}
++
++if ( ! function_exists( 'neora_studio_get_content' ) ) {
++	/**
++	 * Return full localized editorial content for Neora Studio.
++	 *
++	 * @param bool|null $rtl Force RTL/LTR copy; null resolves automatically.
++	 * @return array<string, mixed>
++	 */
++	function neora_studio_get_content( ?bool $rtl = null ): array {
++		$is_rtl = null !== $rtl ? $rtl : neora_studio_is_rtl();
++
++		if ( $is_rtl ) {
++			$data = [
++				'dir'    => 'rtl',
++				'header' => [
++					'tagline'   => 'استودیو طراحی و معماری دیجیتال',
++					'cta_label' => 'شروع پروژه',
++					'nav'       => [
++						[
++							'label' => 'خدمات',
++							'href'  => '#services',
++						],
++						[
++							'label' => 'نمونه‌کارها',
++							'href'  => '#work',
++						],
++						[
++							'label' => 'مطالعات موردی',
++							'href'  => '#case-studies',
++						],
++						[
++							'label' => 'درباره استودیو',
++							'href'  => '#about',
++						],
++						[
++							'label' => 'فرآیند اجرا',
++							'href'  => '#process',
++						],
++						[
++							'label' => 'پکیج‌ها',
++							'href'  => '#pricing',
++						],
++					],
++				],
++				'hero' => [
++					'id'              => 'hero',
++					'eyebrow'         => 'استودیو دیجیتال نئورا • طراحی محصول و وب مهندسی‌شده',
++					'title'           => 'طراحی تجربه‌های دیجیتال شفاف، دقیق و آینده‌نگر برای برندهای پیشرو',
++					'subtitle'        => 'نئورا استودیو معماری سیستم‌های طراحی، رابط‌های شیشه‌ای مینیمال و پلتفرم‌های وردپرسی سریع را با تمرکز بر تبدیل، خوانایی دوزبانه و مهندسی پایدار خلق می‌کند.',
++					'primary_cta'     => 'رزرو جلسه کشف',
++					'secondary_cta'   => 'مشاهده پروژه‌ها',
++					'secondary_href'  => '#work',
++					'trust_note'      => 'آماده پذیرش ۲ پروژه استراتژیک در فصل جاری',
++					'showcase_title'  => 'شاخص کیفیت معماری نئورا',
++					'showcase_badge'  => 'نسخه سیستم ۱.۰',
++					'metrics'         => [
++						[
++							'value' => '+۴۲٪',
++							'label' => 'میانگین رشد نرخ تبدیل',
++						],
++						[
++							'value' => '۹۹/۱۰۰',
++							'label' => 'امتیاز کارایی و دسترسی‌پذیری',
++						],
++						[
++							'value' => 'RTL / LTR',
++							'label' => 'پشتیبانی بومی فارسی و انگلیسی',
++						],
++						[
++							'value' => '۴ هفته',
++							'label' => 'از معماری تا تحویل نسخه اول',
++						],
++					],
++				],
++				'services' => [
++					'id'       => 'services',
++					'eyebrow'  => 'قابلیت‌ها و خدمات',
++					'title'    => 'هم‌افزایی زیبایی‌شناسی مینیمال با مهندسی مدرن وب',
++					'subtitle' => 'هر لایه از برندینگ تا کدنویسی کامپوننت‌ها به‌صورت ماژولار و قابل توسعه طراحی می‌شود.',
++					'items'    => [
++						[
++							'icon'        => 'tokens',
++							'title'       => 'معماری دیزاین سیستم',
++							'description' => 'تدوین توکن‌های رنگ، تایپوگرافی، عمق شیشه‌ای و کامپوننت‌های هماهنگ در فایل JSON استاندارد.',
++							'tag'         => 'Design Tokens',
++						],
++						[
++							'icon'        => 'product',
++							'title'       => 'طراحی رابط و تجربه کاربری',
++							'description' => 'ساخت صفحات فرود شاخص، پنل‌های SaaS و جریان‌های کاربری بدون اصطکاک با جزئیات میکروتعاملی.',
++							'tag'         => 'UI / UX Craft',
++						],
++						[
++							'icon'        => 'architecture',
++							'title'       => 'قالب‌های کودک وردپرس نئورا',
++							'description' => 'توسعه تم‌های اختصاصی کامپوننت‌محور بر پایه معماری Neora با بارگذاری شرطی Vite و صفر کد اضافی.',
++							'tag'         => 'Child Themes',
++						],
++						[
++							'icon'        => 'engineering',
++							'title'       => 'مهندسی فرانت‌اند و کامپوننت',
++							'description' => 'پیاده‌سازی ماژول‌های مستقل با جاوااسکریپت استاندارد، CSS منطقی و رعایت کامل دسترسی‌پذیری WCAG.',
++							'tag'         => 'Frontend Systems',
++						],
++						[
++							'icon'        => 'localization',
++							'title'       => 'تجربه دوزبانه RTL و LTR',
++							'description' => 'ترازبندی دقیق فارسی و انگلیسی با ویژگی‌های منطقی CSS و تایپوگرافی بهینه‌شده برای هر دو جهت.',
++							'tag'         => 'Bilingual Native',
++						],
++						[
++							'icon'        => 'performance',
++							'title'       => 'بهینه‌سازی سرعت و سئو فنی',
++							'description' => 'ساختار معنایی HTML5، لود هوشمند اسکریپت‌ها و حفظ نمره‌های سبز Core Web Vitals در تولید.',
++							'tag'         => 'Core Vitals',
++						],
++					],
++				],
++				'portfolio' => [
++					'id'         => 'work',
++					'eyebrow'    => 'پروژه‌های منتخب',
++					'title'      => 'آثاری ساخته‌شده برای دقت بصری و رشد تجاری',
++					'subtitle'   => 'دسته مورد نظر را انتخاب کنید تا پروژه‌های مرتبط با نیاز سازمان خود را بررسی کنید.',
++					'categories' => [
++						[
++							'key'   => 'all',
++							'label' => 'همه آثار',
++						],
++						[
++							'key'   => 'product',
++							'label' => 'طراحی محصول',
++						],
++						[
++							'key'   => 'brand',
++							'label' => 'هویت و سیستم طراحی',
++						],
++						[
++							'key'   => 'web',
++							'label' => 'پلتفرم وب',
++						],
++					],
++					'items'      => [
++						[
++							'title'       => 'پلتفرم مالی و خزانه‌داری آوان',
++							'category'    => 'product',
++							'cat_label'   => 'طراحی محصول',
++							'client'      => 'فین‌تک آوان',
++							'year'        => '۱۴۰۴',
++							'summary'     => 'بازطراحی کامل داشبورد مدیریت نقدینگی سازمانی با کارت‌های شفاف شیشه‌ای و گزارش‌گیری لحظه‌ای.',
++							'tags'        => [ 'دیزاین سیستم', 'داشبورد B2B', 'RTL/LTR' ],
++							'metric'      => '۳۸٪ کاهش زمان عملیات',
++						],
++						[
++							'title'       => 'هویت دیجیتال آزمایشگاه هوش صبا',
++							'category'    => 'brand',
++							'cat_label'   => 'هویت و سیستم طراحی',
++							'client'      => 'صبا AI',
++							'year'        => '۱۴۰۴',
++							'summary'     => 'زبان بصری یخی و مینیمال شامل توکن‌های سه‌لایه، سیستم آیکون و گایدلاین تعاملی برند.',
++							'tags'        => [ 'توکن دیزاین', 'هویت بصری', 'گرافیک برداری' ],
++							'metric'      => '۴۲ کامپوننت استاندارد',
++						],
++						[
++							'title'       => 'پورتال رزرو و کلینیک هوشمند ورسا',
++							'category'    => 'web',
++							'cat_label'   => 'پلتفرم وب',
++							'client'      => 'گروه پزشکی ورسا',
++							'year'        => '۱۴۰۳',
++							'summary'     => 'وب‌سایت و پرتال نوبت‌دهی دوزبانه با قالب کودک نئورا و بارگذاری شرطی فرم‌ها در کمتر از یک ثانیه.',
++							'tags'        => [ 'قالب وردپرس', 'Vite Build', 'LCP 0.9s' ],
++							'metric'      => '۲.۴ برابر رزرو آنلاین',
++						],
++						[
++							'title'       => 'کلود مانیتورینگ و زیرساخت سپهر',
++							'category'    => 'product',
++							'cat_label'   => 'طراحی محصول',
++							'client'      => 'ابر سپهر',
++							'year'        => '۱۴۰۴',
++							'summary'     => 'کنسول ابری نسل جدید با تمرکز بر سلسله‌مراتب داده روشن، فیلترهای سریع و کنتراست بالا.',
++							'tags'        => [ 'رابط ابری', 'معماری اطلاعات', 'میکروتعامل' ],
++							'metric'      => '۹۸/۱۰۰ رضایت کاربران',
++						],
++						[
++							'title'       => 'ویترین معمارانه استودیو معماری کیان',
++							'category'    => 'web',
++							'cat_label'   => 'پلتفرم وب',
++							'client'      => 'دفتر معماری کیان',
++							'year'        => '۱۴۰۳',
++							'summary'     => 'گالری تعاملی پروژه‌های معماری با ریتم تایپوگرافی دقیق، فضای تنفس وسیع و انیمیشن‌های آرام.',
++							'tags'        => [ 'نمایشگاه دیجیتال', 'سئو فنی', 'رسپانسیو' ],
++							'metric'      => '+۱۶۰٪ درخواست مشاوره',
++						],
++						[
++							'title'       => 'کیفیت و زبان طراحی پلتفرم سلامت نوین',
++							'category'    => 'brand',
++							'cat_label'   => 'هویت و سیستم طراحی',
++							'client'      => 'نوین مد',
++							'year'        => '۱۴۰۴',
++							'summary'     => 'یکپارچه‌سازی وب‌سایت، اپلیکیشن بیمار و پنل پزشکان تحت یک کتابخانه واحد توکن‌های شیشه‌ای.',
++							'tags'        => [ 'سیستم طراحی', 'دسترسی‌پذیری', 'دوزبانه' ],
++							'metric'      => '۶۰٪ سرعت بیشتر تیم فنی',
++						],
++					],
++				],
++				'case_studies' => [
++					'id'       => 'case-studies',
++					'eyebrow'  => 'مطالعات موردی ویژه',
++					'title'    => 'نگاهی عمیق به معماری و نتایج قابل اندازه‌گیری',
++					'subtitle' => 'چگونه چالش‌های پیچیده محصول و برند را به تجربه‌های ساده و پرسرعت تبدیل کردیم.',
++					'items'    => [
++						[
++							'client'    => 'پلتفرم سرمایه‌گذاری آوان',
++							'sector'    => 'فین‌تک سازمانی • طراحی محصول و قالب اختصاصی',
++							'title'     => 'بازسازی کامل معماری فرانت‌اند و دیزاین سیستم دوزبانه در ۵ هفته',
++							'challenge' => 'وب‌سایت و پرتال قبلی از چند قالب ناهماهنگ تشکیل شده بود، فونت و چیدمان در حالت فارسی دچار شکستگی می‌شد و سرعت بارگذاری بالای ۴ ثانیه بود.',
++							'solution'  => 'با تعریف توکن‌های شیشه‌ای روشن در Neora Design System، جداسازی ماژول‌های JS با Vite و بازنویسی کامپوننت‌ها با CSS منطقی، تجربه‌ای یکدست خلق شد.',
++							'stack'     => [ 'Neora Child Architecture', 'Design Tokens JSON', 'Logical CSS RTL/LTR', 'Vite Code-Splitting' ],
++							'outcomes'  => [
++								[
++									'value' => '+۴۸٪',
++									'label' => 'رشد ثبت درخواست دمو',
++								],
++								[
++									'value' => '۰.۸s',
++									'label' => 'زمان بارگذاری محتوای اصلی',
++								],
++								[
++									'value' => '۹۹',
++									'label' => 'امتیاز Lighthouse Performance',
++								],
++							],
++						],
++						[
++							'client'    => 'اکوسیستم کلود سپهر',
++							'sector'    => 'زیرساخت ابری • هویت دیجیتال و سیستم کامپوننت',
++							'title'     => 'طراحی زبان بصری شفاف و کاهش ۶۰٪ زمان توسعه صفحات جدید',
++							'challenge' => 'تیم محصول برای معرفی سرویس‌های جدید ابری نیازمند صفحات فرود متعدد بود اما هر صفحه با کدنویسی مجزا تولید می‌شد.',
++							'solution'  => 'کتابخانه کامپوننت‌های ماژولار PHP در کنار استایل‌های لایه‌بندی‌شده گلس‌مورفیسم ساخته شد تا ترکیب صفحات تنها با آرایه‌های توصیفی انجام شود.',
++							'stack'     => [ 'Modular PHP Components', 'Glassmorphism Layers', 'Conditional Assets', 'Accessibility AA' ],
++							'outcomes'  => [
++								[
++									'value' => '۶۰٪',
++									'label' => 'کاهش زمان عرضه صفحات جدید',
++								],
++								[
++									'value' => '۳.۱x',
++									'label' => 'افزایش تعامل با جدول تعرفه‌ها',
++								],
++								[
++									'value' => '۱۰۰٪',
++									'label' => 'هماهنگی فارسی و انگلیسی',
++								],
++							],
++						],
++					],
++				],
++				'about' => [
++					'id'           => 'about',
++					'eyebrow'      => 'درباره نئورا استودیو',
++					'title'        => 'ما بین زیبایی‌شناسی آرام و استحکام مهندسی پل می‌زنیم',
++					'lead'         => 'نئورا استودیو یک تیم تخصصی طراحی و توسعه وب است که به برندهای تکنولوژی‌محور کمک می‌کند حضوری ماندگار، شفاف و مقیاس‌پذیر بسازند.',
++					'narrative'    => 'باور ما ساده است: وب‌سایت عالی نیازی به شلوغی بصری ندارد. با ترکیب فضاهای سفید حساب‌شده، سطوح شیشه‌ای لطیف، تایپوگرافی دقیق و کدنویسی تمیز، محصولی تحویل می‌دهیم که از روز اول در محیط واقعی کسب‌وکار می‌درخشد.',
++					'badge_title'  => 'اصول معماری استودیو',
++					'pillars'      => [
++						[
++							'title'       => 'توکن‌محور و قابل توسعه',
++							'description' => 'تمامی رنگ‌ها، فواصل و سایه‌ها در یک منبع حقیقت واحد مدیریت می‌شوند.',
++						],
++						[
++							'title'       => 'عملکرد بدون مصالحه',
++							'description' => 'اسکریپت‌های تعاملی فقط در صفحاتی بارگذاری می‌شوند که به آن‌ها نیاز دارند.',
++						],
++						[
++							'title'       => 'آماده برای دو جهان زبانی',
++							'description' => 'تجربه فارسی راست‌به‌چپ و انگلیسی چپ‌به‌راست هم‌زمان با یک هسته طراحی می‌شود.',
++						],
++					],
++				],
++				'process' => [
++					'id'       => 'process',
++					'eyebrow'  => 'فرآیند همکاری',
++					'title'    => 'مسیر شفاف از ایده تا وب‌سایت زنده',
++					'subtitle' => 'هر مرحله دارای خروجی ملموس، زمان‌بندی روشن و بازبینی مشترک است.',
++					'steps'    => [
++						[
++							'number'      => '۰۱',
++							'title'       => 'کشف و استراتژی',
++							'description' => 'تحلیل اهداف تجاری، پرسونای مخاطب، جایگاه برند و معماری اطلاعات صفحات کلیدی.',
++							'deliverable' => 'نقشه راه و ساختار محتوا',
++						],
++						[
++							'number'      => '۰۲',
++							'title'       => 'سیستم طراحی و نمونه‌سازی',
++							'description' => 'تعریف توکن‌های بصری، سلسله‌مراتب تایپوگرافی فارسی/انگلیسی و طراحی سطوح شیشه‌ای.',
++							'deliverable' => 'فایل توکن‌ها و پیش‌نمایش تعاملی',
++						],
++						[
++							'number'      => '۰۳',
++							'title'       => 'مهندسی کامپوننت‌ها',
++							'description' => 'توسعه قالب کودک اختصاصی نئورا با PHP ماژولار، CSS منطقی و بسته‌بندی Vite.',
++							'deliverable' => 'قالب قابل نصب با تست کامل',
++						],
++						[
++							'number'      => '۰۴',
++							'title'       => 'پایش کیفیت و لانچ',
++							'description' => 'آزمون سرعت، دسترسی‌پذیری، ریسپانسیو موبایل و استقرار نهایی بدون اختلال.',
++							'deliverable' => 'وب‌سایت عملیاتی و مستندات',
++						],
++					],
++				],
++				'pricing' => [
++					'id'              => 'pricing',
++					'eyebrow'         => 'پکیج‌ها و تعرفه‌ها',
++					'title'           => 'سرمایه‌گذاری شفاف متناسب با مرحله رشد برند شما',
++					'subtitle'        => 'امکان همکاری به‌صورت پروژه ثابت یا تیم طراحی و توسعه ماهانه وجود دارد.',
++					'toggle_project'  => 'اجرای پروژه‌ای',
++					'toggle_retainer' => 'همراهی ماهانه',
++					'billing_note'    => 'تمامی پکیج‌ها شامل کد منبع تمیز، پشتیبانی کامل RTL/LTR و تحویل در LocalWP و سرور تولید هستند.',
++					'items'           => [
++						[
++							'name'            => 'اسپرینت پایه و صفحه فرود',
++							'tagline'         => 'مناسب استارتاپ‌ها و معرفی محصول جدید',
++							'price_project'   => '۹۵ میلیون تومان',
++							'period_project'  => 'پروژه کامل • ۳ تا ۴ هفته',
++							'price_retainer'  => '۴۲ میلیون تومان',
++							'period_retainer' => 'ماهانه • قرارداد فصلی',
++							'featured'        => false,
++							'cta'             => 'انتخاب پکیج پایه',
++							'features'        => [
++								'تعریف توکن‌های اختصاصی برند در tokens.json',
++								'طراحی و پیاده‌سازی صفحه اصلی و ۳ بخش کلیدی',
++								'ساختار کامل دوزبانه فارسی و انگلیسی',
++								'بهینه‌سازی سرعت و فرم ارتباط هوشمند',
++							],
++						],
++						[
++							'name'            => 'استودیو رشد و قالب کامل',
++							'tagline'         => 'محبوب‌ترین انتخاب برای برندها و شرکت‌های B2B',
++							'price_project'   => '۱۸۵ میلیون تومان',
++							'period_project'  => 'پروژه کامل • ۵ تا ۷ هفته',
++							'price_retainer'  => '۷۸ میلیون تومان',
++							'period_retainer' => 'ماهانه • تیم اختصاصی طراحی و کد',
++							'featured'        => true,
++							'badge'           => 'پیشنهاد ویژه',
++							'cta'             => 'رزرو پکیج رشد',
++							'features'        => [
++								'قالب کودک اختصاصی کامل روی معماری نئورا',
++								'کتابخانه ۹ تا ۱۲ کامپوننت ماژولار قابل استفاده مجدد',
++								'فیلتر تعاملی نمونه‌کار، مطالعات موردی و جدول تعرفه',
++								'لود شرطی اسکریپت‌های Vite و تضمین امتیاز +۹۵',
++							],
++						],
++						[
++							'name'            => 'معماری سازمانی و پلتفرم',
++							'tagline'         => 'برای سازمان‌ها و اکوسیستم‌های چندمحصولی',
++							'price_project'   => 'توافقی / اختصاصی',
++							'period_project'  => 'بر اساس دامنه معماری',
++							'price_retainer'  => '۱۲۵ میلیون تومان',
++							'period_retainer' => 'ماهانه • SLA و توسعه مستمر',
++							'featured'        => false,
++							'cta'             => 'درخواست جلسه معماری',
++							'features'        => [
++								'طراحی سیستم جامع چندبرندی و چندقالب',
++								'یکپارچه‌سازی با پلاگین‌های اختصاصی و REST API',
++								'تست‌های خودکار PHPUnit، JS و استاندارد WPCS',
++								'آموزش تیم فنی و پشتیبانی بلندمدت',
++							],
++						],
++					],
++				],
++				'testimonials' => [
++					'id'       => 'testimonials',
++					'eyebrow'  => 'دیدگاه مشتریان',
++					'title'    => 'اعتماد مدیران محصول و بنیان‌گذاران برندها',
++					'subtitle' => 'تجربه واقعی همکارانی که پلتفرم خود را با نئورا استودیو بازآفرینی کرده‌اند.',
++					'items'    => [
++						[
++							'quote'   => '«ترکیب ظرافت بصری شیشه‌ای با انضباط فنی تیم نئورا استودیو فراتر از انتظار ما بود. نسخه فارسی و انگلیسی بدون کوچک‌ترین ناهماهنگی روی وردپرس اجرا شد.»',
++							'author'  => 'مهدی رادمهر',
++							'role'    => 'مدیر محصول',
++							'company' => 'فین‌تک آوان',
++							'project' => 'بازطراحی دیزاین سیستم و پرتال',
++						],
++						[
++							'quote'   => '«در کم‌تر از یک ماه نه‌تنها هویت جدید را دریافت کردیم، بلکه سیستم کامپوننتی ساختند که تیم داخلی ما امروز در چند دقیقه صفحه جدید منتشر می‌کند.»',
++							'author'  => 'سارا فرهمند',
++							'role'    => 'بنیان‌گذار',
++							'company' => 'کلینیک هوشمند ورسا',
++							'project' => 'قالب کودک اختصاصی وردپرس',
++						],
++						[
++							'quote'   => '«سرعت بارگذاری و تمیزی ساختار CSS و کدها فوق‌العاده است. نرخ تبدیل صفحات محصول ما بلافاصله بعد از لانچ رشد محسوسی را تجربه کرد.»',
++							'author'  => 'امیرحسین کاظمی',
++							'role'    => 'معاون مهندسی',
++							'company' => 'ابر سپهر',
++							'project' => 'کنسول ابری و صفحات تعرفه',
++						],
++					],
++				],
++				'contact_cta' => [
++					'id'            => 'contact',
++					'eyebrow'       => 'شروع همکاری',
++					'title'         => 'آماده ساخت نسل جدید حضور دیجیتال برند خود هستید؟',
++					'subtitle'      => 'اطلاعات اولیه پروژه خود را ارسال کنید تا ظرف ۲۴ ساعت کاری یک پیشنهاد فنی و زمان‌بندی دقیق دریافت کنید.',
++					'primary_cta'   => 'ثبت سفارش و مشاوره رایگان',
++					'secondary_cta' => 'hello@neorastudio.ir',
++					'response_note' => 'پاسخ‌گویی مستقیم توسط معمار ارشد طراحی • جلسه کشف ۳۰ دقیقه‌ای رایگان',
++					'modal'         => [
++						'id'            => 'neora-studio-inquiry',
++						'title'         => 'فرم شروع پروژه با نئورا استودیو',
++						'close_label'   => 'بستن پنجره',
++						'name_label'    => 'نام و نام خانوادگی',
++						'name_ph'       => 'مثلاً آرمان شریفی',
++						'email_label'   => 'ایمیل کاری',
++						'email_ph'      => 'name@company.ir',
++						'scope_label'   => 'موضوع همکاری',
++						'scope_options' => [
++							'طراحی و توسعه قالب اختصاصی نئورا',
++							'سیستم طراحی و رابط کاربری محصول',
++							'همراهی ماهانه طراحی و فرانت‌اند',
++						],
++						'message_label' => 'خلاصه کوتاه از اهداف و زمان‌بندی',
++						'message_ph'    => 'درباره برند، نیاز اصلی و زمان مدنظر خود بنویسید...',
++						'submit_label'  => 'ارسال درخواست مشاوره',
++						'success_msg'   => 'درخواست شما با موفقیت ثبت شد. تیم نئورا استودیو به‌زودی با شما تماس می‌گیرد.',
++						'error_msg'     => 'لطفاً نام و ایمیل معتبر خود را وارد کنید.',
++					],
++				],
++				'footer' => [
++					'brand_summary' => 'نئورا استودیو؛ ترکیب طراحی مینیمال گلس‌مورفیسم و مهندسی ماژولار وردپرس برای برندهایی که به کیفیت اهمیت می‌دهند.',
++					'nav_title'     => 'بخش‌های سایت',
++					'connect_title' => 'ارتباط مستقیم',
++					'email'         => 'hello@neorastudio.ir',
++					'location'      => 'تهران • همکاری ریموت بین‌المللی',
++					'hours'         => 'شنبه تا چهارشنبه • ۱۰ تا ۱۸',
++					'copyright'     => 'تمامی حقوق محفوظ است',
++				],
++			];
++		} else {
++			$data = [
++				'dir'    => 'ltr',
++				'header' => [
++					'tagline'   => 'Digital Design & Architecture Studio',
++					'cta_label' => 'Start a Project',
++					'nav'       => [
++						[
++							'label' => 'Services',
++							'href'  => '#services',
++						],
++						[
++							'label' => 'Work',
++							'href'  => '#work',
++						],
++						[
++							'label' => 'Case Studies',
++							'href'  => '#case-studies',
++						],
++						[
++							'label' => 'Studio',
++							'href'  => '#about',
++						],
++						[
++							'label' => 'Process',
++							'href'  => '#process',
++						],
++						[
++							'label' => 'Pricing',
++							'href'  => '#pricing',
++						],
++					],
++				],
++				'hero' => [
++					'id'              => 'hero',
++					'eyebrow'         => 'Neora Studio • Minimalist Product & Web Architecture',
++					'title'           => 'Crafting luminous, precision-engineered digital experiences for ambitious brands',
++					'subtitle'        => 'Neora Studio blends restrained glassmorphism aesthetics, modular design token systems, and fast bilingual WordPress engineering into products that convert effortlessly.',
++					'primary_cta'     => 'Book Discovery Call',
++					'secondary_cta'   => 'Explore Selected Work',
++					'secondary_href'  => '#work',
++					'trust_note'      => 'Currently booking 2 strategic engagements for this quarter',
++					'showcase_title'  => 'Neora Architecture Telemetry',
++					'showcase_badge'  => 'System v1.0',
++					'metrics'         => [
++						[
++							'value' => '+42%',
++							'label' => 'Avg. Conversion Uplift',
++						],
++						[
++							'value' => '99/100',
++							'label' => 'Performance & A11y Score',
++						],
++						[
++							'value' => 'RTL / LTR',
++							'label' => 'Native Persian & English UX',
++						],
++						[
++							'value' => '4 Weeks',
++							'label' => 'Discovery to Production Launch',
++						],
++					],
++				],
++				'services' => [
++					'id'       => 'services',
++					'eyebrow'  => 'Services & Capabilities',
++					'title'    => 'Where refined visual calm meets resilient frontend engineering',
++					'subtitle' => 'Every engagement ships with structured tokens, modular templates, and zero bloat.',
++					'items'    => [
++						[
++							'icon'        => 'tokens',
++							'title'       => 'Design System Architecture',
++							'description' => 'Multi-tier color, glass elevation, and typographic tokens authored in a single JSON source of truth.',
++							'tag'         => 'Design Tokens',
++						],
++						[
++							'icon'        => 'product',
++							'title'       => 'Product & Interface Craft',
++							'description' => 'Editorial marketing sites, SaaS workspaces, and frictionless user flows with tactile micro-interactions.',
++							'tag'         => 'UI / UX Craft',
++						],
++						[
++							'icon'        => 'architecture',
++							'title'       => 'Custom Neora Child Themes',
++							'description' => 'Client-grade WordPress themes built cleanly atop the Neora parent engine with zero core mutations.',
++							'tag'         => 'Child Themes',
++						],
++						[
++							'icon'        => 'engineering',
++							'title'       => 'Component Engineering',
++							'description' => 'Accessible PHP components, conditional Vite bundles, and strict semantic HTML5 markup.',
++							'tag'         => 'Frontend Systems',
++						],
++						[
++							'icon'        => 'localization',
++							'title'       => 'Bilingual RTL & LTR Systems',
++							'description' => 'Symmetric layouts powered by logical CSS properties and tailored Persian and Latin font pairings.',
++							'tag'         => 'Bilingual Native',
++						],
++						[
++							'icon'        => 'performance',
++							'title'       => 'Speed & Technical SEO',
++							'description' => 'Deferred module loading, minimal asset payloads, and green Core Web Vitals out of the box.',
++							'tag'         => 'Core Vitals',
++						],
++					],
++				],
++				'portfolio' => [
++					'id'         => 'work',
++					'eyebrow'    => 'Selected Projects',
++					'title'      => 'Work engineered for clarity, poise, and measurable growth',
++					'subtitle'   => 'Filter by discipline to inspect how we translate complex products into calm interfaces.',
++					'categories' => [
++						[
++							'key'   => 'all',
++							'label' => 'All Work',
++						],
++						[
++							'key'   => 'product',
++							'label' => 'Product UI',
++						],
++						[
++							'key'   => 'brand',
++							'label' => 'Brand & Systems',
++						],
++						[
++							'key'   => 'web',
++							'label' => 'Web Platforms',
++						],
++					],
++					'items'      => [
++						[
++							'title'     => 'Avan Treasury & Liquidity Suite',
++							'category'  => 'product',
++							'cat_label' => 'Product UI',
++							'client'    => 'Avan Fintech',
++							'year'      => '2026',
++							'summary'   => 'Re-architected an enterprise cashflow workspace with frosted hierarchy cards and real-time analytics.',
++							'tags'      => [ 'Design System', 'B2B Dashboard', 'RTL/LTR' ],
++							'metric'    => '38% faster workflows',
++						],
++						[
++							'title'     => 'Saba AI Research Identity',
++							'category'  => 'brand',
++							'cat_label' => 'Brand & Systems',
++							'client'    => 'Saba Intelligence',
++							'year'      => '2026',
++							'summary'   => 'Ice-blue glassmorphism brand system spanning 42 documented UI primitives and bespoke vector iconography.',
++							'tags'      => [ 'Token Schema', 'Visual Identity', 'Vector Craft' ],
++							'metric'    => '42 unified components',
++						],
++						[
++							'title'     => 'Versa Smart Clinic Portal',
++							'category'  => 'web',
++							'cat_label' => 'Web Platforms',
++							'client'    => 'Versa Medical',
++							'year'      => '2025',
++							'summary'   => 'Bilingual flagship WordPress platform with conditional Vite interactive booking under a 1-second load.',
++							'tags'      => [ 'Child Theme', 'Vite Build', 'LCP 0.9s' ],
++							'metric'    => '2.4x online bookings',
++						],
++						[
++							'title'     => 'Sepehr Cloud Observability',
++							'category'  => 'product',
++							'cat_label' => 'Product UI',
++							'client'    => 'Sepehr Cloud',
++							'year'      => '2026',
++							'summary'   => 'Next-generation telemetry console built around effortless visual scanning and refined blue contrast.',
++							'tags'      => [ 'Cloud Console', 'Information Arch', 'Micro-motion' ],
++							'metric'    => '98/100 user CSAT',
++						],
++						[
++							'title'     => 'Kian Architectural Monograph',
++							'category'  => 'web',
++							'cat_label' => 'Web Platforms',
++							'client'    => 'Kian Practice',
++							'year'      => '2025',
++							'summary'   => 'Editorial spatial showcase pairing generous whitespace, crisp grids, and restrained scroll reveals.',
++							'tags'      => [ 'Editorial Web', 'Technical SEO', 'Responsive' ],
++							'metric'    => '+160% studio inquiries',
++						],
++						[
++							'title'     => 'Novin Health Design Language',
++							'category'  => 'brand',
++							'cat_label' => 'Brand & Systems',
++							'client'    => 'Novin Care',
++							'year'      => '2026',
++							'summary'   => 'Unified web, patient portal, and clinician interfaces under one accessible bilingual token architecture.',
++							'tags'      => [ 'Design Language', 'WCAG AA', 'Bilingual' ],
++							'metric'    => '60% faster handoff',
++						],
++					],
++				],
++				'case_studies' => [
++					'id'       => 'case-studies',
++					'eyebrow'  => 'Featured Case Studies',
++					'title'    => 'Deep architectural dives with verified outcomes',
++					'subtitle' => 'Inside the technical and visual decisions behind our flagship client transformations.',
++					'items'    => [
++						[
++							'client'    => 'Avan Capital Platform',
++							'sector'    => 'Enterprise Fintech • Product UI & Custom Theme',
++							'title'     => 'Rebuilding a bilingual fintech platform and token architecture in 5 weeks',
++							'challenge' => 'Fragmented legacy templates broke layout symmetry in Persian RTL mode and pushed Largest Contentful Paint past 4 seconds.',
++							'solution'  => 'Defined translucent white-and-blue glass tokens inside Neora Design System, migrated layouts to logical CSS, and isolated JS with Vite.',
++							'stack'     => [ 'Neora Child Architecture', 'Design Tokens JSON', 'Logical CSS RTL/LTR', 'Vite Code-Splitting' ],
++							'outcomes'  => [
++								[
++									'value' => '+48%',
++									'label' => 'Qualified demo requests',
++								],
++								[
++									'value' => '0.8s',
++									'label' => 'Largest Contentful Paint',
++								],
++								[
++									'value' => '99',
++									'label' => 'Lighthouse Performance',
++								],
++							],
++						],
++						[
++							'client'    => 'Sepehr Cloud Ecosystem',
++							'sector'    => 'Cloud Infrastructure • Brand System & Components',
++							'title'     => 'Cutting new product launch cycles by 60% with modular PHP sections',
++							'challenge' => 'Every new infrastructure product required bespoke frontend engineering from scratch, slowing campaign velocity.',
++							'solution'  => 'Engineered a reusable PHP component suite layered over glassmorphism styles so new pages compose declaratively.',
++							'stack'     => [ 'Modular PHP Components', 'Glassmorphism Layers', 'Conditional Assets', 'Accessibility AA' ],
++							'outcomes'  => [
++								[
++									'value' => '60%',
++									'label' => 'Faster page launches',
++								],
++								[
++									'value' => '3.1x',
++									'label' => 'Pricing interaction rate',
++								],
++								[
++									'value' => '100%',
++									'label' => 'RTL / LTR parity',
++								],
++							],
++						],
++					],
++				],
++				'about' => [
++					'id'          => 'about',
++					'eyebrow'     => 'About Neora Studio',
++					'title'       => 'Bridging serene aesthetics with durable web engineering',
++					'lead'        => 'Neora Studio is a specialized digital product and WordPress architecture practice partnering with teams who treat clarity as a competitive advantage.',
++					'narrative'   => 'We believe memorable interfaces never shout. By uniting crisp white surfaces, subtle sky-blue depth, typographic discipline, and clean modular code, we deliver flagship experiences ready for real-world scale.',
++					'badge_title' => 'Studio Engineering Principles',
++					'pillars'     => [
++						[
++							'title'       => 'Token-First & Extensible',
++							'description' => 'Every color, radius, blur depth, and breakpoint flows cleanly from a structured design schema.',
++						],
++						[
++							'title'       => 'Zero-Bloat Delivery',
++							'description' => 'Interactive scripts load strictly on pages where their components are rendered.',
++						],
++						[
++							'title'       => 'True Bilingual Parity',
++							'description' => 'Persian RTL and English LTR layouts share one logical codebase without CSS hacks.',
++						],
++					],
++				],
++				'process' => [
++					'id'       => 'process',
++					'eyebrow'  => 'How We Work',
++					'title'    => 'A calm, structured rhythm from strategy to live launch',
++					'subtitle' => 'Four focused stages with transparent deliverables at every milestone.',
++					'steps'    => [
++						[
++							'number'      => '01',
++							'title'       => 'Discovery & Architecture',
++							'description' => 'Aligning business goals, buyer journeys, content hierarchy, and technical component boundaries.',
++							'deliverable' => 'Information Architecture Brief',
++						],
++						[
++							'number'      => '02',
++							'title'       => 'Token & Visual Craft',
++							'description' => 'Authoring glassmorphism surfaces, typography scales, and interactive prototypes across RTL/LTR.',
++							'deliverable' => 'Design Tokens & Visual System',
++						],
++						[
++							'number'      => '03',
++							'title'       => 'Modular Build',
++							'description' => 'Implementing child theme templates, reusable PHP sections, logical CSS layers, and Vite JS modules.',
++							'deliverable' => 'Installable Neora Child Theme',
++						],
++						[
++							'number'      => '04',
++							'title'       => 'Verification & Launch',
++							'description' => 'Auditing accessibility, responsive viewports, Core Web Vitals, and seamless production handoff.',
++							'deliverable' => 'Production Release & Docs',
++						],
++					],
++				],
++				'pricing' => [
++					'id'              => 'pricing',
++					'eyebrow'         => 'Packages & Pricing',
++					'title'           => 'Transparent engagements tailored to your stage of growth',
++					'subtitle'        => 'Switch between fixed-scope sprints and ongoing embedded studio partnerships.',
++					'toggle_project'  => 'Fixed Project',
++					'toggle_retainer' => 'Monthly Retainer',
++					'billing_note'    => 'Every package includes clean documented code, full RTL/LTR support, and LocalWP + production readiness.',
++					'items'           => [
++						[
++							'name'            => 'Foundation Sprint',
++							'tagline'         => 'Ideal for focused launches and flagship landing pages',
++							'price_project'   => '$4,500',
++							'period_project'  => 'One-time • 3–4 weeks',
++							'price_retainer'  => '$2,400',
++							'period_retainer' => 'Per month • Quarterly minimum',
++							'featured'        => false,
++							'cta'             => 'Select Foundation',
++							'features'        => [
++								'Custom glassmorphism tokens in design-system/tokens.json',
++								'Bespoke homepage & 3 modular sections',
++								'Complete RTL & LTR typography setup',
++								'Core Web Vitals tuning & inquiry modal',
++							],
++						],
++						[
++							'name'            => 'Growth Studio Partner',
++							'tagline'         => 'Most popular for scaling B2B and SaaS brands',
++							'price_project'   => '$8,900',
++							'period_project'  => 'One-time • 5–7 weeks',
++							'price_retainer'  => '$4,600',
++							'period_retainer' => 'Per month • Dedicated design + dev',
++							'featured'        => true,
++							'badge'           => 'Most Popular',
++							'cta'             => 'Choose Growth Partner',
++							'features'        => [
++								'Full custom child theme atop Neora architecture',
++								'9–12 reusable modular PHP & CSS components',
++								'Interactive portfolio filters, case studies & pricing switch',
++								'Conditional Vite asset pipeline with 95+ Lighthouse score',
++							],
++						],
++						[
++							'name'            => 'Enterprise System',
++							'tagline'         => 'For multi-product organizations & custom integrations',
++							'price_project'   => 'Custom Scope',
++							'period_project'  => 'Tailored timeline & milestones',
++							'price_retainer'  => '$7,800',
++							'period_retainer' => 'Per month • Priority SLA & team',
++							'featured'        => false,
++							'cta'             => 'Request Architecture Call',
++							'features'        => [
++								'Multi-brand token schema & sub-theme governance',
++								'Custom plugin bridges & REST API integrations',
++								'Automated PHPUnit, JS & WPCS quality gates',
++								'Engineering enablement & long-term advisory',
++							],
++						],
++					],
++				],
++				'testimonials' => [
++					'id'       => 'testimonials',
++					'eyebrow'  => 'Client Perspectives',
++					'title'    => 'Trusted by product leaders and founders',
++					'subtitle' => 'Feedback from teams running production websites engineered by Neora Studio.',
++					'items'    => [
++						[
++							'quote'   => '“Neora Studio paired serene glassmorphism craft with rock-solid WordPress engineering. Both our Persian and English experiences rendered flawlessly on day one.”',
++							'author'  => 'Mehdi Radmehr',
++							'role'    => 'Head of Product',
++							'company' => 'Avan Fintech',
++							'project' => 'Design System & Portal Redesign',
++						],
++						[
++							'quote'   => '“In under a month they didn’t just ship a flagship site—they gave us a modular component toolkit our internal team uses to launch campaigns in minutes.”',
++							'author'  => 'Sara Farahmand',
++							'role'    => 'Founder',
++							'company' => 'Versa Medical',
++							'project' => 'Bilingual Child Theme Platform',
++						],
++						[
++							'quote'   => '“Load speed and code hygiene are remarkable. Our interactive pricing engagement and inbound demo conversions jumped immediately after launch.”',
++							'author'  => 'Amir Kazemi',
++							'role'    => 'VP Engineering',
++							'company' => 'Sepehr Cloud',
++							'project' => 'Cloud Console & Pricing Architecture',
++						],
++					],
++				],
++				'contact_cta' => [
++					'id'            => 'contact',
++					'eyebrow'       => 'Start a Conversation',
++					'title'         => 'Ready to craft your brand’s calmest, highest-performing web presence?',
++					'subtitle'      => 'Share a brief overview of your goals and receive a clear architectural roadmap and timeline within 24 hours.',
++					'primary_cta'   => 'Start Your Project Brief',
++					'secondary_cta' => 'hello@neorastudio.ir',
++					'response_note' => 'Direct response from a principal architect • Complimentary 30-min discovery session',
++					'modal'         => [
++						'id'            => 'neora-studio-inquiry',
++						'title'         => 'Start a Project with Neora Studio',
++						'close_label'   => 'Close dialog',
++						'name_label'    => 'Full Name',
++						'name_ph'       => 'e.g. Arman Sharifi',
++						'email_label'   => 'Work Email',
++						'email_ph'      => 'you@company.com',
++						'scope_label'   => 'Engagement Focus',
++						'scope_options' => [
++							'Custom Neora Child Theme & Website',
++							'Design System & Product UI Craft',
++							'Monthly Design + Frontend Retainer',
++						],
++						'message_label' => 'Project Goals & Target Timeline',
++						'message_ph'    => 'Tell us briefly about your brand, key deliverables, and ideal launch window...',
++						'submit_label'  => 'Send Project Brief',
++						'success_msg'   => 'Thank you—your brief is captured. A Neora Studio architect will reply within one business day.',
++						'error_msg'     => 'Please enter your name and a valid work email address.',
++					],
++				],
++				'footer' => [
++					'brand_summary' => 'Neora Studio crafts serene glassmorphism interfaces and modular WordPress architectures engineered for bilingual clarity and speed.',
++					'nav_title'     => 'Explore',
++					'connect_title' => 'Connect',
++					'email'         => 'hello@neorastudio.ir',
++					'location'      => 'Tehran • Worldwide Remote',
++					'hours'         => 'Sat–Wed • 10:00–18:00 IRST',
++					'copyright'     => 'All rights reserved',
++				],
++			];
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_studio_content', $data, $is_rtl );
++			if ( is_array( $filtered ) ) {
++				$data = $filtered;
++			}
++		}
++
++		return $data;
++	}
++}
+diff --git a/themes/neora-studio/page-templates/template-studio-landing.php b/themes/neora-studio/page-templates/template-studio-landing.php
+new file mode 100644
+index 0000000..2c5c855
+--- /dev/null
++++ b/themes/neora-studio/page-templates/template-studio-landing.php
+@@ -0,0 +1,38 @@
++<?php
++/**
++ * Template Name: Neora Studio Showcase
++ *
++ * Full glassmorphism studio composition selectable on any WordPress page.
++ *
++ * @package NeoraStudioTheme
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++?>
++<main id="primary" class="neora-main neora-studio-main" tabindex="-1">
++	<?php
++	neora_theme_render_sections( [], 'studio-landing', true );
++
++	if ( have_posts() ) :
++		while ( have_posts() ) :
++			the_post();
++			$neora_raw_content = trim( (string) get_post_field( 'post_content', get_the_ID() ) );
++			if ( '' !== $neora_raw_content ) :
++				?>
++				<div class="neora-container neora-studio-editor-slot">
++					<?php the_content(); ?>
++				</div>
++				<?php
++			endif;
++		endwhile;
++	endif;
++	?>
++</main>
++<?php
++get_footer();
+diff --git a/themes/neora-studio/src/components/studio-portfolio.js b/themes/neora-studio/src/components/studio-portfolio.js
+new file mode 100644
+index 0000000..8aceb62
+--- /dev/null
++++ b/themes/neora-studio/src/components/studio-portfolio.js
+@@ -0,0 +1,55 @@
++/**
++ * Neora Studio Conditional Component — Interactive Portfolio Filter.
++ * Loaded strictly when `studio/portfolio` is rendered.
++ */
++
++export function initStudioPortfolio(root = document) {
++	if (!root || typeof root.querySelectorAll !== 'function') {
++		return 0;
++	}
++
++	const sections = Array.from(root.querySelectorAll('[data-studio-portfolio]'));
++	if (sections.length === 0) {
++		return 0;
++	}
++
++	sections.forEach((section) => {
++		const buttons = Array.from(section.querySelectorAll('[data-studio-filter]'));
++		const cards = Array.from(section.querySelectorAll('[data-studio-project-cat]'));
++
++		const applyFilter = (selected) => {
++			buttons.forEach((btn) => {
++				const isMatch = btn.getAttribute('data-studio-filter') === selected;
++				btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
++				if (btn.classList) {
++					btn.classList.toggle('is-active', isMatch);
++				}
++			});
++
++			cards.forEach((card) => {
++				const cat = card.getAttribute('data-studio-project-cat');
++				const visible = selected === 'all' || cat === selected;
++				if (visible) {
++					card.removeAttribute('hidden');
++				} else {
++					card.setAttribute('hidden', '');
++				}
++			});
++		};
++
++		buttons.forEach((btn) => {
++			if (typeof btn.addEventListener === 'function') {
++				btn.addEventListener('click', () => {
++					const cat = btn.getAttribute('data-studio-filter') || 'all';
++					applyFilter(cat);
++				});
++			}
++		});
++	});
++
++	return sections.length;
++}
++
++if (typeof document !== 'undefined') {
++	initStudioPortfolio(document);
++}
+diff --git a/themes/neora-studio/src/components/studio-pricing.js b/themes/neora-studio/src/components/studio-pricing.js
+new file mode 100644
+index 0000000..c342b49
+--- /dev/null
++++ b/themes/neora-studio/src/components/studio-pricing.js
+@@ -0,0 +1,62 @@
++/**
++ * Neora Studio Conditional Component — Billing & Scope Switcher.
++ * Loaded strictly when `studio/pricing` is rendered.
++ */
++
++export function initStudioPricing(root = document) {
++	if (!root || typeof root.querySelectorAll !== 'function') {
++		return 0;
++	}
++
++	const sections = Array.from(root.querySelectorAll('[data-studio-pricing]'));
++	if (sections.length === 0) {
++		return 0;
++	}
++
++	sections.forEach((section) => {
++		const toggles = Array.from(section.querySelectorAll('[data-studio-pricing-toggle]'));
++		const prices = Array.from(section.querySelectorAll('[data-studio-price]'));
++		const periods = Array.from(section.querySelectorAll('[data-studio-period]'));
++
++		const setMode = (mode) => {
++			const normalized = mode === 'retainer' ? 'retainer' : 'project';
++
++			toggles.forEach((btn) => {
++				const active = btn.getAttribute('data-studio-pricing-toggle') === normalized;
++				btn.setAttribute('aria-pressed', active ? 'true' : 'false');
++				if (btn.classList) {
++					btn.classList.toggle('is-active', active);
++				}
++			});
++
++			prices.forEach((el) => {
++				const next = el.getAttribute(`data-price-${normalized}`);
++				if (next) {
++					el.textContent = next;
++				}
++			});
++
++			periods.forEach((el) => {
++				const next = el.getAttribute(`data-period-${normalized}`);
++				if (next) {
++					el.textContent = next;
++				}
++			});
++		};
++
++		toggles.forEach((btn) => {
++			if (typeof btn.addEventListener === 'function') {
++				btn.addEventListener('click', () => {
++					const mode = btn.getAttribute('data-studio-pricing-toggle') || 'project';
++					setMode(mode);
++				});
++			}
++		});
++	});
++
++	return sections.length;
++}
++
++if (typeof document !== 'undefined') {
++	initStudioPricing(document);
++}
+diff --git a/themes/neora-studio/src/main.js b/themes/neora-studio/src/main.js
+new file mode 100644
+index 0000000..69a0d9a
+--- /dev/null
++++ b/themes/neora-studio/src/main.js
+@@ -0,0 +1,135 @@
++/**
++ * Neora Studio — Child Frontend Orchestration & Progressive Enhancements.
++ */
++
++export const NEORA_STUDIO_VERSION = '1.0.0';
++
++function isReducedMotion(root) {
++	const view = (root && root.defaultView) || (typeof window !== 'undefined' ? window : null);
++	if (!view || typeof view.matchMedia !== 'function') {
++		return false;
++	}
++	return view.matchMedia('(prefers-reduced-motion: reduce)').matches;
++}
++
++export function initRevealAnimations(root = document) {
++	if (!root || typeof root.querySelectorAll !== 'function') {
++		return 0;
++	}
++
++	const targets = Array.from(root.querySelectorAll('[data-studio-reveal]'));
++	if (targets.length === 0) {
++		return 0;
++	}
++
++	const view = root.defaultView || (typeof window !== 'undefined' ? window : null);
++	const Observer = view && typeof view.IntersectionObserver === 'function'
++		? view.IntersectionObserver
++		: null;
++
++	if (!Observer || isReducedMotion(root)) {
++		targets.forEach((el) => {
++			el.setAttribute('data-studio-reveal-state', 'visible');
++		});
++		return targets.length;
++	}
++
++	const observer = new Observer(
++		(entries, currentObserver) => {
++			entries.forEach((entry) => {
++				if (entry.isIntersecting) {
++					entry.target.setAttribute('data-studio-reveal-state', 'visible');
++					currentObserver.unobserve(entry.target);
++				}
++			});
++		},
++		{ threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
++	);
++
++	targets.forEach((el) => {
++		el.setAttribute('data-studio-reveal-state', 'pending');
++		observer.observe(el);
++	});
++
++	return targets.length;
++}
++
++export function initInquiryForm(root = document) {
++	if (!root || typeof root.querySelectorAll !== 'function') {
++		return null;
++	}
++
++	const form = root.querySelector('[data-studio-inquiry-form]');
++	if (!form || typeof form.addEventListener !== 'function') {
++		return null;
++	}
++
++	const handlePlanTrigger = (event) => {
++		const target = event && event.target;
++		if (!target || typeof target.closest !== 'function') {
++			return;
++		}
++		const planBtn = target.closest('[data-studio-plan]');
++		if (!planBtn) {
++			return;
++		}
++		const messageInput = form.querySelector('#neora-inquiry-message');
++		const planName = planBtn.getAttribute('data-studio-plan') || '';
++		if (messageInput && planName && !messageInput.value) {
++			messageInput.value = planName;
++		}
++	};
++
++	const handleSubmit = (event) => {
++		if (event && typeof event.preventDefault === 'function') {
++			event.preventDefault();
++		}
++
++		const nameEl = form.querySelector('input[name="name"]');
++		const emailEl = form.querySelector('input[name="email"]');
++		const statusEl = form.querySelector('[data-studio-inquiry-status]');
++
++		const nameVal = nameEl && typeof nameEl.value === 'string' ? nameEl.value.trim() : '';
++		const emailVal = emailEl && typeof emailEl.value === 'string' ? emailEl.value.trim() : '';
++		const validEmail = emailVal.includes('@') && emailVal.includes('.');
++
++		if (!statusEl) {
++			return false;
++		}
++
++		statusEl.removeAttribute('hidden');
++
++		if (!nameVal || !validEmail) {
++			statusEl.textContent = form.getAttribute('data-error-msg') || 'Please enter a valid name and email.';
++			return false;
++		}
++
++		statusEl.textContent = form.getAttribute('data-success-msg') || 'Request received.';
++		if (typeof form.reset === 'function') {
++			form.reset();
++		}
++		return true;
++	};
++
++	form.addEventListener('submit', handleSubmit);
++	if (typeof root.addEventListener === 'function') {
++		root.addEventListener('click', handlePlanTrigger);
++	}
++
++	return { form, handleSubmit };
++}
++
++export function bootNeoraStudio(root = document) {
++	if (!root || !root.documentElement) {
++		return false;
++	}
++
++	root.documentElement.setAttribute('data-neora-studio-ready', '1');
++	initRevealAnimations(root);
++	initInquiryForm(root);
++	return true;
++}
++
++if (typeof document !== 'undefined') {
++	bootNeoraStudio(document);
++}
+diff --git a/themes/neora-studio/src/styles/layers/glass-surfaces.css b/themes/neora-studio/src/styles/layers/glass-surfaces.css
+new file mode 100644
+index 0000000..a50bda0
+--- /dev/null
++++ b/themes/neora-studio/src/styles/layers/glass-surfaces.css
+@@ -0,0 +1,273 @@
++/* Neora Studio — Glassmorphism Shell, Surfaces & Primitives */
++
++.neora-site {
++	background: var(--neora-gradient-ambient, linear-gradient(180deg, #fff 0%, #f5f9ff 100%));
++	color: var(--neora-color-text, #0f172a);
++}
++
++.neora-main {
++	padding-block: 0;
++}
++
++.neora-studio-header {
++	position: sticky;
++	inset-block-start: 0;
++	z-index: 90;
++	background-color: var(--neora-header-bg, rgb(255 255 255 / 72%));
++	backdrop-filter: blur(var(--neora-blur-glass, 20px)) saturate(160%);
++	border-block-end: 1px solid var(--neora-border-glass, rgb(191 219 254 / 68%));
++	box-shadow: 0 4px 24px -10px rgb(37 99 235 / 10%);
++}
++
++.neora-studio-header__inner {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	gap: var(--neora-space-md, 1.25rem);
++}
++
++.neora-studio-brand {
++	display: inline-flex;
++	align-items: center;
++	gap: var(--neora-space-xs, 0.625rem);
++}
++
++.neora-studio-brand__logo-wrap .custom-logo-link {
++	display: inline-flex;
++	align-items: center;
++}
++
++.neora-studio-brand__logo-wrap .custom-logo,
++.neora-brand .custom-logo {
++	block-size: auto;
++	max-block-size: var(--neora-logo-max-height, 2.4rem);
++	inline-size: auto;
++	max-inline-size: 9rem;
++	object-fit: contain;
++	border-radius: var(--neora-radius-sm, 0.625rem);
++}
++
++.neora-studio-brand__link {
++	display: inline-flex;
++	align-items: center;
++	gap: var(--neora-space-xs, 0.625rem);
++	text-decoration: none;
++	color: inherit;
++}
++
++.neora-studio-brand__mark {
++	display: inline-grid;
++	place-items: center;
++	inline-size: 2.35rem;
++	block-size: 2.35rem;
++	border-radius: var(--neora-radius-sm, 0.625rem);
++	background: var(--neora-gradient-accent, linear-gradient(135deg, #2563eb 0%, #38bdf8 100%));
++	color: var(--neora-color-primary-contrast, #fff);
++	box-shadow: 0 8px 20px -6px rgb(37 99 235 / 45%);
++	flex-shrink: 0;
++}
++
++.neora-studio-brand__svg {
++	inline-size: 1.25rem;
++	block-size: 1.25rem;
++}
++
++.neora-studio-brand__meta {
++	display: flex;
++	flex-direction: column;
++	gap: 0.05rem;
++}
++
++.neora-studio-brand__name {
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-weight: 800;
++	font-size: var(--neora-text-base, 1rem);
++	letter-spacing: -0.01em;
++	line-height: 1.2;
++}
++
++.neora-studio-brand__tag {
++	font-size: var(--neora-text-xs, 0.75rem);
++	color: var(--neora-color-text-subtle, #64748b);
++	line-height: 1.2;
++}
++
++.neora-studio-nav__list {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-xs, 0.625rem);
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.neora-studio-nav__link {
++	display: inline-flex;
++	align-items: center;
++	padding-block: 0.45rem;
++	padding-inline: 0.85rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	font-size: var(--neora-text-sm, 0.875rem);
++	font-weight: 600;
++	color: var(--neora-color-text-muted, #334155);
++	text-decoration: none;
++	transition:
++		background-color var(--neora-duration-fast, 180ms) var(--neora-motion-easing, ease),
++		color var(--neora-duration-fast, 180ms) var(--neora-motion-easing, ease);
++}
++
++.neora-studio-nav__link:hover,
++.neora-studio-nav__link:focus-visible {
++	background-color: rgb(219 234 254 / 65%);
++	color: var(--neora-color-primary, #2563eb);
++}
++
++.neora-studio-header__actions {
++	display: none;
++}
++
++.neora-studio-glass-card {
++	position: relative;
++	background: var(--neora-gradient-card-tint, linear-gradient(145deg, rgb(255 255 255 / 84%) 0%, rgb(239 246 255 / 58%) 100%));
++	backdrop-filter: blur(var(--neora-blur-glass, 20px)) saturate(140%);
++	border: 1px solid var(--neora-border-glass, rgb(191 219 254 / 68%));
++	border-radius: var(--neora-radius-lg, 1.625rem);
++	box-shadow: var(--neora-shadow-glass, 0 14px 36px -12px rgb(37 99 235 / 11%));
++	transition:
++		transform var(--neora-duration-normal, 320ms) var(--neora-motion-easing, ease),
++		box-shadow var(--neora-duration-normal, 320ms) var(--neora-motion-easing, ease),
++		border-color var(--neora-duration-normal, 320ms) var(--neora-motion-easing, ease);
++}
++
++.neora-studio-glass-card:hover {
++	transform: translateY(-4px);
++	border-color: var(--neora-color-border-strong, rgb(147 197 253 / 80%));
++	box-shadow: var(--neora-shadow-glass-hover, 0 24px 54px -14px rgb(37 99 235 / 18%));
++}
++
++.neora-studio-eyebrow {
++	display: inline-flex;
++	align-items: center;
++	gap: var(--neora-space-xs, 0.5rem);
++	margin-block: 0;
++	padding-block: 0.35rem;
++	padding-inline: 0.85rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: rgb(239 246 255 / 85%);
++	border: 1px solid var(--neora-border-glass, rgb(191 219 254 / 68%));
++	color: var(--neora-color-primary, #2563eb);
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 700;
++	letter-spacing: 0.02em;
++}
++
++.neora-studio-eyebrow__dot {
++	inline-size: 0.45rem;
++	block-size: 0.45rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: var(--neora-color-primary, #2563eb);
++}
++
++.neora-studio-tag {
++	display: inline-flex;
++	align-items: center;
++	padding-block: 0.25rem;
++	padding-inline: 0.7rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: rgb(239 246 255 / 90%);
++	border: 1px solid rgb(191 219 254 / 80%);
++	color: var(--neora-color-primary-hover, #1d4ed8);
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 600;
++}
++
++.neora-studio-tag--accent {
++	background: var(--neora-gradient-accent, linear-gradient(135deg, #2563eb 0%, #38bdf8 100%));
++	border-color: transparent;
++	color: var(--neora-color-primary-contrast, #fff);
++}
++
++.neora-studio-chip-list {
++	display: flex;
++	flex-wrap: wrap;
++	gap: 0.45rem;
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.neora-studio-chip {
++	padding-block: 0.22rem;
++	padding-inline: 0.65rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: rgb(255 255 255 / 72%);
++	border: 1px solid rgb(191 219 254 / 65%);
++	color: var(--neora-color-text-muted, #334155);
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 500;
++}
++
++.neora-studio-btn-glow {
++	background: var(--neora-gradient-accent, linear-gradient(135deg, #2563eb 0%, #38bdf8 100%));
++	border-color: transparent;
++	box-shadow: 0 12px 28px -8px rgb(37 99 235 / 42%);
++}
++
++.neora-studio-btn-glow:hover {
++	transform: translateY(-1px);
++	box-shadow: 0 16px 34px -8px rgb(37 99 235 / 54%);
++}
++
++.neora-studio-btn-glass {
++	background-color: rgb(255 255 255 / 78%);
++	backdrop-filter: blur(var(--neora-blur-glass-soft, 12px));
++	border-color: var(--neora-border-glass, rgb(191 219 254 / 68%));
++	color: var(--neora-color-slate-900, #0f172a);
++}
++
++.neora-studio-btn-glass:hover {
++	background-color: rgb(239 246 255 / 92%);
++	border-color: var(--neora-color-border-strong, rgb(147 197 253 / 80%));
++}
++
++.neora-studio-icon-box {
++	display: inline-grid;
++	place-items: center;
++	inline-size: 2.75rem;
++	block-size: 2.75rem;
++	border-radius: var(--neora-radius-md, 1.125rem);
++	background: linear-gradient(145deg, rgb(219 234 254 / 85%), rgb(255 255 255 / 92%));
++	border: 1px solid rgb(191 219 254 / 85%);
++	color: var(--neora-color-primary, #2563eb);
++	box-shadow: 0 8px 18px -6px rgb(37 99 235 / 20%);
++}
++
++.neora-studio-icon {
++	inline-size: 1.35rem;
++	block-size: 1.35rem;
++}
++
++.neora-studio-check-svg {
++	inline-size: 1rem;
++	block-size: 1rem;
++}
++
++.neora-studio-modal .neora-modal__panel {
++	background: linear-gradient(155deg, rgb(255 255 255 / 92%) 0%, rgb(239 246 255 / 86%) 100%);
++	backdrop-filter: blur(var(--neora-blur-glass, 20px));
++	border: 1px solid var(--neora-border-glass-highlight, rgb(255 255 255 / 88%));
++	box-shadow: 0 28px 64px -18px rgb(15 23 42 / 24%);
++}
++
++@media (width >= 64rem) {
++	.neora-studio-nav__list {
++		flex-direction: row;
++		align-items: center;
++		gap: 0.25rem;
++	}
++
++	.neora-studio-header__actions {
++		display: inline-flex;
++		align-items: center;
++	}
++}
+diff --git a/themes/neora-studio/src/styles/layers/studio-motion.css b/themes/neora-studio/src/styles/layers/studio-motion.css
+new file mode 100644
+index 0000000..8901644
+--- /dev/null
++++ b/themes/neora-studio/src/styles/layers/studio-motion.css
+@@ -0,0 +1,25 @@
++/* Neora Studio — Restrained Motion & Progressive Reveal */
++
++[data-studio-reveal-state="pending"] {
++	opacity: 0;
++	transform: translateY(1rem);
++}
++
++[data-studio-reveal-state="visible"] {
++	opacity: 1;
++	transform: translateY(0);
++	transition:
++		opacity var(--neora-duration-slow, 620ms) var(--neora-motion-easing, cubic-bezier(0.22, 1, 0.36, 1)),
++		transform var(--neora-duration-slow, 620ms) var(--neora-motion-easing, cubic-bezier(0.22, 1, 0.36, 1));
++}
++
++@media (prefers-reduced-motion: reduce) {
++	.neora-studio-glass-card,
++	.neora-studio-btn-glow,
++	[data-studio-reveal-state="pending"],
++	[data-studio-reveal-state="visible"] {
++		opacity: 1;
++		transform: none;
++		transition: none;
++	}
++}
+diff --git a/themes/neora-studio/src/styles/layers/studio-sections.css b/themes/neora-studio/src/styles/layers/studio-sections.css
+new file mode 100644
+index 0000000..c746794
+--- /dev/null
++++ b/themes/neora-studio/src/styles/layers/studio-sections.css
+@@ -0,0 +1,894 @@
++/* Neora Studio — Sections, Editorial Grids & Footer */
++
++.neora-studio-hero {
++	position: relative;
++	overflow: hidden;
++	padding-block: clamp(3.5rem, 6vi, 6.5rem);
++}
++
++.neora-studio-ambient-orbs {
++	position: absolute;
++	inset: 0;
++	pointer-events: none;
++	z-index: 0;
++}
++
++.neora-studio-orb {
++	position: absolute;
++	border-radius: var(--neora-radius-pill, 9999px);
++	filter: blur(48px);
++	opacity: 0.65;
++}
++
++.neora-studio-orb--one {
++	inline-size: 26rem;
++	block-size: 26rem;
++	inset-block-start: -6rem;
++	inset-inline-start: -4rem;
++	background: radial-gradient(circle, rgb(147 197 253 / 55%) 0%, transparent 70%);
++}
++
++.neora-studio-orb--two {
++	inline-size: 22rem;
++	block-size: 22rem;
++	inset-block-end: -4rem;
++	inset-inline-end: 4%;
++	background: radial-gradient(circle, rgb(186 230 253 / 62%) 0%, transparent 70%);
++}
++
++.neora-studio-hero__grid {
++	position: relative;
++	z-index: 1;
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-xl, 3.25rem);
++	align-items: center;
++}
++
++.neora-studio-hero__content {
++	display: flex;
++	flex-direction: column;
++	align-items: flex-start;
++	gap: var(--neora-space-md, 1.25rem);
++}
++
++.neora-studio-hero__title {
++	margin-block: 0;
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-size: var(--neora-text-display, clamp(2.1rem, 4.2vi, 3.65rem));
++	font-weight: 800;
++	line-height: var(--neora-leading-tight, 1.25);
++	letter-spacing: -0.02em;
++	background: linear-gradient(135deg, #0f172a 18%, #1d4ed8 100%);
++	background-clip: text;
++	color: transparent;
++}
++
++.neora-studio-hero__subtitle {
++	margin-block: 0;
++	max-inline-size: 56ch;
++	font-size: var(--neora-text-lg, 1.125rem);
++	line-height: var(--neora-leading-normal, 1.72);
++	color: var(--neora-color-text-muted, #334155);
++}
++
++.neora-studio-hero__actions {
++	display: flex;
++	flex-wrap: wrap;
++	gap: var(--neora-space-sm, 0.875rem);
++	padding-block-start: var(--neora-space-2xs, 0.375rem);
++}
++
++.neora-studio-hero__trust {
++	display: inline-flex;
++	align-items: center;
++	gap: var(--neora-space-xs, 0.5rem);
++	margin-block: 0;
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-subtle, #64748b);
++}
++
++.neora-studio-status-pulse {
++	inline-size: 0.55rem;
++	block-size: 0.55rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: #22c55e;
++	box-shadow: 0 0 0 4px rgb(34 197 94 / 18%);
++}
++
++.neora-studio-hero-panel {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-md, 1.25rem);
++	padding: var(--neora-space-lg, 2rem);
++}
++
++.neora-studio-hero-panel__top {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	gap: var(--neora-space-sm, 0.75rem);
++}
++
++.neora-studio-hero-panel__label {
++	font-size: var(--neora-text-sm, 0.875rem);
++	font-weight: 700;
++	color: var(--neora-color-text-muted, #334155);
++}
++
++.neora-studio-hero-panel__visual {
++	display: grid;
++	place-items: center;
++	padding-block: var(--neora-space-lg, 1.75rem);
++	border-radius: var(--neora-radius-md, 1.125rem);
++	background: radial-gradient(circle at 50% 45%, rgb(219 234 254 / 75%) 0%, rgb(255 255 255 / 45%) 72%);
++	border: 1px solid rgb(191 219 254 / 65%);
++}
++
++.neora-studio-prism {
++	position: relative;
++	display: grid;
++	place-items: center;
++	inline-size: 8.5rem;
++	block-size: 8.5rem;
++}
++
++.neora-studio-prism__ring {
++	position: absolute;
++	border-radius: var(--neora-radius-pill, 9999px);
++	border: 1px solid rgb(59 130 246 / 32%);
++}
++
++.neora-studio-prism__ring--outer {
++	inset: 0;
++	background: linear-gradient(135deg, rgb(255 255 255 / 60%), rgb(191 219 254 / 22%));
++}
++
++.neora-studio-prism__ring--inner {
++	inset: 1.1rem;
++	border-color: rgb(37 99 235 / 40%);
++	background: linear-gradient(160deg, rgb(255 255 255 / 72%), rgb(147 197 253 / 30%));
++}
++
++.neora-studio-prism__core {
++	inline-size: 3.1rem;
++	block-size: 3.1rem;
++	border-radius: var(--neora-radius-md, 1rem);
++	transform: rotate(45deg);
++	background: var(--neora-gradient-accent, linear-gradient(135deg, #2563eb 0%, #38bdf8 100%));
++	box-shadow: 0 14px 28px -6px rgb(37 99 235 / 45%);
++}
++
++.neora-studio-metrics {
++	display: grid;
++	grid-template-columns: repeat(2, minmax(0, 1fr));
++	gap: var(--neora-space-sm, 0.875rem);
++	margin: 0;
++}
++
++.neora-studio-metric {
++	display: flex;
++	flex-direction: column-reverse;
++	gap: 0.2rem;
++	padding: var(--neora-space-sm, 0.875rem);
++	border-radius: var(--neora-radius-md, 1.125rem);
++	background-color: rgb(255 255 255 / 72%);
++	border: 1px solid rgb(191 219 254 / 58%);
++}
++
++.neora-studio-metric__value {
++	margin: 0;
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-size: var(--neora-text-xl, 1.3125rem);
++	font-weight: 800;
++	color: var(--neora-color-primary-hover, #1d4ed8);
++}
++
++.neora-studio-metric__label {
++	font-size: var(--neora-text-xs, 0.75rem);
++	color: var(--neora-color-text-muted, #334155);
++}
++
++.neora-studio-section {
++	padding-block: var(--neora-space-section, 5.25rem);
++}
++
++.neora-studio-section--tinted {
++	background: linear-gradient(180deg, rgb(239 246 255 / 42%) 0%, rgb(255 255 255 / 15%) 100%);
++	border-block: 1px solid rgb(191 219 254 / 36%);
++}
++
++.neora-studio-section-head {
++	display: flex;
++	flex-direction: column;
++	align-items: flex-start;
++	gap: var(--neora-space-xs, 0.625rem);
++	margin-block-end: var(--neora-space-lg, 2rem);
++	max-inline-size: 48rem;
++}
++
++.neora-studio-section-head__title {
++	font-weight: 800;
++	letter-spacing: -0.015em;
++}
++
++.neora-studio-section-head__subtitle {
++	margin-block: 0;
++	color: var(--neora-color-text-muted, #334155);
++	font-size: var(--neora-text-base, 1rem);
++	line-height: var(--neora-leading-normal, 1.68);
++}
++
++.neora-studio-section-bar {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: flex-end;
++	justify-content: space-between;
++	gap: var(--neora-space-md, 1.25rem);
++	margin-block-end: var(--neora-space-lg, 2rem);
++}
++
++.neora-studio-section-bar .neora-studio-section-head {
++	margin-block-end: 0;
++}
++
++.neora-studio-filter-group {
++	display: inline-flex;
++	flex-wrap: wrap;
++	gap: 0.35rem;
++	padding: 0.35rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: rgb(255 255 255 / 76%);
++	backdrop-filter: blur(var(--neora-blur-glass-soft, 12px));
++	border: 1px solid var(--neora-border-glass, rgb(191 219 254 / 68%));
++}
++
++.neora-studio-filter-btn {
++	padding-block: 0.48rem;
++	padding-inline: 1rem;
++	border: 0;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: transparent;
++	color: var(--neora-color-text-muted, #334155);
++	font-size: var(--neora-text-sm, 0.875rem);
++	font-weight: 600;
++	cursor: pointer;
++	transition:
++		background-color var(--neora-duration-fast, 180ms) var(--neora-motion-easing, ease),
++		color var(--neora-duration-fast, 180ms) var(--neora-motion-easing, ease);
++}
++
++.neora-studio-filter-btn.is-active,
++.neora-studio-filter-btn[aria-pressed="true"] {
++	background: var(--neora-gradient-accent, linear-gradient(135deg, #2563eb 0%, #38bdf8 100%));
++	color: var(--neora-color-primary-contrast, #fff);
++	box-shadow: 0 6px 16px -6px rgb(37 99 235 / 45%);
++}
++
++.neora-studio-service-card {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-sm, 0.875rem);
++	padding: var(--neora-space-lg, 1.75rem);
++}
++
++.neora-studio-service-card__top {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	gap: var(--neora-space-sm, 0.75rem);
++}
++
++.neora-studio-service-card__title,
++.neora-studio-project-card__title,
++.neora-studio-process-card__title,
++.neora-studio-pricing-card__name {
++	margin-block: 0;
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-size: var(--neora-text-xl, 1.25rem);
++	font-weight: 700;
++}
++
++.neora-studio-service-card__desc,
++.neora-studio-project-card__summary,
++.neora-studio-process-card__desc {
++	margin-block: 0;
++	color: var(--neora-color-text-muted, #334155);
++	line-height: var(--neora-leading-normal, 1.68);
++}
++
++.neora-studio-project-card {
++	display: flex;
++	flex-direction: column;
++	overflow: hidden;
++	padding: 0;
++}
++
++.neora-studio-project-card[hidden] {
++	display: none;
++}
++
++.neora-studio-project-card__frame {
++	position: relative;
++	block-size: 9.5rem;
++	overflow: hidden;
++	border-block-end: 1px solid var(--neora-border-glass, rgb(191 219 254 / 68%));
++}
++
++.neora-studio-project-card__frame--1 {
++	background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 55%, #e0f2fe 100%);
++}
++
++.neora-studio-project-card__frame--2 {
++	background: linear-gradient(135deg, #e0f2fe 0%, #f8fbff 55%, #bfdbfe 100%);
++}
++
++.neora-studio-project-card__frame--3 {
++	background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 50%, #bae6fd 100%);
++}
++
++.neora-studio-project-card__frame-grid {
++	position: absolute;
++	inset: 1rem;
++	border-radius: var(--neora-radius-md, 1rem);
++	border: 1px solid rgb(255 255 255 / 78%);
++	background: linear-gradient(145deg, rgb(255 255 255 / 62%) 0%, rgb(255 255 255 / 22%) 100%);
++	backdrop-filter: blur(8px);
++}
++
++.neora-studio-project-card__frame-pill {
++	position: absolute;
++	inset-block-start: 1.5rem;
++	inset-inline-end: 1.5rem;
++	padding-block: 0.22rem;
++	padding-inline: 0.65rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: rgb(255 255 255 / 88%);
++	color: var(--neora-color-primary-hover, #1d4ed8);
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 700;
++}
++
++.neora-studio-project-card__body {
++	display: flex;
++	flex-direction: column;
++	flex: 1 1 auto;
++	gap: var(--neora-space-xs, 0.625rem);
++	padding: var(--neora-space-md, 1.4rem);
++}
++
++.neora-studio-project-card__meta {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	gap: var(--neora-space-xs, 0.5rem);
++}
++
++.neora-studio-project-card__metric {
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 700;
++	color: var(--neora-color-primary, #2563eb);
++}
++
++.neora-studio-project-card__client {
++	margin-block: 0;
++	font-size: var(--neora-text-sm, 0.875rem);
++	font-weight: 600;
++	color: var(--neora-color-text-subtle, #64748b);
++}
++
++.neora-studio-project-card__body .neora-studio-chip-list {
++	margin-block-start: auto;
++	padding-block-start: var(--neora-space-2xs, 0.375rem);
++}
++
++.neora-studio-case-list {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-lg, 2rem);
++}
++
++.neora-studio-case-card {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-lg, 2rem);
++	padding: var(--neora-space-lg, 2rem);
++}
++
++.neora-studio-case-card__main {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-md, 1.15rem);
++}
++
++.neora-studio-case-card__head {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: center;
++	gap: var(--neora-space-sm, 0.75rem);
++}
++
++.neora-studio-case-card__sector {
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-subtle, #64748b);
++	font-weight: 600;
++}
++
++.neora-studio-case-card__title {
++	margin-block: 0;
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-size: var(--neora-text-2xl, 1.55rem);
++	font-weight: 800;
++	line-height: var(--neora-leading-tight, 1.28);
++}
++
++.neora-studio-case-card__narrative {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-md, 1rem);
++}
++
++.neora-studio-case-block__label {
++	margin-block: 0 0.25rem;
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 700;
++	color: var(--neora-color-primary, #2563eb);
++	text-transform: uppercase;
++	letter-spacing: 0.04em;
++}
++
++.neora-studio-case-block__text {
++	margin-block: 0;
++	color: var(--neora-color-text-muted, #334155);
++	line-height: var(--neora-leading-normal, 1.68);
++}
++
++.neora-studio-case-outcomes {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-sm, 0.75rem);
++	margin: 0;
++}
++
++.neora-studio-outcome-tile {
++	display: flex;
++	flex-direction: column-reverse;
++	justify-content: center;
++	gap: 0.25rem;
++	padding: var(--neora-space-md, 1.15rem);
++	border-radius: var(--neora-radius-md, 1.125rem);
++	background: linear-gradient(145deg, rgb(255 255 255 / 85%), rgb(219 234 254 / 45%));
++	border: 1px solid rgb(191 219 254 / 72%);
++}
++
++.neora-studio-outcome-tile__value {
++	margin: 0;
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-size: var(--neora-text-2xl, 1.75rem);
++	font-weight: 800;
++	color: var(--neora-color-primary-hover, #1d4ed8);
++}
++
++.neora-studio-outcome-tile__label {
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-muted, #334155);
++}
++
++.neora-studio-about-grid {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-xl, 3rem);
++	align-items: center;
++}
++
++.neora-studio-about__story {
++	display: flex;
++	flex-direction: column;
++	align-items: flex-start;
++	gap: var(--neora-space-md, 1.15rem);
++}
++
++.neora-studio-about__lead {
++	margin-block: 0;
++	font-size: var(--neora-text-lg, 1.125rem);
++	font-weight: 600;
++	color: var(--neora-color-slate-900, #0f172a);
++	line-height: var(--neora-leading-normal, 1.7);
++}
++
++.neora-studio-about__text {
++	margin-block: 0;
++	color: var(--neora-color-text-muted, #334155);
++	line-height: var(--neora-leading-normal, 1.72);
++}
++
++.neora-studio-about__pillars {
++	padding: var(--neora-space-lg, 2rem);
++}
++
++.neora-studio-about__pillars-title {
++	margin-block: 0 var(--neora-space-md, 1.15rem);
++	font-size: var(--neora-text-xl, 1.25rem);
++	font-weight: 800;
++}
++
++.neora-studio-pillar-list {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-md, 1.1rem);
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.neora-studio-pillar-item {
++	display: flex;
++	align-items: flex-start;
++	gap: var(--neora-space-sm, 0.85rem);
++}
++
++.neora-studio-pillar-item__icon {
++	display: inline-grid;
++	place-items: center;
++	inline-size: 2rem;
++	block-size: 2rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background-color: rgb(219 234 254 / 75%);
++	color: var(--neora-color-primary, #2563eb);
++	flex-shrink: 0;
++}
++
++.neora-studio-pillar-item__title {
++	margin-block: 0 0.2rem;
++	font-size: var(--neora-text-base, 1rem);
++	font-weight: 700;
++}
++
++.neora-studio-pillar-item__desc {
++	margin-block: 0;
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-muted, #334155);
++}
++
++.neora-studio-process-grid {
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.neora-studio-process-card {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-sm, 0.75rem);
++	padding: var(--neora-space-lg, 1.75rem);
++}
++
++.neora-studio-process-card__num {
++	display: inline-flex;
++	align-items: center;
++	justify-content: center;
++	inline-size: 2.5rem;
++	block-size: 2.5rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background: var(--neora-gradient-accent, linear-gradient(135deg, #2563eb 0%, #38bdf8 100%));
++	color: var(--neora-color-primary-contrast, #fff);
++	font-weight: 800;
++	font-size: var(--neora-text-sm, 0.875rem);
++}
++
++.neora-studio-process-card__deliverable {
++	margin-block-start: auto;
++	padding-block-start: var(--neora-space-xs, 0.5rem);
++	border-block-start: 1px solid rgb(191 219 254 / 55%);
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 700;
++	color: var(--neora-color-primary, #2563eb);
++}
++
++.neora-studio-pricing-card {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-md, 1.15rem);
++	padding: var(--neora-space-lg, 2rem);
++}
++
++.neora-studio-pricing-card.is-featured {
++	border-color: rgb(59 130 246 / 65%);
++	background: linear-gradient(160deg, rgb(255 255 255 / 92%) 0%, rgb(219 234 254 / 68%) 100%);
++	box-shadow: 0 24px 56px -14px rgb(37 99 235 / 22%), inset 0 1px 0 rgb(255 255 255 / 95%);
++}
++
++.neora-studio-pricing-card__head {
++	display: flex;
++	align-items: center;
++	justify-content: space-between;
++	gap: var(--neora-space-xs, 0.5rem);
++}
++
++.neora-studio-pricing-card__tagline {
++	margin-block: 0;
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-subtle, #64748b);
++}
++
++.neora-studio-pricing-card__amount {
++	display: flex;
++	flex-direction: column;
++	gap: 0.25rem;
++	padding-block: var(--neora-space-sm, 0.85rem);
++	border-block: 1px solid rgb(191 219 254 / 52%);
++}
++
++.neora-studio-pricing-card__price {
++	font-family: var(--neora-font-heading, var(--neora-font-sans, inherit));
++	font-size: var(--neora-text-2xl, 1.65rem);
++	font-weight: 800;
++	color: var(--neora-color-slate-900, #0f172a);
++}
++
++.neora-studio-pricing-card__period {
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 600;
++	color: var(--neora-color-primary, #2563eb);
++}
++
++.neora-studio-pricing-card__features {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-xs, 0.625rem);
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.neora-studio-pricing-card__feature {
++	display: flex;
++	align-items: flex-start;
++	gap: 0.55rem;
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-muted, #334155);
++}
++
++.neora-studio-pricing-card__check {
++	color: var(--neora-color-primary, #2563eb);
++	flex-shrink: 0;
++	margin-block-start: 0.15rem;
++}
++
++.neora-studio-pricing-card__actions {
++	margin-block-start: auto;
++	padding-block-start: var(--neora-space-xs, 0.5rem);
++}
++
++.neora-studio-pricing-card__btn {
++	inline-size: 100%;
++}
++
++.neora-studio-pricing__note {
++	margin-block: var(--neora-space-lg, 1.75rem) 0;
++	text-align: center;
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-subtle, #64748b);
++}
++
++.neora-studio-quote-card {
++	display: flex;
++	flex-direction: column;
++	justify-content: space-between;
++	gap: var(--neora-space-md, 1.25rem);
++	margin: 0;
++	padding: var(--neora-space-lg, 1.75rem);
++}
++
++.neora-studio-quote-card__text {
++	margin: 0;
++	color: var(--neora-color-slate-900, #0f172a);
++	line-height: var(--neora-leading-normal, 1.72);
++}
++
++.neora-studio-quote-card__text p {
++	margin: 0;
++}
++
++.neora-studio-quote-card__author {
++	display: flex;
++	align-items: center;
++	gap: var(--neora-space-sm, 0.85rem);
++	padding-block-start: var(--neora-space-sm, 0.75rem);
++	border-block-start: 1px solid rgb(191 219 254 / 52%);
++}
++
++.neora-studio-avatar {
++	display: inline-grid;
++	place-items: center;
++	inline-size: 2.6rem;
++	block-size: 2.6rem;
++	border-radius: var(--neora-radius-pill, 9999px);
++	background: var(--neora-gradient-accent, linear-gradient(135deg, #2563eb 0%, #38bdf8 100%));
++	color: var(--neora-color-primary-contrast, #fff);
++	font-weight: 800;
++	flex-shrink: 0;
++}
++
++.neora-studio-quote-card__meta {
++	display: flex;
++	flex-direction: column;
++	gap: 0.1rem;
++}
++
++.neora-studio-quote-card__name {
++	font-size: var(--neora-text-sm, 0.875rem);
++}
++
++.neora-studio-quote-card__role {
++	font-size: var(--neora-text-xs, 0.75rem);
++	color: var(--neora-color-text-muted, #334155);
++}
++
++.neora-studio-quote-card__project {
++	font-size: var(--neora-text-xs, 0.75rem);
++	color: var(--neora-color-primary, #2563eb);
++	font-weight: 600;
++}
++
++.neora-studio-cta-panel {
++	display: flex;
++	flex-direction: column;
++	align-items: center;
++	text-align: center;
++	gap: var(--neora-space-md, 1.15rem);
++	padding: clamp(2rem, 5vi, 4rem);
++	background: linear-gradient(145deg, rgb(255 255 255 / 92%) 0%, rgb(219 234 254 / 70%) 100%);
++}
++
++.neora-studio-cta-panel__title {
++	max-inline-size: 26ch;
++	font-weight: 800;
++}
++
++.neora-studio-cta-panel__subtitle {
++	margin-block: 0;
++	max-inline-size: 56ch;
++	color: var(--neora-color-text-muted, #334155);
++	line-height: var(--neora-leading-normal, 1.7);
++}
++
++.neora-studio-cta-panel__actions {
++	display: flex;
++	flex-wrap: wrap;
++	justify-content: center;
++	gap: var(--neora-space-sm, 0.85rem);
++	padding-block-start: var(--neora-space-2xs, 0.375rem);
++}
++
++.neora-studio-cta-panel__note {
++	margin-block: 0;
++	font-size: var(--neora-text-xs, 0.75rem);
++	color: var(--neora-color-text-subtle, #64748b);
++}
++
++.neora-studio-inquiry-form {
++	display: flex;
++	flex-direction: column;
++	gap: var(--neora-space-md, 1rem);
++}
++
++.neora-studio-inquiry-form__actions {
++	display: flex;
++	justify-content: flex-end;
++}
++
++.neora-studio-inquiry-form__status {
++	margin-block: 0;
++	padding: var(--neora-space-sm, 0.75rem);
++	border-radius: var(--neora-radius-sm, 0.625rem);
++	background-color: rgb(219 234 254 / 65%);
++	color: var(--neora-color-primary-hover, #1d4ed8);
++	font-size: var(--neora-text-sm, 0.875rem);
++	font-weight: 600;
++}
++
++.neora-studio-footer {
++	background-color: var(--neora-footer-bg, rgb(248 251 255 / 78%));
++	backdrop-filter: blur(var(--neora-blur-glass-soft, 12px));
++	border-block-start: 1px solid var(--neora-border-glass, rgb(191 219 254 / 68%));
++	padding-block: var(--neora-space-xl, 3rem) var(--neora-space-lg, 2rem);
++}
++
++.neora-studio-footer__grid {
++	display: grid;
++	grid-template-columns: minmax(0, 1fr);
++	gap: var(--neora-space-xl, 2.5rem);
++	padding-block-end: var(--neora-space-xl, 2.5rem);
++	border-block-end: 1px solid rgb(191 219 254 / 45%);
++}
++
++.neora-studio-footer__summary {
++	margin-block: var(--neora-space-sm, 0.75rem) 0;
++	max-inline-size: 38ch;
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-muted, #334155);
++	line-height: var(--neora-leading-normal, 1.7);
++}
++
++.neora-studio-footer__heading {
++	margin-block: 0 var(--neora-space-sm, 0.75rem);
++	font-size: var(--neora-text-sm, 0.875rem);
++	font-weight: 700;
++	color: var(--neora-color-slate-900, #0f172a);
++}
++
++.neora-studio-footer__links,
++.neora-studio-footer__contact {
++	display: flex;
++	flex-direction: column;
++	gap: 0.55rem;
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.neora-studio-footer__link,
++.neora-studio-footer__email {
++	color: var(--neora-color-text-muted, #334155);
++	font-size: var(--neora-text-sm, 0.875rem);
++	text-decoration: none;
++}
++
++.neora-studio-footer__link:hover,
++.neora-studio-footer__email:hover {
++	color: var(--neora-color-primary, #2563eb);
++}
++
++.neora-studio-footer__meta {
++	font-size: var(--neora-text-sm, 0.875rem);
++	color: var(--neora-color-text-subtle, #64748b);
++}
++
++.neora-studio-footer__bottom {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: center;
++	justify-content: space-between;
++	gap: var(--neora-space-sm, 0.75rem);
++	padding-block-start: var(--neora-space-md, 1.25rem);
++}
++
++.neora-studio-footer__arch {
++	margin: 0;
++	font-size: var(--neora-text-xs, 0.75rem);
++	color: var(--neora-color-text-subtle, #64748b);
++}
++
++@media (width >= 48rem) {
++	.neora-studio-case-card__narrative {
++		grid-template-columns: repeat(2, minmax(0, 1fr));
++	}
++
++	.neora-studio-case-outcomes {
++		grid-template-columns: repeat(3, minmax(0, 1fr));
++	}
++
++	.neora-studio-footer__grid {
++		grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
++	}
++}
++
++@media (width >= 64rem) {
++	.neora-studio-hero__grid {
++		grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
++	}
++
++	.neora-studio-case-card {
++		grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
++		align-items: center;
++	}
++
++	.neora-studio-case-outcomes {
++		grid-template-columns: minmax(0, 1fr);
++	}
++
++	.neora-studio-about-grid {
++		grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
++	}
++}
+diff --git a/themes/neora-studio/src/styles/main.css b/themes/neora-studio/src/styles/main.css
+new file mode 100644
+index 0000000..1c7db88
+--- /dev/null
++++ b/themes/neora-studio/src/styles/main.css
+@@ -0,0 +1,3 @@
++@import url("./layers/glass-surfaces.css") layer(neora.overrides);
++@import url("./layers/studio-sections.css") layer(neora.overrides);
++@import url("./layers/studio-motion.css") layer(neora.overrides);
+diff --git a/themes/neora-studio/style.css b/themes/neora-studio/style.css
+new file mode 100644
+index 0000000..f610daf
+--- /dev/null
++++ b/themes/neora-studio/style.css
+@@ -0,0 +1,15 @@
++/*
++Theme Name: Neora Studio
++Theme URI: https://neorastudio.ir
++Author: Neora Studio
++Author URI: https://neorastudio.ir
++Description: Production minimalist glassmorphism client theme for Neora Studio built on the Neora modular WordPress frontend architecture.
++Template: neora-theme
++Version: 1.0.0
++Requires at least: 6.3
++Tested up to: 6.7
++Requires PHP: 8.1
++License: GPL-2.0-or-later
++License URI: https://www.gnu.org/licenses/gpl-2.0.html
++Text Domain: neora-studio
++*/
+diff --git a/themes/neora-studio/template-parts/site-footer.php b/themes/neora-studio/template-parts/site-footer.php
+new file mode 100644
+index 0000000..a1a9da4
+--- /dev/null
++++ b/themes/neora-studio/template-parts/site-footer.php
+@@ -0,0 +1,113 @@
++<?php
++/**
++ * Neora Studio — Child Override Site Footer.
++ *
++ * Modern multi-column frosted glass footer with studio summary, navigation,
++ * direct contact details, and localized copyright.
++ *
++ * @package NeoraStudioTheme
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_site_name  = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name', 'display' ) : 'Neora Studio';
++$neora_site_name  = '' !== trim( $neora_site_name ) ? $neora_site_name : 'Neora Studio';
++$neora_home_url   = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/';
++$neora_content    = function_exists( 'neora_studio_get_content' ) ? neora_studio_get_content() : [];
++$neora_ftr        = isset( $neora_content['footer'] ) && is_array( $neora_content['footer'] ) ? $neora_content['footer'] : [];
++$neora_hdr        = isset( $neora_content['header'] ) && is_array( $neora_content['header'] ) ? $neora_content['header'] : [];
++$neora_nav_items  = isset( $neora_hdr['nav'] ) && is_array( $neora_hdr['nav'] ) ? $neora_hdr['nav'] : [];
++$neora_summary    = isset( $neora_ftr['brand_summary'] ) ? (string) $neora_ftr['brand_summary'] : '';
++$neora_nav_title  = isset( $neora_ftr['nav_title'] ) ? (string) $neora_ftr['nav_title'] : __( 'Explore', 'neora-studio' );
++$neora_conn_title = isset( $neora_ftr['connect_title'] ) ? (string) $neora_ftr['connect_title'] : __( 'Connect', 'neora-studio' );
++$neora_email      = isset( $neora_ftr['email'] ) ? (string) $neora_ftr['email'] : 'hello@neorastudio.ir';
++$neora_location   = isset( $neora_ftr['location'] ) ? (string) $neora_ftr['location'] : '';
++$neora_hours      = isset( $neora_ftr['hours'] ) ? (string) $neora_ftr['hours'] : '';
++$neora_copy_note  = isset( $neora_ftr['copyright'] ) ? (string) $neora_ftr['copyright'] : '';
++$neora_has_ftr    = function_exists( 'has_nav_menu' ) && has_nav_menu( 'footer' );
++$neora_svg_allow  = function_exists( 'neora_studio_svg_allowed_html' ) ? neora_studio_svg_allowed_html() : [];
++?>
++<footer class="neora-site-footer neora-studio-footer" data-neora-footer="1">
++	<div class="neora-container neora-studio-footer__grid">
++		<div class="neora-studio-footer__brand">
++			<a class="neora-studio-brand__link" href="<?php echo esc_url( $neora_home_url ); ?>" rel="home">
++				<span class="neora-studio-brand__mark" aria-hidden="true">
++					<?php
++					if ( function_exists( 'neora_studio_render_icon' ) ) {
++						echo wp_kses( neora_studio_render_icon( 'brand', 'neora-studio-brand__svg' ), $neora_svg_allow );
++					}
++					?>
++				</span>
++				<span class="neora-studio-brand__name"><?php echo esc_html( $neora_site_name ); ?></span>
++			</a>
++			<?php if ( '' !== $neora_summary ) : ?>
++				<p class="neora-studio-footer__summary"><?php echo esc_html( $neora_summary ); ?></p>
++			<?php endif; ?>
++		</div>
++
++		<div class="neora-studio-footer__col">
++			<h2 class="neora-studio-footer__heading"><?php echo esc_html( $neora_nav_title ); ?></h2>
++			<nav aria-label="<?php esc_attr_e( 'Footer Navigation', 'neora-studio' ); ?>">
++				<?php if ( $neora_has_ftr && function_exists( 'wp_nav_menu' ) ) : ?>
++					<?php
++					wp_nav_menu(
++						[
++							'theme_location' => 'footer',
++							'menu_class'     => 'neora-studio-footer__links',
++							'container'      => false,
++							'fallback_cb'    => false,
++							'depth'          => 1,
++						]
++					);
++					?>
++				<?php else : ?>
++					<ul class="neora-studio-footer__links">
++						<?php foreach ( $neora_nav_items as $neora_item ) : ?>
++							<?php
++							if ( ! is_array( $neora_item ) || empty( $neora_item['label'] ) || empty( $neora_item['href'] ) ) {
++								continue;
++							}
++							?>
++							<li>
++								<a class="neora-studio-footer__link" href="<?php echo esc_url( rtrim( $neora_home_url, '/' ) . '/' . (string) $neora_item['href'] ); ?>">
++									<?php echo esc_html( (string) $neora_item['label'] ); ?>
++								</a>
++							</li>
++						<?php endforeach; ?>
++					</ul>
++				<?php endif; ?>
++			</nav>
++		</div>
++
++		<div class="neora-studio-footer__col">
++			<h2 class="neora-studio-footer__heading"><?php echo esc_html( $neora_conn_title ); ?></h2>
++			<ul class="neora-studio-footer__contact">
++				<li>
++					<a class="neora-studio-footer__email" href="<?php echo esc_url( 'mailto:' . $neora_email ); ?>">
++						<?php echo esc_html( $neora_email ); ?>
++					</a>
++				</li>
++				<?php if ( '' !== $neora_location ) : ?>
++					<li class="neora-studio-footer__meta"><?php echo esc_html( $neora_location ); ?></li>
++				<?php endif; ?>
++				<?php if ( '' !== $neora_hours ) : ?>
++					<li class="neora-studio-footer__meta"><?php echo esc_html( $neora_hours ); ?></li>
++				<?php endif; ?>
++			</ul>
++		</div>
++	</div>
++
++	<div class="neora-container neora-studio-footer__bottom">
++		<p class="neora-site-footer__copyright">
++			<?php
++			$neora_year = gmdate( 'Y' );
++			echo esc_html( '© ' . $neora_year . ' ' . $neora_site_name . ( '' !== $neora_copy_note ? ' — ' . $neora_copy_note : '' ) );
++			?>
++		</p>
++		<p class="neora-studio-footer__arch"><?php esc_html_e( 'Engineered on Neora Architecture', 'neora-studio' ); ?></p>
++	</div>
++</footer>
+diff --git a/themes/neora-studio/template-parts/site-header.php b/themes/neora-studio/template-parts/site-header.php
+new file mode 100644
+index 0000000..c63955b
+--- /dev/null
++++ b/themes/neora-studio/template-parts/site-header.php
+@@ -0,0 +1,121 @@
++<?php
++/**
++ * Neora Studio — Child Override Site Header.
++ *
++ * Frosted glass sticky navigation bar with constrained custom logo support,
++ * geometric studio monogram, mobile drawer toggle, and project CTA.
++ *
++ * @package NeoraStudioTheme
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_site_name  = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name', 'display' ) : 'Neora Studio';
++$neora_site_name  = '' !== trim( $neora_site_name ) ? $neora_site_name : 'Neora Studio';
++$neora_home_url   = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/';
++$neora_content    = function_exists( 'neora_studio_get_content' ) ? neora_studio_get_content() : [];
++$neora_hdr        = isset( $neora_content['header'] ) && is_array( $neora_content['header'] ) ? $neora_content['header'] : [];
++$neora_nav_items  = isset( $neora_hdr['nav'] ) && is_array( $neora_hdr['nav'] ) ? $neora_hdr['nav'] : [];
++$neora_cta_label  = isset( $neora_hdr['cta_label'] ) ? (string) $neora_hdr['cta_label'] : __( 'Start a Project', 'neora-studio' );
++$neora_tagline    = isset( $neora_hdr['tagline'] ) ? (string) $neora_hdr['tagline'] : '';
++$neora_is_landing = ( function_exists( 'is_front_page' ) && is_front_page() )
++	|| ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-studio-landing.php' ) );
++$neora_has_menu   = function_exists( 'has_nav_menu' ) && has_nav_menu( 'primary' );
++$neora_svg_allow  = function_exists( 'neora_studio_svg_allowed_html' ) ? neora_studio_svg_allowed_html() : [];
++?>
++<header class="neora-site-header neora-studio-header" data-neora-header="1">
++	<div class="neora-container neora-site-header__inner neora-studio-header__inner">
++		<div class="neora-brand neora-studio-brand">
++			<?php if ( function_exists( 'has_custom_logo' ) && has_custom_logo() ) : ?>
++				<div class="neora-studio-brand__logo-wrap">
++					<?php the_custom_logo(); ?>
++				</div>
++			<?php endif; ?>
++			<a class="neora-brand__link neora-studio-brand__link" href="<?php echo esc_url( $neora_home_url ); ?>" rel="home">
++				<span class="neora-studio-brand__mark" aria-hidden="true">
++					<?php
++					if ( function_exists( 'neora_studio_render_icon' ) ) {
++						echo wp_kses( neora_studio_render_icon( 'brand', 'neora-studio-brand__svg' ), $neora_svg_allow );
++					}
++					?>
++				</span>
++				<span class="neora-studio-brand__meta">
++					<span class="neora-studio-brand__name"><?php echo esc_html( $neora_site_name ); ?></span>
++					<?php if ( '' !== $neora_tagline ) : ?>
++						<span class="neora-studio-brand__tag"><?php echo esc_html( $neora_tagline ); ?></span>
++					<?php endif; ?>
++				</span>
++			</a>
++		</div>
++
++		<button
++			type="button"
++			class="neora-nav-toggle neora-studio-nav-toggle"
++			data-neora-nav-toggle="1"
++			aria-expanded="false"
++			aria-controls="neora-primary-nav"
++		>
++			<span class="neora-nav-toggle__label"><?php esc_html_e( 'Menu', 'neora-studio' ); ?></span>
++		</button>
++
++		<nav
++			id="neora-primary-nav"
++			class="neora-nav neora-studio-nav"
++			data-neora-nav="1"
++			aria-label="<?php esc_attr_e( 'Primary Navigation', 'neora-studio' ); ?>"
++		>
++			<?php if ( $neora_has_menu && function_exists( 'wp_nav_menu' ) ) : ?>
++				<?php
++				wp_nav_menu(
++					[
++						'theme_location' => 'primary',
++						'menu_class'     => 'neora-nav__list neora-studio-nav__list',
++						'container'      => false,
++						'fallback_cb'    => false,
++						'depth'          => 2,
++					]
++				);
++				?>
++			<?php else : ?>
++				<ul class="neora-nav__list neora-studio-nav__list">
++					<?php foreach ( $neora_nav_items as $neora_item ) : ?>
++						<?php
++						if ( ! is_array( $neora_item ) || empty( $neora_item['label'] ) || empty( $neora_item['href'] ) ) {
++							continue;
++						}
++						$neora_href = ( $neora_is_landing ? '' : rtrim( $neora_home_url, '/' ) . '/' ) . (string) $neora_item['href'];
++						?>
++						<li class="neora-studio-nav__item">
++							<a class="neora-studio-nav__link" href="<?php echo esc_url( $neora_href ); ?>">
++								<?php echo esc_html( (string) $neora_item['label'] ); ?>
++							</a>
++						</li>
++					<?php endforeach; ?>
++				</ul>
++			<?php endif; ?>
++		</nav>
++
++		<div class="neora-studio-header__actions">
++			<?php if ( $neora_is_landing ) : ?>
++				<button
++					type="button"
++					class="neora-btn neora-btn--primary neora-btn--sm neora-studio-header__cta"
++					data-neora-modal-open="neora-studio-inquiry"
++				>
++					<?php echo esc_html( $neora_cta_label ); ?>
++				</button>
++			<?php else : ?>
++				<a
++					class="neora-btn neora-btn--primary neora-btn--sm neora-studio-header__cta"
++					href="<?php echo esc_url( rtrim( $neora_home_url, '/' ) . '/#contact' ); ?>"
++				>
++					<?php echo esc_html( $neora_cta_label ); ?>
++				</a>
++			<?php endif; ?>
++		</div>
++	</div>
++</header>
+diff --git a/themes/neora-studio/tests/js/studio.test.mjs b/themes/neora-studio/tests/js/studio.test.mjs
+new file mode 100644
+index 0000000..334540f
+--- /dev/null
++++ b/themes/neora-studio/tests/js/studio.test.mjs
+@@ -0,0 +1,201 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++import { NEORA_STUDIO_VERSION, bootNeoraStudio } from '../../src/main.js';
++import { initStudioPortfolio } from '../../src/components/studio-portfolio.js';
++import { initStudioPricing } from '../../src/components/studio-pricing.js';
++
++const __dirname = path.dirname(fileURLToPath(import.meta.url));
++const themeRoot = path.resolve(__dirname, '../..');
++
++function createElementMock(attrs = {}, initialText = '') {
++	const attrMap = new Map(Object.entries(attrs));
++	const listeners = new Map();
++	const classes = new Set();
++	return {
++		textContent: initialText,
++		value: '',
++		classList: {
++			toggle(name, force) {
++				if (force === true) {
++					classes.add(name);
++					return true;
++				}
++				if (force === false) {
++					classes.delete(name);
++					return false;
++				}
++				if (classes.has(name)) {
++					classes.delete(name);
++					return false;
++				}
++				classes.add(name);
++				return true;
++			},
++			contains(name) {
++				return classes.has(name);
++			},
++		},
++		setAttribute(name, value) {
++			attrMap.set(name, String(value));
++		},
++		getAttribute(name) {
++			return attrMap.has(name) ? attrMap.get(name) : null;
++		},
++		hasAttribute(name) {
++			return attrMap.has(name);
++		},
++		removeAttribute(name) {
++			attrMap.delete(name);
++		},
++		addEventListener(type, fn) {
++			listeners.set(type, fn);
++		},
++		trigger(type, event = {}) {
++			const fn = listeners.get(type);
++			if (fn) {
++				fn(event);
++			}
++		},
++	};
++}
++
++test('Neora Studio boot initializes reveal states and inquiry form feedback', () => {
++	assert.equal(NEORA_STUDIO_VERSION, '1.0.0');
++
++	const docAttrs = new Map();
++	const revealCard = createElementMock({ 'data-studio-reveal': '1' });
++	const nameInput = createElementMock({ name: 'name' });
++	const emailInput = createElementMock({ name: 'email' });
++	const statusBox = createElementMock({ 'data-studio-inquiry-status': '1', hidden: '' });
++
++	let resetCalled = false;
++	const formEl = createElementMock({
++		'data-studio-inquiry-form': '1',
++		'data-success-msg': 'Sent ok',
++		'data-error-msg': 'Missing fields',
++	});
++	formEl.reset = () => {
++		resetCalled = true;
++	};
++	formEl.querySelector = (selector) => {
++		if (selector === 'input[name="name"]') return nameInput;
++		if (selector === 'input[name="email"]') return emailInput;
++		if (selector === '[data-studio-inquiry-status]') return statusBox;
++		return null;
++	};
++
++	const root = {
++		documentElement: {
++			setAttribute(k, v) {
++				docAttrs.set(k, v);
++			},
++		},
++		defaultView: {
++			matchMedia: () => ({ matches: true }),
++		},
++		querySelector(selector) {
++			return selector === '[data-studio-inquiry-form]' ? formEl : null;
++		},
++		querySelectorAll(selector) {
++			return selector === '[data-studio-reveal]' ? [revealCard] : [];
++		},
++	};
++
++	assert.equal(bootNeoraStudio(root), true);
++	assert.equal(docAttrs.get('data-neora-studio-ready'), '1');
++	assert.equal(revealCard.getAttribute('data-studio-reveal-state'), 'visible');
++
++	formEl.trigger('submit', { preventDefault() {} });
++	assert.equal(statusBox.hasAttribute('hidden'), false);
++	assert.equal(statusBox.textContent, 'Missing fields');
++
++	nameInput.value = 'Sara';
++	emailInput.value = 'sara@neorastudio.ir';
++	formEl.trigger('submit', { preventDefault() {} });
++	assert.equal(statusBox.textContent, 'Sent ok');
++	assert.equal(resetCalled, true);
++});
++
++test('initStudioPortfolio filters project cards and updates aria-pressed', () => {
++	const btnAll = createElementMock({ 'data-studio-filter': 'all', 'aria-pressed': 'true' });
++	const btnBrand = createElementMock({ 'data-studio-filter': 'brand', 'aria-pressed': 'false' });
++	const cardBrand = createElementMock({ 'data-studio-project-cat': 'brand' });
++	const cardWeb = createElementMock({ 'data-studio-project-cat': 'web' });
++
++	const section = {
++		querySelectorAll(selector) {
++			if (selector === '[data-studio-filter]') return [btnAll, btnBrand];
++			if (selector === '[data-studio-project-cat]') return [cardBrand, cardWeb];
++			return [];
++		},
++	};
++
++	const root = {
++		querySelectorAll(selector) {
++			return selector === '[data-studio-portfolio]' ? [section] : [];
++		},
++	};
++
++	assert.equal(initStudioPortfolio(root), 1);
++	btnBrand.trigger('click');
++
++	assert.equal(btnBrand.getAttribute('aria-pressed'), 'true');
++	assert.equal(btnAll.getAttribute('aria-pressed'), 'false');
++	assert.equal(cardBrand.hasAttribute('hidden'), false);
++	assert.equal(cardWeb.hasAttribute('hidden'), true);
++});
++
++test('initStudioPricing toggles project and retainer rates', () => {
++	const btnProject = createElementMock({ 'data-studio-pricing-toggle': 'project', 'aria-pressed': 'true' });
++	const btnRetainer = createElementMock({ 'data-studio-pricing-toggle': 'retainer', 'aria-pressed': 'false' });
++	const priceEl = createElementMock({ 'data-price-project': '$8,900', 'data-price-retainer': '$4,600' }, '$8,900');
++	const periodEl = createElementMock({ 'data-period-project': 'One-time', 'data-period-retainer': 'Monthly' }, 'One-time');
++
++	const section = {
++		querySelectorAll(selector) {
++			if (selector === '[data-studio-pricing-toggle]') return [btnProject, btnRetainer];
++			if (selector === '[data-studio-price]') return [priceEl];
++			if (selector === '[data-studio-period]') return [periodEl];
++			return [];
++		},
++	};
++
++	const root = {
++		querySelectorAll(selector) {
++			return selector === '[data-studio-pricing]' ? [section] : [];
++		},
++	};
++
++	assert.equal(initStudioPricing(root), 1);
++	btnRetainer.trigger('click');
++
++	assert.equal(btnRetainer.getAttribute('aria-pressed'), 'true');
++	assert.equal(btnProject.getAttribute('aria-pressed'), 'false');
++	assert.equal(priceEl.textContent, '$4,600');
++	assert.equal(periodEl.textContent, 'Monthly');
++});
++
++test('Neora Studio assets contain zero innerHTML and valid design tokens JSON', () => {
++	const tokens = JSON.parse(fs.readFileSync(path.join(themeRoot, 'design-system/tokens.json'), 'utf8'));
++	assert.equal(tokens.primitive['color-blue-600'], '#2563eb');
++	assert.equal(tokens.semantic['color-primary'], '{primitive.color-blue-600}');
++	assert.ok(tokens.primitive['font-family-rtl'].includes('Vazirmatn'));
++	assert.ok(tokens.primitive['font-family-ltr'].includes('Plus Jakarta Sans'));
++	assert.equal(tokens.directions.rtl['font-sans'], '{primitive.font-family-rtl}');
++	assert.equal(tokens.directions.ltr['font-sans'], '{primitive.font-family-ltr}');
++
++	const jsFiles = [
++		'src/main.js',
++		'src/components/studio-portfolio.js',
++		'src/components/studio-pricing.js',
++	];
++
++	for (const rel of jsFiles) {
++		const content = fs.readFileSync(path.join(themeRoot, rel), 'utf8');
++		assert.equal(content.includes('innerHTML'), false, `${rel} must not use innerHTML`);
++	}
++});
+diff --git a/themes/neora-studio/tests/php/NeoraStudioTest.php b/themes/neora-studio/tests/php/NeoraStudioTest.php
+new file mode 100644
+index 0000000..49dec3c
+--- /dev/null
++++ b/themes/neora-studio/tests/php/NeoraStudioTest.php
+@@ -0,0 +1,209 @@
++<?php
++/**
++ * Integration tests for the Neora Studio client child theme.
++ *
++ * @package NeoraStudioTheme\Tests
++ */
++
++declare(strict_types=1);
++
++namespace NeoraStudioTheme\Tests;
++
++use Brain\Monkey;
++use Brain\Monkey\Filters;
++use Brain\Monkey\Functions;
++use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Compat\LocaleContext;
++use NeoraTheme\Components\ComponentRegistry;
++use NeoraTheme\Composition\PageComposer;
++use NeoraTheme\Composition\ShortcodeRegistry;
++use NeoraTheme\Core\ThemeKernel;
++use NeoraTheme\DesignSystem\DesignSystemEngine;
++use NeoraTheme\Templates\TemplateLocator;
++use PHPUnit\Framework\TestCase;
++
++final class NeoraStudioTest extends TestCase {
++
++	private string $studioDir;
++
++	protected function setUp(): void {
++		parent::setUp();
++		Monkey\setUp();
++		Functions\stubTranslationFunctions();
++		Functions\stubEscapeFunctions();
++		Functions\when( 'sanitize_key' )->alias(
++			static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? ''
++		);
++		Functions\when( 'sanitize_html_class' )->alias(
++			static fn( string $cls ): string => preg_replace( '/[^A-Za-z0-9_-]/', '', $cls ) ?? ''
++		);
++		Functions\when( 'home_url' )->justReturn( 'https://neorastudio.test/' );
++		Functions\when( 'get_bloginfo' )->justReturn( 'Neora Studio' );
++		Functions\when( 'has_custom_logo' )->justReturn( false );
++		Functions\when( 'has_nav_menu' )->justReturn( false );
++		Functions\when( 'is_front_page' )->justReturn( true );
++		Functions\when( 'is_page_template' )->justReturn( false );
++		Functions\when( 'wp_kses' )->alias(
++			static fn( string $html ): string => $html
++		);
++
++		$this->studioDir = dirname( __DIR__, 2 );
++		ThemeKernel::reset();
++	}
++
++	protected function tearDown(): void {
++		ThemeKernel::reset();
++		Monkey\tearDown();
++		parent::tearDown();
++	}
++
++	private function loadStudioFunctions(): void {
++		Functions\when( 'get_template_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory' )->justReturn( $this->studioDir );
++		Functions\when( 'get_stylesheet_directory_uri' )->justReturn( 'https://neorastudio.test/wp-content/themes/neora-studio' );
++		Functions\when( 'add_action' )->justReturn( true );
++		Functions\when( 'add_filter' )->justReturn( true );
++
++		require_once $this->studioDir . '/functions.php';
++	}
++
++	public function test_studio_tokens_compile_glassmorphism_and_directions(): void {
++		$ltrLocale = new LocaleContext();
++		Functions\when( 'is_rtl' )->justReturn( false );
++		Functions\when( 'get_locale' )->justReturn( 'en_US' );
++
++		$engine = new DesignSystemEngine( $ltrLocale, NEORA_THEME_DIR, $this->studioDir );
++		$tokens = $engine->get_tokens();
++
++		$this->assertSame( '#2563eb', $tokens['primitive']['color-blue-600'] ?? '' );
++		$this->assertSame( '{primitive.color-blue-600}', $tokens['semantic']['color-primary'] ?? '' );
++		$this->assertSame( 'var(--neora-color-blue-600)', $engine->get_token( 'color-primary' ) );
++		$this->assertArrayHasKey( 'surface-glass', $tokens['semantic'] );
++		$this->assertArrayHasKey( 'gradient-ambient', $tokens['semantic'] );
++
++		$css = $engine->compile_css();
++		$this->assertStringContainsString( '@layer neora.tokens', $css );
++		$this->assertStringContainsString( '--neora-surface-glass:', $css );
++		$this->assertStringContainsString( '--neora-gradient-ambient:', $css );
++		$this->assertStringContainsString( ':root[dir="rtl"]', $css );
++		$this->assertStringContainsString( 'Vazirmatn', $css );
++		$this->assertStringContainsString( 'Plus Jakarta Sans', $css );
++	}
++
++	public function test_bilingual_content_returns_complete_rtl_and_ltr_structures(): void {
++		$this->loadStudioFunctions();
++
++		$rtl = neora_studio_get_content( true );
++		$ltr = neora_studio_get_content( false );
++
++		$this->assertSame( 'rtl', $rtl['dir'] );
++		$this->assertSame( 'ltr', $ltr['dir'] );
++		$this->assertCount( 6, $rtl['services']['items'] );
++		$this->assertCount( 6, $rtl['portfolio']['items'] );
++		$this->assertCount( 2, $ltr['case_studies']['items'] );
++		$this->assertCount( 4, $ltr['process']['steps'] );
++		$this->assertCount( 3, $ltr['pricing']['items'] );
++		$this->assertCount( 3, $ltr['testimonials']['items'] );
++		$this->assertSame( 'neora-studio-inquiry', $ltr['contact_cta']['modal']['id'] );
++	}
++
++	public function test_studio_components_shortcodes_overrides_and_front_page_compose(): void {
++		$this->loadStudioFunctions();
++
++		Functions\when( 'is_rtl' )->justReturn( false );
++		Functions\when( 'get_locale' )->justReturn( 'en_US' );
++
++		Filters\expectApplied( 'neora_theme_template_paths' )
++			->zeroOrMoreTimes()
++			->andReturn( [ $this->studioDir, NEORA_THEME_DIR ] );
++
++		$templates = new TemplateLocator();
++		$assets    = new AssetManager( new LocaleContext() );
++		$registry  = new ComponentRegistry( $templates, $assets );
++		$registry->register_defaults();
++		neora_studio_register_components( $registry );
++
++		foreach ( neora_studio_component_slugs() as $slug ) {
++			$this->assertTrue( $registry->has( $slug ), "Expected component {$slug} to be registered." );
++		}
++
++		$allowed = neora_studio_allow_shortcodes( ( new ShortcodeRegistry( $registry ) )->get_allowed_components() );
++		$this->assertContains( 'studio/portfolio', $allowed );
++		$this->assertContains( 'studio/pricing', $allowed );
++
++		$headerFile = $templates->locate( 'template-parts/site-header' );
++		$footerFile = $templates->locate( 'template-parts/site-footer' );
++		$this->assertStringStartsWith( $this->studioDir, $headerFile );
++		$this->assertStringStartsWith( $this->studioDir, $footerFile );
++
++		$headerHtml = $templates->render( 'template-parts/site-header' );
++		$footerHtml = $templates->render( 'template-parts/site-footer' );
++		$this->assertStringContainsString( 'neora-studio-header', $headerHtml );
++		$this->assertStringContainsString( 'neora-studio-footer', $footerHtml );
++
++		$sections = neora_studio_compose_front_sections( [], 'studio-front-page' );
++		$this->assertCount( 9, $sections );
++
++		$composer = new PageComposer( $registry, $templates );
++		$rendered = $composer->render_sections( $sections, 'studio-front-page' );
++
++		$this->assertStringContainsString( 'data-neora-studio-hero="1"', $rendered );
++		$this->assertStringContainsString( 'data-studio-portfolio="1"', $rendered );
++		$this->assertStringContainsString( 'data-studio-pricing="1"', $rendered );
++		$this->assertStringContainsString( 'data-studio-inquiry-form="1"', $rendered );
++		$this->assertStringContainsString( 'id="neora-studio-inquiry"', $rendered );
++	}
++
++	public function test_conditional_studio_assets_enqueue_from_child_manifest(): void {
++		$this->loadStudioFunctions();
++
++		$manifestDir  = $this->studioDir . '/dist/.vite';
++		$manifestFile = $manifestDir . '/manifest.json';
++		$createdTemp  = false;
++
++		if ( ! is_file( $manifestFile ) ) {
++			if ( ! is_dir( $manifestDir ) ) {
++				mkdir( $manifestDir, 0777, true );
++			}
++			file_put_contents(
++				$manifestFile,
++				(string) json_encode(
++					[
++						'src/components/studio-portfolio.js' => [
++							'file' => 'js/component-studio-portfolio-test.js',
++						],
++						'src/components/studio-pricing.js'   => [
++							'file' => 'js/component-studio-pricing-test.js',
++						],
++					]
++				)
++			);
++			$createdTemp = true;
++		}
++
++		try {
++			$enqueuedScripts = [];
++			Functions\when( 'wp_enqueue_script' )->alias(
++				static function ( string $handle, string $src ) use ( &$enqueuedScripts ): void {
++					$enqueuedScripts[ $handle ] = $src;
++				}
++			);
++
++			$assets = new AssetManager( new LocaleContext() );
++			neora_studio_enqueue_component_assets( 'studio/portfolio', $assets );
++			neora_studio_enqueue_component_assets( 'studio/pricing', $assets );
++			$assets->enqueue_conditional_assets();
++
++			$this->assertArrayHasKey( 'neora-studio-portfolio', $enqueuedScripts );
++			$this->assertArrayHasKey( 'neora-studio-pricing', $enqueuedScripts );
++			$this->assertStringContainsString( '/themes/neora-studio/dist/js/', $enqueuedScripts['neora-studio-portfolio'] );
++			$this->assertStringContainsString( '/themes/neora-studio/dist/js/', $enqueuedScripts['neora-studio-pricing'] );
++		} finally {
++			if ( $createdTemp ) {
++				@unlink( $manifestFile );
++				@rmdir( $manifestDir );
++				@rmdir( $this->studioDir . '/dist' );
++			}
++		}
++	}
++}
+diff --git a/vite.config.mjs b/vite.config.mjs
+index 8273f8b..19074c2 100644
+--- a/vite.config.mjs
++++ b/vite.config.mjs
+@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+ 
+-const ALLOWED_THEMES = ['neora-theme', 'neora-child-starter'];
++const ALLOWED_THEMES = ['neora-theme', 'neora-child-starter', 'neora-studio'];
+ 
+ export function createThemeViteConfig(targetTheme = process.env.NEORA_THEME || 'neora-theme') {
+   if (!ALLOWED_THEMES.includes(targetTheme)) {
+@@ -63,7 +63,7 @@ export function createThemeViteConfig(targetTheme = process.env.NEORA_THEME || '
+     },
+     server: {
+       host: '127.0.0.1',
+-      port: targetTheme === 'neora-child-starter' ? 5174 : 5173,
++      port: targetTheme === 'neora-studio' ? 5175 : (targetTheme === 'neora-child-starter' ? 5174 : 5173),
+       strictPort: true,
+       cors: true,
+     },

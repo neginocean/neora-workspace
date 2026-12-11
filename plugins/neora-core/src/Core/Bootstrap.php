@@ -14,6 +14,7 @@ namespace NeoraStudio\NeoraCore\Core;
 
 use NeoraStudio\NeoraCore\Admin\AdminMenu;
 use NeoraStudio\NeoraCore\Admin\SettingsPage;
+use NeoraStudio\NeoraCore\Contracts\AdapterRegistry;
 use NeoraStudio\NeoraCore\Core\Migration\MigrationInterface;
 use NeoraStudio\NeoraCore\Core\Migration\MigrationRunner;
 use NeoraStudio\NeoraCore\Core\Migration\Migrations\M001NormalizeModuleKeys;
@@ -64,6 +65,18 @@ final class Bootstrap {
 		/** @var FrontendAssets $frontend_assets */
 		$frontend_assets = self::$app->container()->get( 'neora.frontend_assets' );
 		$frontend_assets->boot( $hooks );
+
+		$hooks->action(
+			'after_setup_theme',
+			static function (): void {
+				if ( null !== self::$app && self::$app->container()->has( 'neora.adapters' ) ) {
+					/** @var AdapterRegistry $adapters */
+					$adapters = self::$app->container()->get( 'neora.adapters' );
+					$adapters->discover();
+				}
+			},
+			20
+		);
 
 		/** @var ModuleStateStore $state_store */
 		$state_store = self::$app->container()->get( 'neora.module_state' );
@@ -224,6 +237,10 @@ final class Bootstrap {
 		$container->set(
 			'neora.frontend_assets',
 			static fn(): FrontendAssets => new FrontendAssets()
+		);
+		$container->set(
+			'neora.adapters',
+			static fn(): AdapterRegistry => new AdapterRegistry()
 		);
 
 		$container->set(

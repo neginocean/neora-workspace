@@ -1,0 +1,603 @@
+diff --git a/docs/localwp-setup.md b/docs/localwp-setup.md
+new file mode 100644
+index 0000000..eaa82c4
+--- /dev/null
++++ b/docs/localwp-setup.md
+@@ -0,0 +1,27 @@
++# LocalWP & Client Starter Workflow (Phase 7)
++
++## 1. Install Dependencies & Build Themes
++
++```bash
++composer install:all
++npm install
++npm run build
++```
++
++## 2. Link Into LocalWP `wp-content`
++
++On Windows (PowerShell/CMD with Developer Mode or Admin):
++
++```cmd
++mklink /J "<LOCALWP_SITE>\app\public\wp-content\plugins\neora-core" "C:\Neora-Workspace\plugins\neora-core"
++mklink /J "<LOCALWP_SITE>\app\public\wp-content\plugins\neora-client-example" "C:\Neora-Workspace\plugins\neora-client-example"
++mklink /J "<LOCALWP_SITE>\app\public\wp-content\themes\neora-theme" "C:\Neora-Workspace\themes\neora-theme"
++mklink /J "<LOCALWP_SITE>\app\public\wp-content\themes\neora-child-starter" "C:\Neora-Workspace\themes\neora-child-starter"
++```
++
++## 3. Activate & Verify
++
++1. Activate **Neora Core** (and optionally **Neora Client Example Extension**).
++2. Activate **Neora Child Starter** under Appearance -> Themes.
++3. Create a Page using **Neora Client Showcase** template or `[neora_auth_panel]` / `[neora_user_panel]` / `[neora_hero]`.
++4. For Vite HMR in local development, run `npm run dev` and add `define( 'NEORA_VITE_DEV', true );` in `wp-config.php`.
+diff --git a/plugins/neora-client-example/neora-client-example.php b/plugins/neora-client-example/neora-client-example.php
+new file mode 100644
+index 0000000..7713445
+--- /dev/null
++++ b/plugins/neora-client-example/neora-client-example.php
+@@ -0,0 +1,63 @@
++<?php
++/**
++ * Plugin Name: Neora Client Example Extension
++ * Description: Reference client business plugin registering custom post types and account tabs independently of the active theme.
++ * Version: 0.1.0
++ * Requires PHP: 8.1
++ * Text Domain: neora-client-example
++ *
++ * @package NeoraClientExample
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++if ( ! function_exists( 'neora_client_register_project_cpt' ) ) {
++	/**
++	 * Register client domain CPT inside client plugin (never inside themes).
++	 */
++	function neora_client_register_project_cpt(): void {
++		if ( ! function_exists( 'register_post_type' ) ) {
++			return;
++		}
++
++		register_post_type(
++			'neora_project',
++			[
++				'label'        => __( 'Client Projects', 'neora-client-example' ),
++				'public'       => true,
++				'has_archive'  => true,
++				'show_in_rest' => true,
++				'supports'     => [ 'title', 'editor', 'thumbnail', 'excerpt' ],
++			]
++		);
++	}
++}
++
++if ( ! function_exists( 'neora_client_extend_account_tabs' ) ) {
++	/**
++	 * Extend Neora Core's user account panel with domain-specific business data.
++	 *
++	 * @param array<string, array<string, mixed>> $tabs Existing account tabs.
++	 * @return array<string, array<string, mixed>>
++	 */
++	function neora_client_extend_account_tabs( array $tabs ): array {
++		$tabs['projects'] = [
++			'label'   => __( 'Projects', 'neora-client-example' ),
++			'content' => '<div data-neora-client-projects="1"><p>' . esc_html__( 'Active client project deliverables appear here.', 'neora-client-example' ) . '</p></div>',
++		];
++
++		return $tabs;
++	}
++}
++
++if ( function_exists( 'add_action' ) ) {
++	add_action( 'init', 'neora_client_register_project_cpt', 10 );
++}
++
++if ( function_exists( 'add_filter' ) ) {
++	add_filter( 'neora_account_tabs', 'neora_client_extend_account_tabs', 10 );
++}
+diff --git a/scripts/verify-phase.sh b/scripts/verify-phase.sh
+index acdbe63..e330d07 100755
+--- a/scripts/verify-phase.sh
++++ b/scripts/verify-phase.sh
+@@ -34,7 +34,10 @@ for required in \
+   "themes/neora-theme/src/styles/layers/tokens.css" \
+   "themes/neora-child-starter/design-system/tokens.json" \
+   "themes/neora-child-starter/style.css" \
+-  "themes/neora-child-starter/functions.php"
++  "themes/neora-child-starter/functions.php" \
++  "themes/neora-child-starter/components/child/cta-banner.php" \
++  "themes/neora-child-starter/page-templates/template-client-showcase.php" \
++  "plugins/neora-client-example/neora-client-example.php"
+ do
+   if [ ! -f "$required" ]; then
+     echo "ERROR: Missing required file: $required" >&2
+diff --git a/themes/neora-child-starter/components/child/cta-banner.php b/themes/neora-child-starter/components/child/cta-banner.php
+new file mode 100644
+index 0000000..cca57ef
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/cta-banner.php
+@@ -0,0 +1,62 @@
++<?php
++/**
++ * Neora Child Starter — Custom Client CTA Banner Component.
++ *
++ * Consumes parent --neora-* tokens exclusively without hardcoded brand colors.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_eyebrow = isset( $neora_args['eyebrow'] ) ? (string) $neora_args['eyebrow'] : '';
++$neora_title   = isset( $neora_args['title'] ) ? (string) $neora_args['title'] : '';
++$neora_summary = isset( $neora_args['summary'] ) ? (string) $neora_args['summary'] : '';
++$neora_cta     = isset( $neora_args['cta'] ) ? (string) $neora_args['cta'] : '';
++$neora_href    = isset( $neora_args['href'] ) ? (string) $neora_args['href'] : '#';
++$neora_extra   = class_exists( '\\NeoraTheme\\Components\\ComponentRegistry' )
++	? \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' )
++	: '';
++$neora_cls     = trim( 'neora-card neora-child-cta ' . $neora_extra );
++?>
++<section class="<?php echo esc_attr( $neora_cls ); ?>">
++	<div class="neora-child-cta__copy">
++		<?php
++		if ( '' !== $neora_eyebrow && function_exists( 'neora_theme_render_component' ) ) {
++			neora_theme_render_component(
++				'primitives/badge',
++				[
++					'label'   => $neora_eyebrow,
++					'variant' => 'accent',
++				],
++				true
++			);
++		}
++		?>
++		<?php if ( '' !== $neora_title ) : ?>
++			<h2 class="neora-heading neora-heading--2xl"><?php echo esc_html( $neora_title ); ?></h2>
++		<?php endif; ?>
++		<?php if ( '' !== $neora_summary ) : ?>
++			<p class="neora-card__body"><?php echo esc_html( $neora_summary ); ?></p>
++		<?php endif; ?>
++	</div>
++	<?php if ( '' !== $neora_cta && function_exists( 'neora_theme_render_component' ) ) : ?>
++		<div class="neora-child-cta__action">
++			<?php
++			neora_theme_render_component(
++				'primitives/button',
++				[
++					'label'   => $neora_cta,
++					'href'    => $neora_href,
++					'variant' => 'primary',
++				],
++				true
++			);
++			?>
++		</div>
++	<?php endif; ?>
++</section>
+diff --git a/themes/neora-child-starter/components/primitives/badge.php b/themes/neora-child-starter/components/primitives/badge.php
+new file mode 100644
+index 0000000..de069f5
+--- /dev/null
++++ b/themes/neora-child-starter/components/primitives/badge.php
+@@ -0,0 +1,24 @@
++<?php
++/**
++ * Neora Child Starter — Overridden Badge Primitive.
++ *
++ * Automatically takes precedence over themes/neora-theme/components/primitives/badge.php
++ * whenever this child theme is active.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$neora_label   = isset( $neora_args['label'] ) ? (string) $neora_args['label'] : '';
++$neora_variant = isset( $neora_args['variant'] ) ? sanitize_key( (string) $neora_args['variant'] ) : 'neutral';
++$neora_extra   = class_exists( '\\NeoraTheme\\Components\\ComponentRegistry' )
++	? \NeoraTheme\Components\ComponentRegistry::sanitize_class_list( $neora_args['class'] ?? '' )
++	: '';
++$neora_classes = trim( sprintf( 'neora-badge neora-badge--child neora-badge--%s %s', $neora_variant, $neora_extra ) );
++?>
++<span class="<?php echo esc_attr( $neora_classes ); ?>" data-neora-child-badge="1"><?php echo esc_html( $neora_label ); ?></span>
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index 79498a3..da3d2d1 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -1,9 +1,9 @@
+ <?php
+ /**
+- * Neora Child Starter — Bootstrap Placeholder (Phase 0).
++ * Neora Child Starter — Client Identity, Components & Composition Hooks.
+  *
+- * Client design tokens, template overrides, and custom component registrations
+- * are implemented in Phase 7.
++ * Demonstrates full client-level customization without modifying any file inside
++ * parent `neora-theme` or `plugins/neora-core`.
+  *
+  * @package NeoraChildStarter
+  */
+@@ -14,6 +14,88 @@ if ( ! defined( 'ABSPATH' ) ) {
+ 	exit;
+ }
+ 
+-define( 'NEORA_CHILD_VERSION', '0.1.0' );
+-define( 'NEORA_CHILD_DIR', get_stylesheet_directory() );
+-define( 'NEORA_CHILD_URI', get_stylesheet_directory_uri() );
++if ( ! defined( 'NEORA_CHILD_VERSION' ) ) {
++	define( 'NEORA_CHILD_VERSION', '0.1.0' );
++}
++
++if ( ! defined( 'NEORA_CHILD_DIR' ) ) {
++	define( 'NEORA_CHILD_DIR', get_stylesheet_directory() );
++}
++
++if ( ! defined( 'NEORA_CHILD_URI' ) ) {
++	define( 'NEORA_CHILD_URI', get_stylesheet_directory_uri() );
++}
++
++if ( ! function_exists( 'neora_child_register_components' ) ) {
++	/**
++	 * Register client-specific UI components onto the parent registry.
++	 */
++	function neora_child_register_components( object $registry ): void {
++		if ( ! method_exists( $registry, 'register' ) ) {
++			return;
++		}
++
++		$registry->register(
++			'child/cta-banner',
++			[
++				'template' => 'components/child/cta-banner',
++				'defaults' => [
++					'eyebrow' => __( 'Client Highlight', 'neora-child-starter' ),
++					'title'   => '',
++					'summary' => '',
++					'cta'     => __( 'Learn more', 'neora-child-starter' ),
++					'href'    => '#',
++					'class'   => '',
++				],
++			]
++		);
++	}
++}
++
++if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
++	/**
++	 * Allow client components inside [neora_component slug="..."].
++	 *
++	 * @param array<int, string> $allowed Allowed slugs.
++	 * @return array<int, string>
++	 */
++	function neora_child_allow_shortcodes( array $allowed ): array {
++		if ( ! in_array( 'child/cta-banner', $allowed, true ) ) {
++			$allowed[] = 'child/cta-banner';
++		}
++
++		return $allowed;
++	}
++}
++
++if ( ! function_exists( 'neora_child_landing_sections' ) ) {
++	/**
++	 * Inject declarative client CTA banner on landing composition templates.
++	 *
++	 * @param array<int, array<string, mixed>> $sections Section list.
++	 * @return array<int, array<string, mixed>>
++	 */
++	function neora_child_landing_sections( array $sections, string $context ): array {
++		if ( 'landing-after' === $context && empty( $sections ) ) {
++			$sections[] = [
++				'component' => 'child/cta-banner',
++				'props'     => [
++					'title'   => __( 'Tailored Client Frontend Architecture', 'neora-child-starter' ),
++					'summary' => __( 'Powered by child design tokens, zero parent mutations.', 'neora-child-starter' ),
++					'href'    => function_exists( 'home_url' ) ? (string) home_url( '/contact/' ) : '/contact/',
++				],
++			];
++		}
++
++		return $sections;
++	}
++}
++
++if ( function_exists( 'add_action' ) ) {
++	add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
++}
++
++if ( function_exists( 'add_filter' ) ) {
++	add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_shortcodes', 10 );
++	add_filter( 'neora_theme_compose_sections', 'neora_child_landing_sections', 10, 2 );
++}
+diff --git a/themes/neora-child-starter/page-templates/template-client-showcase.php b/themes/neora-child-starter/page-templates/template-client-showcase.php
+new file mode 100644
+index 0000000..16c693d
+--- /dev/null
++++ b/themes/neora-child-starter/page-templates/template-client-showcase.php
+@@ -0,0 +1,80 @@
++<?php
++/**
++ * Template Name: Neora Client Showcase
++ *
++ * Complete child-theme composition demonstrating custom design tokens,
++ * built-in parent sections, custom child components, tabs, and modal triggers.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++?>
++<main id="primary" class="neora-main" tabindex="-1">
++	<?php
++	neora_theme_render_sections(
++		[
++			[
++				'component' => 'sections/hero',
++				'props'     => [
++					'eyebrow'       => __( 'Child Starter Active', 'neora-child-starter' ),
++					'title'         => __( 'Client-Owned Design System & Modular UI', 'neora-child-starter' ),
++					'subtitle'      => __( 'Rendered via Neora Theme components with zero core overrides.', 'neora-child-starter' ),
++					'primary_label' => __( 'Inspect Architecture', 'neora-child-starter' ),
++					'primary_href'  => '#showcase-features',
++				],
++			],
++			[
++				'component' => 'sections/feature-grid',
++				'props'     => [
++					'title'    => __( 'Modular Capabilities', 'neora-child-starter' ),
++					'subtitle' => __( 'Tokens, components, hybrid templates, and headless Core bridge.', 'neora-child-starter' ),
++					'columns'  => 3,
++					'items'    => [
++						[
++							'eyebrow'     => __( 'Tokens', 'neora-child-starter' ),
++							'title'       => __( '4-Tier Design System', 'neora-child-starter' ),
++							'description' => __( 'Primitive, semantic, component, and responsive overrides via JSON.', 'neora-child-starter' ),
++						],
++						[
++							'eyebrow'     => __( 'Components', 'neora-child-starter' ),
++							'title'       => __( 'Conditional Vite Assets', 'neora-child-starter' ),
++							'description' => __( 'Interactive modal and tabs scripts enqueue only on render.', 'neora-child-starter' ),
++						],
++						[
++							'eyebrow'     => __( 'Core', 'neora-child-starter' ),
++							'title'       => __( 'Decoupled Auth & Account', 'neora-child-starter' ),
++							'description' => __( 'Theme owns UI while WooCommerce native account stays intact.', 'neora-child-starter' ),
++						],
++					],
++				],
++			],
++			[
++				'component' => 'layouts/container',
++				'props'     => [
++					'tag'  => 'section',
++					'html' => neora_theme_render_component(
++						'child/cta-banner',
++						[
++							'title'   => __( 'Ready for client delivery', 'neora-child-starter' ),
++							'summary' => __( 'Duplicate neora-child-starter for each client website.', 'neora-child-starter' ),
++							'cta'     => __( 'Open Demo Modal', 'neora-child-starter' ),
++							'href'    => '#showcase-modal',
++						]
++					),
++				],
++			],
++		],
++		'client-showcase',
++		true
++	);
++	?>
++</main>
++<?php
++get_footer();
+diff --git a/themes/neora-child-starter/src/main.js b/themes/neora-child-starter/src/main.js
+index 9bd9c6f..81e3cc4 100644
+--- a/themes/neora-child-starter/src/main.js
++++ b/themes/neora-child-starter/src/main.js
+@@ -1,5 +1,5 @@
+ /**
+- * Neora Child Starter — Frontend Entry Placeholder (Phase 0).
++ * Neora Child Starter — Client Frontend Entry (Phase 7).
+  */
+ 
+ export const NEORA_CHILD_VERSION = '0.1.0';
+@@ -8,6 +8,7 @@ export function bootNeoraChild(root = document) {
+ 	if (!root || !root.documentElement) {
+ 		return false;
+ 	}
++
+ 	root.documentElement.setAttribute('data-neora-child-ready', '1');
+ 	return true;
+ }
+diff --git a/themes/neora-child-starter/src/styles/main.css b/themes/neora-child-starter/src/styles/main.css
+index 7c65a07..708962c 100644
+--- a/themes/neora-child-starter/src/styles/main.css
++++ b/themes/neora-child-starter/src/styles/main.css
+@@ -2,4 +2,18 @@
+ 	:root {
+ 		--neora-child-ready: 1;
+ 	}
++
++	.neora-badge--child {
++		border-inline-start-width: 3px;
++	}
++
++	.neora-child-cta {
++		display: flex;
++		flex-wrap: wrap;
++		align-items: center;
++		justify-content: space-between;
++		gap: var(--neora-space-md, 1rem);
++		margin-block: var(--neora-space-xl, 2.5rem);
++		border-inline-start: 4px solid var(--neora-color-primary, #0f766e);
++	}
+ }
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index 2c57913..e16a512 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -36,3 +36,18 @@ test('Phase 3 child starter supplies valid design-system/tokens.json override ma
+ 	assert.equal(typeof parsed.primitive, 'object');
+ 	assert.equal(typeof parsed.semantic, 'object');
+ });
++
++test('Phase 7 child starter provides custom component, override, showcase template, and override CSS', () => {
++	for (const rel of [
++		'functions.php',
++		'components/child/cta-banner.php',
++		'components/primitives/badge.php',
++		'page-templates/template-client-showcase.php',
++	]) {
++		assert.equal(fs.existsSync(path.join(childRoot, rel)), true, `Missing ${rel}`);
++	}
++
++	const css = fs.readFileSync(path.join(childRoot, 'src/styles/main.css'), 'utf8');
++	assert.match(css, /@layer\s+neora\.overrides/);
++	assert.match(css, /\.neora-child-cta/);
++});
+diff --git a/themes/neora-theme/tests/php/Phase7ChildStarterTest.php b/themes/neora-theme/tests/php/Phase7ChildStarterTest.php
+new file mode 100644
+index 0000000..ce0057c
+--- /dev/null
++++ b/themes/neora-theme/tests/php/Phase7ChildStarterTest.php
+@@ -0,0 +1,121 @@
++<?php
++/**
++ * Integration tests for Phase 7 Child Starter blueprint and Client Example plugin.
++ *
++ * @package NeoraTheme\Tests
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Tests;
++
++use Brain\Monkey;
++use Brain\Monkey\Filters;
++use Brain\Monkey\Functions;
++use NeoraTheme\Assets\AssetManager;
++use NeoraTheme\Compat\LocaleContext;
++use NeoraTheme\Components\ComponentRegistry;
++use NeoraTheme\Composition\PageComposer;
++use NeoraTheme\Composition\ShortcodeRegistry;
++use NeoraTheme\Core\ThemeKernel;
++use NeoraTheme\Templates\TemplateLocator;
++use PHPUnit\Framework\TestCase;
++
++final class Phase7ChildStarterTest extends TestCase {
++	protected function setUp(): void {
++		parent::setUp();
++		Monkey\setUp();
++		Functions\stubTranslationFunctions();
++		Functions\stubEscapeFunctions();
++		Functions\when( 'sanitize_key' )->alias(
++			static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) ?? ''
++		);
++		Functions\when( 'sanitize_html_class' )->alias(
++			static fn( string $cls ): string => preg_replace( '/[^A-Za-z0-9_-]/', '', $cls ) ?? ''
++		);
++		Functions\when( 'home_url' )->justReturn( 'https://example.test/' );
++		ThemeKernel::reset();
++	}
++
++	protected function tearDown(): void {
++		ThemeKernel::reset();
++		Monkey\tearDown();
++		parent::tearDown();
++	}
++
++	public function test_child_starter_registers_custom_component_and_overrides_parent_badge(): void {
++		$child_dir = dirname( __DIR__, 3 ) . '/neora-child-starter';
++
++		Functions\when( 'get_template_directory' )->justReturn( NEORA_THEME_DIR );
++		Functions\when( 'get_stylesheet_directory' )->justReturn( $child_dir );
++		Functions\when( 'get_stylesheet_directory_uri' )->justReturn( 'https://example.test/wp-content/themes/neora-child-starter' );
++
++		// Load child functions.php cleanly once in isolation.
++		Functions\when( 'add_action' )->justReturn( true );
++		Functions\when( 'add_filter' )->justReturn( true );
++		require_once $child_dir . '/functions.php';
++
++		Filters\expectApplied( 'neora_theme_template_paths' )
++			->zeroOrMoreTimes()
++			->andReturn( [ $child_dir, NEORA_THEME_DIR ] );
++
++		$registry = new ComponentRegistry( new TemplateLocator(), new AssetManager( new LocaleContext() ) );
++		neora_child_register_components( $registry );
++
++		$badge_html = $registry->render(
++			'primitives/badge',
++			[
++				'label'   => 'Client Identity',
++				'variant' => 'accent',
++			]
++		);
++		$this->assertStringContainsString( 'neora-badge--child', $badge_html );
++		$this->assertStringContainsString( 'data-neora-child-badge="1"', $badge_html );
++
++		$cta_html = $registry->render(
++			'child/cta-banner',
++			[
++				'title'   => 'Custom Client Banner',
++				'summary' => 'No parent edits required.',
++				'href'    => 'https://example.test/contact',
++			]
++		);
++		$this->assertStringContainsString( 'neora-child-cta', $cta_html );
++		$this->assertStringContainsString( 'Custom Client Banner', $cta_html );
++
++		$allowed = neora_child_allow_shortcodes( ( new ShortcodeRegistry( $registry ) )->get_allowed_components() );
++		$this->assertContains( 'child/cta-banner', $allowed );
++
++		$sections = neora_child_landing_sections( [], 'landing-after' );
++		$this->assertCount( 1, $sections );
++		$this->assertSame( 'child/cta-banner', $sections[0]['component'] );
++
++		$composer = new PageComposer( $registry, new TemplateLocator() );
++		$rendered = $composer->render_section( $sections[0] );
++		$this->assertStringContainsString( 'Tailored Client Frontend Architecture', $rendered );
++	}
++
++	public function test_client_example_plugin_registers_cpt_and_account_tab(): void {
++		$plugin_file = dirname( __DIR__, 4 ) . '/plugins/neora-client-example/neora-client-example.php';
++		$this->assertFileExists( $plugin_file );
++
++		$registered_cpts = [];
++		Functions\when( 'add_action' )->justReturn( true );
++		Functions\when( 'add_filter' )->justReturn( true );
++		Functions\when( 'register_post_type' )->alias(
++			static function ( string $post_type, array $args ) use ( &$registered_cpts ): void {
++				$registered_cpts[ $post_type ] = $args;
++			}
++		);
++
++		require_once $plugin_file;
++
++		neora_client_register_project_cpt();
++		$this->assertArrayHasKey( 'neora_project', $registered_cpts );
++		$this->assertTrue( $registered_cpts['neora_project']['show_in_rest'] );
++
++		$tabs = neora_client_extend_account_tabs( [] );
++		$this->assertArrayHasKey( 'projects', $tabs );
++		$this->assertStringContainsString( 'data-neora-client-projects="1"', $tabs['projects']['content'] );
++	}
++}

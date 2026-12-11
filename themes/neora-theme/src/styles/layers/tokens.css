@@ -1,0 +1,74 @@
+:root {
+	/* Primitive fallbacks */
+	--neora-color-white: #fff;
+	--neora-color-neutral-50: #f9fafb;
+	--neora-color-neutral-100: #f3f4f6;
+	--neora-color-neutral-200: #e5e7eb;
+	--neora-color-neutral-300: #d1d5db;
+	--neora-color-neutral-600: #4b5563;
+	--neora-color-neutral-800: #1f2937;
+	--neora-color-neutral-900: #111827;
+	--neora-color-brand-500: #2563eb;
+	--neora-color-brand-600: #1d4ed8;
+	--neora-color-brand-700: #1e40af;
+	--neora-text-xs: 0.75rem;
+	--neora-text-sm: 0.875rem;
+	--neora-text-base: 1rem;
+	--neora-text-lg: 1.125rem;
+	--neora-text-xl: 1.25rem;
+	--neora-text-2xl: 1.5rem;
+	--neora-text-3xl: 1.875rem;
+	--neora-leading-tight: 1.25;
+	--neora-leading-normal: 1.6;
+	--neora-space-2xs: 0.25rem;
+	--neora-space-xs: 0.5rem;
+	--neora-space-sm: 0.75rem;
+	--neora-space-md: 1rem;
+	--neora-space-lg: 1.5rem;
+	--neora-space-xl: 2.5rem;
+	--neora-space-2xl: 4rem;
+	--neora-radius-sm: 0.25rem;
+	--neora-radius-md: 0.5rem;
+	--neora-radius-lg: 0.75rem;
+	--neora-z-nav: 50;
+	--neora-z-skip-link: 1000;
+	--neora-duration-fast: 150ms;
+	--neora-duration-normal: 240ms;
+	--neora-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+	/* Semantic fallbacks */
+	--neora-color-surface: var(--neora-color-white);
+	--neora-color-surface-muted: var(--neora-color-neutral-50);
+	--neora-color-surface-elevated: var(--neora-color-white);
+	--neora-color-text: var(--neora-color-neutral-900);
+	--neora-color-text-muted: var(--neora-color-neutral-600);
+	--neora-color-primary: var(--neora-color-brand-600);
+	--neora-color-primary-hover: var(--neora-color-brand-700);
+	--neora-color-primary-contrast: var(--neora-color-white);
+	--neora-color-border: var(--neora-color-neutral-200);
+	--neora-color-border-strong: var(--neora-color-neutral-300);
+	--neora-font-sans: system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif;
+	--neora-font-heading: var(--neora-font-sans);
+	--neora-focus-ring-width: 2px;
+	--neora-focus-ring-offset: 2px;
+	--neora-focus-ring-color: var(--neora-color-brand-600);
+	--neora-gutter: var(--neora-space-md);
+	--neora-container-max: 78rem;
+	--neora-header-height: 4.25rem;
+	--neora-motion-duration: var(--neora-duration-normal);
+	--neora-motion-easing: var(--neora-easing-standard);
+
+	/* Component fallbacks */
+	--neora-header-bg: var(--neora-color-surface);
+	--neora-header-border: var(--neora-color-border);
+	--neora-footer-bg: var(--neora-color-surface-muted);
+	--neora-footer-border: var(--neora-color-border);
+	--neora-card-bg: var(--neora-color-surface-elevated);
+	--neora-card-border: var(--neora-color-border);
+	--neora-card-radius: var(--neora-radius-md);
+	--neora-card-padding: var(--neora-space-lg);
+	--neora-button-bg: var(--neora-color-primary);
+	--neora-button-bg-hover: var(--neora-color-primary-hover);
+	--neora-button-text: var(--neora-color-primary-contrast);
+	--neora-button-radius: var(--neora-radius-sm);
+}

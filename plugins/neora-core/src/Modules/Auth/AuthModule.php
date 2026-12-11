@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace NeoraStudio\NeoraCore\Modules\Auth;
 
 use NeoraStudio\NeoraCore\Admin\Settings\AuthSettingsTab;
+use NeoraStudio\NeoraCore\Contracts\AdapterRegistry;
+use NeoraStudio\NeoraCore\Contracts\ViewModels\AuthViewModel;
 use NeoraStudio\NeoraCore\Core\Bootstrap;
 use NeoraStudio\NeoraCore\Core\Container;
 use NeoraStudio\NeoraCore\Core\HookRegistry;
@@ -293,6 +295,11 @@ final class AuthModule implements ModuleMetadataInterface {
 	 * Register Phase 2 frontend assets cleanly without enqueuing until rendered.
 	 */
 	public static function register_frontend_assets(): void {
+		$registry         = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		$has_adapter      = $registry instanceof AdapterRegistry && $registry->has_active();
+		$use_core_styles  = ! $has_adapter || $registry->should_enqueue_core_styles();
+		$use_core_scripts = ! $has_adapter || $registry->should_enqueue_core_scripts();
+
 		$base_url = defined( 'NEORA_CORE_URL' ) ? NEORA_CORE_URL : '';
 		$version  = defined( 'NEORA_CORE_VERSION' ) ? NEORA_CORE_VERSION : '0.1.0';
 		$css_ver  = defined( 'NEORA_CORE_PATH' ) && is_file( NEORA_CORE_PATH . 'assets/frontend/neora-auth-account.css' )
@@ -302,7 +309,7 @@ final class AuthModule implements ModuleMetadataInterface {
 			? (string) filemtime( NEORA_CORE_PATH . 'assets/frontend/neora-auth-account.js' )
 			: $version;
 
-		if ( function_exists( 'wp_register_style' ) ) {
+		if ( $use_core_styles && function_exists( 'wp_register_style' ) ) {
 			wp_register_style(
 				self::FRONTEND_HANDLE,
 				$base_url . 'assets/frontend/neora-auth-account.css',
@@ -311,7 +318,7 @@ final class AuthModule implements ModuleMetadataInterface {
 			);
 		}
 
-		if ( function_exists( 'wp_register_script' ) ) {
+		if ( $use_core_scripts && function_exists( 'wp_register_script' ) ) {
 			wp_register_script(
 				self::FRONTEND_HANDLE,
 				$base_url . 'assets/frontend/neora-auth-account.js',
@@ -337,11 +344,20 @@ final class AuthModule implements ModuleMetadataInterface {
 		neora_enqueue_ui();
 		self::register_frontend_assets();
 
-		if ( function_exists( 'wp_enqueue_style' ) ) {
+		$registry         = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		$has_adapter      = $registry instanceof AdapterRegistry && $registry->has_active();
+		$use_core_styles  = ! $has_adapter || $registry->should_enqueue_core_styles();
+		$use_core_scripts = ! $has_adapter || $registry->should_enqueue_core_scripts();
+
+		if ( $use_core_styles && function_exists( 'wp_enqueue_style' ) ) {
 			wp_enqueue_style( self::FRONTEND_HANDLE );
 		}
-		if ( function_exists( 'wp_enqueue_script' ) ) {
+		if ( $use_core_scripts && function_exists( 'wp_enqueue_script' ) ) {
 			wp_enqueue_script( self::FRONTEND_HANDLE );
+		} elseif ( $has_adapter ) {
+			$assets = neora_frontend_assets();
+			$assets->enqueue_sdk();
+			$assets->localize_sdk_auth_config( self::get_frontend_auth_config() );
 		}
 	}
 
@@ -531,12 +547,156 @@ final class AuthModule implements ModuleMetadataInterface {
 	}
 
 	/**
+	 * Build an immutable view model for the authentication surface.
+	 *
+	 * @param array<string, mixed> $args Rendering configuration.
+	 */
+	public function build_auth_view_model( array $args = [] ): AuthViewModel {
+		$mode            = 'modal' === strtolower( trim( (string) ( $args['mode'] ?? 'card' ) ) ) ? 'modal' : 'card';
+		$theme           = (string) ( $args['theme'] ?? '' );
+		$redirect        = self::sanitize_redirect_url( (string) ( $args['redirect'] ?? '' ), '' );
+		$modal_id        = (string) ( $args['id'] ?? 'neora-auth-modal' );
+		$show_when_in    = ! in_array( strtolower( (string) ( $args['show_when_logged_in'] ?? 'yes' ) ), [ '0', 'false', 'no' ], true );
+		$logged_in       = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
+		$visible         = ! ( $logged_in && ! $show_when_in );
+		$frontend_assets = neora_frontend_assets();
+		$is_rtl          = $frontend_assets->is_rtl();
+		$direction       = $frontend_assets->get_direction();
+		$resolved_theme  = in_array( $theme, [ 'light', 'dark' ], true ) ? $theme : $frontend_assets->get_theme_variant();
+
+		$branding   = function_exists( 'neora_branding_service' ) ? neora_branding_service() : null;
+		$brand_name = $branding ? $branding->get_display_brand_name() : __( 'Neora Core', 'neora-core' );
+		$monogram   = $branding ? $branding->get_monogram( $brand_name ) : 'N';
+		$logo_url   = function_exists( 'neora_get_brand_logo_url' ) ? neora_get_brand_logo_url() : '';
+
+		$title    = '' !== trim( (string) ( $args['title'] ?? '' ) )
+			? (string) $args['title']
+			: __( 'Sign In or Register', 'neora-core' );
+		$subtitle = '' !== trim( (string) ( $args['subtitle'] ?? '' ) )
+			? (string) $args['subtitle']
+			: __( 'Choose Mobile OTP, Email, Passkey, or Google to sign in securely.', 'neora-core' );
+
+		$trigger_label   = '' !== trim( (string) ( $args['trigger_label'] ?? '' ) )
+			? (string) $args['trigger_label']
+			: $title;
+		$trigger_variant = (string) ( $args['trigger_variant'] ?? 'primary' );
+
+		$user_data = [
+			'id'           => 0,
+			'display_name' => '',
+			'mobile'       => '',
+			'account_url'  => function_exists( 'neora_account_url' ) ? neora_account_url() : '',
+			'logout_url'   => function_exists( 'wp_logout_url' ) ? (string) wp_logout_url() : '',
+		];
+		if ( $logged_in ) {
+			$user_id   = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+			$user_obj  = $user_id > 0 && function_exists( 'get_userdata' ) ? get_userdata( $user_id ) : null;
+			$user_data = [
+				'id'           => $user_id,
+				'display_name' => is_object( $user_obj ) && ! empty( $user_obj->display_name ) ? (string) $user_obj->display_name : __( 'Member', 'neora-core' ),
+				'mobile'       => function_exists( 'neora_get_user_mobile' ) ? neora_get_user_mobile( $user_id, 'local' ) : '',
+				'account_url'  => function_exists( 'neora_account_url' ) ? neora_account_url() : '',
+				'logout_url'   => function_exists( 'wp_logout_url' ) ? (string) wp_logout_url() : '',
+			];
+		}
+
+		$auth_settings  = AuthSettings::get_settings();
+		$google_enabled = AuthSettings::is_google_enabled();
+		$google_mode    = $google_enabled ? AuthSettings::get_effective_google_mode() : 'gis_popup';
+		$raw_g_label    = (string) ( $auth_settings['google_button_label'] ?? __( 'Continue with Google', 'neora-core' ) );
+		$google_label   = function_exists( 'neora_translate_string' ) ? neora_translate_string( $raw_g_label ) : $raw_g_label;
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$magic_token  = isset( $_GET['neora_magic'] ) && is_scalar( $_GET['neora_magic'] )
+			? (string) preg_replace( '/[^a-f0-9]/i', '', (string) $_GET['neora_magic'] )
+			: '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$stepup_token = isset( $_GET['neora_stepup'] ) && is_scalar( $_GET['neora_stepup'] )
+			? (string) preg_replace( '/[^a-f0-9]/i', '', (string) $_GET['neora_stepup'] )
+			: '';
+		$allowed_errors = [ 'google_cancelled', 'google_expired', 'google_failed', 'google_disabled', 'google_role_blocked', 'google_sub_mismatch', 'registration_disabled', 'stepup_unavailable', 'rate_limited' ];
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$raw_err_slug   = isset( $_GET['neora_auth_error'] ) && is_scalar( $_GET['neora_auth_error'] )
+			? ( function_exists( 'sanitize_key' ) ? sanitize_key( (string) $_GET['neora_auth_error'] ) : strtolower( trim( (string) $_GET['neora_auth_error'] ) ) )
+			: '';
+		$auth_err_slug  = in_array( $raw_err_slug, $allowed_errors, true ) ? $raw_err_slug : '';
+
+		$surface = $logged_in ? 'auth_signed_in' : ( 'modal' === $mode ? 'auth_modal' : 'auth' );
+
+		$model = AuthViewModel::from_array(
+			[
+				'surface'         => $surface,
+				'mode'            => $mode,
+				'modal_id'        => $modal_id,
+				'theme'           => $theme,
+				'resolved_theme'  => $resolved_theme,
+				'direction'       => $direction,
+				'is_rtl'          => $is_rtl,
+				'logged_in'       => $logged_in,
+				'visible'         => $visible,
+				'title'           => $title,
+				'subtitle'        => $subtitle,
+				'trigger_label'   => $trigger_label,
+				'trigger_variant' => $trigger_variant,
+				'redirect_url'    => $redirect,
+				'brand'           => [
+					'name'     => $brand_name,
+					'monogram' => $monogram,
+					'logo_url' => $logo_url,
+				],
+				'user'            => $user_data,
+				'methods'         => [
+					'mobile_otp'     => ! empty( $auth_settings['enable_mobile_otp'] ),
+					'email_auth'     => ! empty( $auth_settings['enable_email_auth'] ),
+					'password_login' => ! empty( $auth_settings['enable_password_login'] ),
+					'passkeys'       => ! empty( $auth_settings['enable_passkeys'] ),
+					'google'         => $google_enabled,
+					'google_mode'    => $google_mode,
+					'google_label'   => $google_label,
+				],
+				'phone'           => [
+					'default_country' => PhoneNumber::get_default_country(),
+					'calling_codes'   => PhoneNumber::get_country_calling_codes(),
+				],
+				'tokens'          => [
+					'magic'      => $magic_token,
+					'stepup'     => $stepup_token,
+					'error_slug' => $auth_err_slug,
+				],
+				'config'          => self::get_frontend_auth_config(),
+				'args'            => $args,
+			]
+		);
+
+		if ( function_exists( 'apply_filters' ) ) {
+			$filtered = apply_filters( 'neora_core_auth_view_model', $model, $args );
+			if ( $filtered instanceof AuthViewModel ) {
+				$model = $filtered;
+			}
+		}
+
+		return $model;
+	}
+
+	/**
 	 * Render the glassmorphism SMS OTP card or modal trigger + dialog.
 	 *
 	 * @param array<string, mixed> $args Rendering configuration.
 	 */
 	public function render_auth_surface( array $args = [] ): string {
 		self::enqueue_frontend_assets();
+
+		$registry = function_exists( 'neora_adapter_registry' ) ? neora_adapter_registry() : null;
+		if ( $registry instanceof AdapterRegistry && $registry->has_active( 'auth' ) ) {
+			$adapter = $registry->get();
+			if ( null !== $adapter ) {
+				$model = $this->build_auth_view_model( $args );
+				if ( ! $model->visible ) {
+					return '';
+				}
+				return $adapter->render_auth( $model );
+			}
+		}
 
 		$mode     = 'modal' === strtolower( trim( (string) ( $args['mode'] ?? 'card' ) ) ) ? 'modal' : 'card';
 		$theme    = (string) ( $args['theme'] ?? '' );
