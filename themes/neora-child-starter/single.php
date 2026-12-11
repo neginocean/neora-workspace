@@ -27,11 +27,15 @@ if ( get_option( 'page_for_posts' ) ) {
 		$ns_pid   = (int) get_the_ID();
 		$ns_cats  = get_the_category( $ns_pid );
 		$ns_cname = ( is_array( $ns_cats ) && ! empty( $ns_cats[0]->name ) ) ? (string) $ns_cats[0]->name : __( 'Insights', 'neora-studio' );
+		$ns_mins  = neora_child_estimate_reading_time( $ns_pid );
 		$ns_meta  = sprintf(
-			'%s · %d %s',
+			'%1$s · %2$s',
 			(string) get_the_date(),
-			neora_child_estimate_reading_time( $ns_pid ),
-			__( 'min read', 'neora-studio' )
+			sprintf(
+				/* translators: %d: reading time in minutes. */
+				_n( '%d min read', '%d min read', $ns_mins, 'neora-studio' ),
+				$ns_mins
+			)
 		);
 
 		echo neora_theme_render_component(
@@ -84,9 +88,14 @@ if ( get_option( 'page_for_posts' ) ) {
 					<?php endif; ?>
 				</footer>
 
+				<?php
+				$ns_is_rtl    = function_exists( 'is_rtl' ) && is_rtl();
+				$ns_prev_icon = $ns_is_rtl ? '→' : '←';
+				$ns_next_icon = $ns_is_rtl ? '←' : '→';
+				?>
 				<nav class="ns-article-nav" aria-label="<?php esc_attr_e( 'Adjacent articles', 'neora-studio' ); ?>">
-					<div class="ns-article-nav__prev"><?php previous_post_link( '%link', '← %title' ); ?></div>
-					<div class="ns-article-nav__next"><?php next_post_link( '%link', '%title →' ); ?></div>
+					<div class="ns-article-nav__prev"><?php previous_post_link( '%link', $ns_prev_icon . ' %title' ); ?></div>
+					<div class="ns-article-nav__next"><?php next_post_link( '%link', '%title ' . $ns_next_icon ); ?></div>
 				</nav>
 
 				<?php if ( comments_open() || get_comments_number() ) : ?>

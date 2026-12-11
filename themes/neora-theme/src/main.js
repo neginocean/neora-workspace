@@ -3,6 +3,7 @@
  */
 
 import { initNavigation } from './modules/navigation.js';
+import { initThemeMode } from './modules/theme.js';
 
 export const NEORA_THEME_VERSION = '0.1.0';
 
@@ -22,6 +23,13 @@ export function bootNeoraTheme(root = document) {
 	root.documentElement.setAttribute('data-neora-theme-ready', '1');
 	root.documentElement.setAttribute('data-neora-motion', resolveMotionPreference(root));
 	initNavigation(root);
+	const themeController = initThemeMode(root);
+	if (typeof globalThis !== 'undefined' && themeController) {
+		globalThis.NeoraTheme = {
+			...(globalThis.NeoraTheme || {}),
+			theme: themeController,
+		};
+	}
 
 	return true;
 }

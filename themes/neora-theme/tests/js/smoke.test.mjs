@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NEORA_THEME_VERSION, bootNeoraTheme } from '../../src/main.js';
 import { initNavigation } from '../../src/modules/navigation.js';
+import { initThemeMode, resolveEffectiveTheme } from '../../src/modules/theme.js';
 import { initModals } from '../../src/components/modal.js';
 import { initCoreAuthSurfaces, setAuthStatus } from '../../src/components/core-auth.js';
 
@@ -331,3 +332,150 @@ test('Core auth JS bridge forwards country on OTP request and emits auth success
 	assert.equal(emitted[0].name, 'neora:auth-success');
 	ctrl.destroy();
 });
+
+test('Phase 1 dark mode tokens exist and initThemeMode toggles, persists, and syncs Core surfaces', () => {
+	const schema = JSON.parse(
+		fs.readFileSync(path.join(themeRoot, 'design-system/tokens.default.json'), 'utf8')
+	);
+	assert.equal(typeof schema.themes?.dark, 'object');
+	assert.equal(schema.themes.dark['color-surface'], '#0b1220');
+
+	const docAttrs = new Map();
+	const docStyle = { colorScheme: '' };
+	const btnAttrs = new Map();
+	const btnListeners = new Map();
+	const labelEl = { textContent: 'Dark' };
+	const toggleBtn = {
+		setAttribute: (k, v) => btnAttrs.set(k, v),
+		getAttribute: (k) => btnAttrs.get(k) ?? null,
+		removeAttribute: (k) => btnAttrs.delete(k),
+		querySelector: (sel) => (sel === '[data-neora-theme-label]' ? labelEl : null),
+		addEventListener: (t, fn) => btnListeners.set(t, fn),
+		removeEventListener: (t) => btnListeners.delete(t),
+	};
+	const coreAttrs = new Map([['data-neora-theme', 'light']]);
+	const coreSurface = {
+		getAttribute: (k) => coreAttrs.get(k) ?? null,
+		setAttribute: (k, v) => coreAttrs.set(k, v),
+	};
+
+	const promotedDrawerAttrs = new Map([['data-neora-theme', 'light']]);
+	const promotedDrawer = {
+		getAttribute: (k) => promotedDrawerAttrs.get(k) ?? null,
+		setAttribute: (k, v) => promotedDrawerAttrs.set(k, v),
+	};
+
+	const store = new Map();
+	const storage = {
+		getItem: (k) => (store.has(k) ? store.get(k) : null),
+		setItem: (k, v) => store.set(k, v),
+	};
+
+	const fakeDoc = {
+		documentElement: {
+			style: docStyle,
+			setAttribute: (k, v) => docAttrs.set(k, v),
+			getAttribute: (k) => docAttrs.get(k) ?? null,
+		},
+		defaultView: {
+			matchMedia: (q) => ({
+				matches: q.includes('prefers-color-scheme: dark'),
+				addEventListener: () => {},
+				removeEventListener: () => {},
+			}),
+		},
+		querySelectorAll: (sel) => {
+			if (sel === '[data-neora-theme-toggle]') return [toggleBtn];
+			if (sel.includes('[data-neora-surface]')) return [coreSurface, promotedDrawer];
+			return [];
+		},
+		querySelector: () => null,
+	};
+
+	assert.equal(resolveEffectiveTheme('auto', fakeDoc), 'dark');
+
+	const ctrl = initThemeMode(fakeDoc, { storage, initialMode: 'light' });
+	assert.ok(ctrl);
+	assert.equal(docAttrs.get('data-neora-theme'), 'light');
+	assert.equal(docStyle.colorScheme, 'light');
+
+	btnListeners.get('click')();
+	assert.equal(docAttrs.get('data-neora-theme'), 'dark');
+	assert.equal(docStyle.colorScheme, 'dark');
+	assert.equal(store.get('neora-theme-preference'), 'dark');
+	assert.equal(btnAttrs.get('aria-pressed'), 'true');
+	assert.equal(labelEl.textContent, 'Light');
+	assert.equal(coreAttrs.get('data-neora-theme'), 'dark');
+	assert.equal(promotedDrawerAttrs.get('data-neora-theme'), 'dark');
+
+	ctrl.destroy();
+});
+
+test('Phase 4 parent theme supplies fa_IR translations, RTL Persian fonts, and localized auth labels', async () => {
+	for (const rel of [
+		'languages/neora-theme.pot',
+		'languages/fa_IR.po',
+		'languages/fa_IR.mo',
+		'languages/fa_IR.l10n.php',
+	]) {
+		assert.equal(fs.existsSync(path.join(themeRoot, rel)), true, `Missing ${rel}`);
+	}
+
+	const schema = JSON.parse(
+		fs.readFileSync(path.join(themeRoot, 'design-system/tokens.default.json'), 'utf8')
+	);
+	assert.match(schema.directions?.rtl?.['font-sans'] || '', /Vazirmatn/);
+	assert.match(schema.directions?.rtl?.['font-heading'] || '', /Vazirmatn/);
+
+	const statusEl = {
+		textContent: '',
+		setAttribute: () => {},
+		removeAttribute: () => {},
+	};
+	const mobileInput = { value: '09123456789', getAttribute: () => 'IR' };
+	const codeInput = { value: '123456' };
+	const otpRequestForm = {
+		getAttribute: () => 'otp-request',
+		querySelector: () => mobileInput,
+	};
+	const otpVerifyForm = {
+		getAttribute: () => 'otp-verify',
+		querySelector: () => codeInput,
+		removeAttribute: () => {},
+	};
+	const listeners = new Map();
+	const surface = {
+		getAttribute: () => '',
+		querySelector: (sel) => {
+			if (sel === '[data-neora-auth-status]') return statusEl;
+			if (sel === '[data-neora-auth-form="otp-verify"]') return otpVerifyForm;
+			return null;
+		},
+		addEventListener: (t, fn) => listeners.set(t, fn),
+		removeEventListener: () => {},
+	};
+	let shouldFail = false;
+	const sdk = {
+		getConfig: () => ({ restBase: 'https://example.test/wp-json/neora/v1' }),
+		requestJson: async () => {
+			if (shouldFail) throw new Error('');
+			return { ok: true };
+		},
+	};
+	const ctrl = initCoreAuthSurfaces({ querySelectorAll: () => [surface] }, sdk, {
+		labels: {
+			verificationSent: 'کد تأیید ارسال شد.',
+			signedInSuccess: 'ورود با موفقیت انجام شد.',
+			authFailed: 'احراز هویت ناموفق بود.',
+		},
+	});
+	await listeners.get('submit')({ target: otpRequestForm, preventDefault() {} });
+	assert.equal(statusEl.textContent, 'کد تأیید ارسال شد.');
+	await listeners.get('submit')({ target: otpVerifyForm, preventDefault() {} });
+	assert.equal(statusEl.textContent, 'ورود با موفقیت انجام شد.');
+	shouldFail = true;
+	await listeners.get('submit')({ target: otpVerifyForm, preventDefault() {} });
+	assert.equal(statusEl.textContent, 'احراز هویت ناموفق بود.');
+	ctrl.destroy();
+});
+

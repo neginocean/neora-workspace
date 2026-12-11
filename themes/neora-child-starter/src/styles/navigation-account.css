@@ -1,0 +1,398 @@
+/* Neora Studio — Header Hierarchy, Responsive Navigation & Account Portal Layering */
+
+.neora-site-header.ns-header[data-ns-scrolled="1"] {
+	background: rgb(255 255 255 / 92%);
+	border-block-end-color: var(--neora-color-border, #d7e4f3);
+	box-shadow: 0 10px 30px rgb(20 36 59 / 6%);
+}
+
+.ns-nav {
+	flex: 1 1 auto;
+	justify-content: center;
+}
+
+.ns-nav__mobile-head {
+	display: none;
+}
+
+.ns-nav-backdrop {
+	display: none;
+}
+
+.ns-nav__list > li {
+	position: relative;
+}
+
+.ns-nav__list a:focus-visible {
+	outline: 2px solid var(--neora-color-primary, #4f8df7);
+	outline-offset: 2px;
+}
+
+/* Submenu depth 2 dropdown (desktop) */
+.ns-nav__list .sub-menu {
+	position: absolute;
+	inset-block-start: calc(100% + 0.5rem);
+	inset-inline-start: -0.75rem;
+	z-index: 75;
+	display: none;
+	min-inline-size: 13.5rem;
+	margin: 0;
+	padding-block: 0.45rem;
+	padding-inline: 0.45rem;
+	list-style: none;
+	border: 1px solid var(--neora-color-border, #dce6f3);
+	border-radius: 1rem;
+	background: rgb(255 255 255 / 96%);
+	backdrop-filter: blur(18px);
+	box-shadow: 0 18px 40px rgb(20 36 59 / 10%);
+}
+
+.ns-nav__list .menu-item-has-children:hover > .sub-menu,
+.ns-nav__list .menu-item-has-children:focus-within > .sub-menu {
+	display: grid;
+	gap: 0.15rem;
+}
+
+.ns-nav__list .sub-menu a {
+	display: flex;
+	inline-size: 100%;
+	padding-block: 0.55rem;
+	padding-inline: 0.85rem;
+	border-radius: 0.65rem;
+	font-size: 0.8125rem;
+}
+
+.ns-nav__list .sub-menu a:hover {
+	background: var(--neora-color-surface-muted, #f3f8ff);
+}
+
+/* Polylang compact language switcher */
+.ns-lang-switch {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.15rem;
+	padding: 0.2rem;
+	border: 1px solid var(--neora-color-border, #d7e4f3);
+	border-radius: 999px;
+	background: var(--neora-color-surface, #fff);
+}
+
+.ns-lang-switch__item {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 2rem;
+	min-block-size: 2rem;
+	padding-inline: 0.5rem;
+	border-radius: 999px;
+	color: var(--neora-color-text-muted, #54657b);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-decoration: none;
+	transition:
+		background-color 0.2s var(--neora-easing-standard, ease),
+		color 0.2s var(--neora-easing-standard, ease);
+}
+
+.ns-lang-switch__item:hover {
+	color: var(--neora-color-text, #14243b);
+}
+
+.ns-lang-switch__item.is-current {
+	background: var(--neora-color-primary, #4f8df7);
+	color: #fff;
+}
+
+.ns-header__account {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-block-size: 2.5rem;
+	padding-inline: 0.75rem;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	white-space: nowrap;
+}
+
+.ns-header__account.is-active {
+	border-color: var(--neora-color-border, #cfe0f6);
+	background: var(--neora-color-surface-muted, #eef5ff);
+	color: var(--neora-color-primary, #4f8df7);
+}
+
+.ns-lang-switch__item:focus-visible,
+.ns-header__account:focus-visible,
+.ns-nav__mobile-close:focus-visible,
+.ns-nav-toggle:focus-visible,
+.ns-theme-toggle:focus-visible {
+	outline: 2px solid var(--neora-color-primary, #4f8df7);
+	outline-offset: 2px;
+}
+
+/* Animated mobile menu trigger icon */
+.ns-nav-toggle__lines {
+	transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ns-nav-toggle[aria-expanded="true"] .ns-nav-toggle__lines {
+	background: transparent;
+	box-shadow: none;
+}
+
+.ns-nav-toggle[aria-expanded="true"] .ns-nav-toggle__lines::before,
+.ns-nav-toggle[aria-expanded="true"] .ns-nav-toggle__lines::after {
+	content: "";
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	inline-size: 14px;
+	block-size: 2px;
+	border-radius: 2px;
+	background: currentcolor;
+}
+
+.ns-nav-toggle[aria-expanded="true"] .ns-nav-toggle__lines::before {
+	transform: rotate(45deg);
+}
+
+.ns-nav-toggle[aria-expanded="true"] .ns-nav-toggle__lines::after {
+	transform: rotate(-45deg);
+}
+
+/* Account Page Shell — Zero Containing-Block / Stacking-Context Traps */
+.ns-home.ns-page-account {
+	overflow: visible;
+}
+
+.ns-page-account .ns-account-band {
+	padding-block: clamp(2.5rem, 5vi, 4.75rem);
+}
+
+.ns-account-shell {
+	position: static;
+	overflow: visible;
+	transform: none;
+	filter: none;
+	backdrop-filter: none;
+	isolation: auto;
+	z-index: auto;
+	padding: clamp(1.25rem, 3vi, 2.5rem);
+	border: 1px solid rgb(79 141 247 / 16%);
+	border-radius: var(--neora-radius-lg, 1.5rem);
+	background: linear-gradient(180deg, rgb(255 255 255 / 96%) 0%, rgb(247 250 255 / 94%) 100%);
+	box-shadow: 0 24px 64px rgb(20 36 59 / 5%), inset 0 1px 0 rgb(255 255 255 / 90%);
+}
+
+/* Dark theme adjustments */
+:root[data-neora-theme="dark"] .neora-site-header.ns-header[data-ns-scrolled="1"] {
+	background: rgb(10 17 30 / 94%);
+	border-block-end-color: var(--neora-studio-line, #1e304d);
+	box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+}
+
+:root[data-neora-theme="dark"] .ns-nav__list .sub-menu {
+	background: rgb(16 27 46 / 98%);
+	border-color: var(--neora-studio-line, #1e304d);
+	box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
+}
+
+:root[data-neora-theme="dark"] .ns-nav__list .sub-menu a:hover {
+	background: var(--neora-studio-surface-elevated, #16243b);
+}
+
+:root[data-neora-theme="dark"] .ns-lang-switch {
+	background: var(--neora-studio-surface-elevated, #16243b);
+	border-color: var(--neora-studio-line, #1e304d);
+}
+
+:root[data-neora-theme="dark"] .ns-lang-switch__item {
+	color: var(--neora-studio-muted, #97abca);
+}
+
+:root[data-neora-theme="dark"] .ns-lang-switch__item:hover {
+	color: var(--neora-studio-ink, #edf3fc);
+}
+
+:root[data-neora-theme="dark"] .ns-lang-switch__item.is-current {
+	background: var(--neora-studio-blue, #6aa3ff);
+	color: #081221;
+}
+
+:root[data-neora-theme="dark"] .ns-header__account.is-active {
+	border-color: rgb(106 163 255 / 35%);
+	background: rgb(22 36 59 / 90%);
+	color: var(--neora-studio-blue, #6aa3ff);
+}
+
+:root[data-neora-theme="dark"] .ns-account-shell {
+	border-color: rgb(106 163 255 / 22%);
+	background: linear-gradient(180deg, rgb(16 27 46 / 96%) 0%, rgb(11 19 34 / 94%) 100%);
+	box-shadow: 0 24px 64px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+/* Tablet tightening so desktop bar stays single-row */
+@media (width <= 1160px) {
+	.ns-header__inner {
+		gap: 1rem;
+	}
+
+	.ns-nav__list {
+		gap: 1.15rem;
+	}
+
+	.ns-header__actions {
+		gap: 0.65rem;
+	}
+}
+
+/* Mobile & small-tablet navigation drawer */
+@media (width <= 960px) {
+	html[data-ns-mobile-nav-open="1"],
+	html[data-ns-mobile-nav-open="1"] body {
+		overflow: hidden;
+	}
+
+	.ns-nav-backdrop[data-ns-nav-backdrop="1"] {
+		position: fixed;
+		inset: 0;
+		z-index: 55;
+		display: block;
+		background: rgb(10 17 30 / 42%);
+		backdrop-filter: blur(4px);
+	}
+
+	.ns-nav-backdrop[hidden] {
+		display: none;
+	}
+
+	.ns-nav {
+		z-index: 70;
+		max-block-size: calc(100dvb - 4.5rem);
+		overflow-block: auto;
+		overscroll-behavior: contain;
+	}
+
+	.ns-nav__mobile-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding-block-end: 0.75rem;
+		border-block-end: 1px solid var(--neora-color-border, #e6edf5);
+	}
+
+	.ns-nav__mobile-title {
+		color: var(--neora-color-text-muted, #78869a);
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.ns-nav__mobile-close {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+		border: 1px solid var(--neora-color-border, #dce6f3);
+		border-radius: 999px;
+		background: var(--neora-color-surface, #fff);
+		color: var(--neora-color-text, #14243b);
+		cursor: pointer;
+	}
+
+	.ns-nav__list a {
+		min-block-size: 2.75rem;
+		padding-inline: 0.25rem;
+	}
+
+	.ns-nav__list .sub-menu {
+		position: static;
+		display: grid;
+		gap: 0.25rem;
+		min-inline-size: 0;
+		margin-block: 0.25rem 0.5rem;
+		margin-inline-start: 0.75rem;
+		padding-block: 0.25rem;
+		padding-inline: 0.75rem 0;
+		border: 0;
+		border-inline-start: 2px solid var(--neora-color-border, #dce6f3);
+		border-radius: 0;
+		background: transparent;
+		backdrop-filter: none;
+		box-shadow: none;
+	}
+
+	.ns-nav__list .sub-menu a {
+		min-block-size: 2.4rem;
+		padding-inline: 0.35rem;
+		font-size: 0.92rem;
+	}
+
+	.ns-nav__mobile-actions {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 1rem;
+		padding-block-start: 0.75rem;
+	}
+
+	.ns-nav__mobile-tools,
+	.ns-nav__mobile-links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.ns-nav__mobile-links .ns-header__cta {
+		flex: 1 1 11rem;
+		justify-content: center;
+	}
+
+	:root[data-neora-theme="dark"] .ns-nav__mobile-head {
+		border-block-end-color: var(--neora-studio-line, #1e304d);
+	}
+
+	:root[data-neora-theme="dark"] .ns-nav__mobile-title {
+		color: var(--neora-studio-muted, #97abca);
+	}
+
+	:root[data-neora-theme="dark"] .ns-nav__mobile-close {
+		background: var(--neora-studio-surface-elevated, #16243b);
+		border-color: var(--neora-studio-line, #1e304d);
+		color: var(--neora-studio-ink, #edf3fc);
+	}
+
+	:root[data-neora-theme="dark"] .ns-nav__list .sub-menu {
+		background: transparent;
+		border-inline-start-color: var(--neora-studio-line, #1e304d);
+		box-shadow: none;
+	}
+}
+
+/* Remove cramped outer card chrome on mobile Account portal */
+@media (width <= 899px) {
+	.ns-page-account .ns-account-band {
+		padding-block: 1.25rem 2.75rem;
+	}
+
+	.ns-account-shell {
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	:root[data-neora-theme="dark"] .ns-account-shell {
+		background: transparent;
+		box-shadow: none;
+	}
+}
+
+[dir="rtl"] .ns-nav__mobile-title {
+	letter-spacing: 0;
+}

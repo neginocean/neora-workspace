@@ -61,10 +61,35 @@
 	color: inherit;
 }
 
+.neora-site-header__tools {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--neora-space-xs, 0.5rem);
+}
+
+.neora-theme-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--neora-space-2xs, 0.25rem);
+	min-block-size: 2.5rem;
+	padding-block: var(--neora-space-xs, 0.5rem);
+	padding-inline: var(--neora-space-sm, 0.75rem);
+	border: 1px solid var(--neora-color-border-strong, var(--neora-color-border, #d1d5db));
+	border-radius: var(--neora-button-radius, var(--neora-radius-sm, 0.25rem));
+	background-color: var(--neora-color-surface, transparent);
+	color: var(--neora-color-text, inherit);
+	font-size: var(--neora-text-xs, 0.75rem);
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: border-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease), background-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease);
+}
+
 .neora-nav-toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--neora-space-xs, 0.5rem);
+	min-block-size: 2.5rem;
 	padding-block: var(--neora-space-xs, 0.5rem);
 	padding-inline: var(--neora-space-sm, 0.75rem);
 	border: 1px solid var(--neora-color-border-strong, var(--neora-color-border, #d1d5db));

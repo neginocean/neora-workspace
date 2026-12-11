@@ -1,0 +1,505 @@
+/* Neora Studio — Homepage, Services, Portfolio Cards, Archives & Detail Templates */
+
+.ns-section-head-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1.5rem 2rem;
+	margin-block-end: 3.375rem;
+}
+
+.ns-section-head-row .ns-section-heading {
+	margin-block-end: 0;
+}
+
+.ns-section-more {
+	flex: none;
+	padding-block-end: 0.35rem;
+}
+
+/* Balanced homepage portfolio grid when 4+ live CPT projects are shown */
+.ns-project-grid--balanced {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 3rem 1.75rem;
+}
+
+.ns-portfolio-grid .ns-project .ns-project__visual,
+.ns-related-grid .ns-project .ns-project__visual {
+	aspect-ratio: 4 / 3;
+	min-block-size: 0;
+}
+
+.ns-project-grid--balanced .ns-project:nth-child(2),
+.ns-project-grid--balanced .ns-project:nth-child(3) {
+	inline-size: 100%;
+	margin-block-start: 0;
+}
+
+.ns-project-grid--balanced .ns-project .ns-project__visual,
+.ns-project-grid--balanced .ns-project:nth-child(2) .ns-project__visual,
+.ns-project-grid--balanced .ns-project:nth-child(3) .ns-project__visual {
+	aspect-ratio: 4 / 3;
+	min-block-size: 0;
+}
+
+/* CoverImageHelper Fit Semantics (`auto`, `cover`, `contain`) */
+.ns-media-fit {
+	position: relative;
+	overflow: hidden;
+	background: var(--neora-color-surface-subtle, #edf5ff);
+}
+
+.ns-media-fit img,
+.ns-media-fit .ns-service__img,
+.ns-media-fit .ns-project__img,
+.ns-media-fit .ns-project-showcase__img {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+	transition: transform 0.55s var(--neora-easing-standard, cubic-bezier(0.2, 0.75, 0.25, 1));
+}
+
+.ns-media-fit--contain {
+	display: grid;
+	place-items: center;
+	padding: 1.5rem;
+	background: linear-gradient(160deg, #f3f8ff 0%, #e7f0fc 100%);
+}
+
+.ns-media-fit--contain img,
+.ns-media-fit--contain .ns-service__img,
+.ns-media-fit--contain .ns-project__img,
+.ns-media-fit--contain .ns-project-showcase__img {
+	max-inline-size: 100%;
+	max-block-size: 100%;
+	object-fit: contain;
+}
+
+.ns-project:hover .ns-media-fit--cover .ns-project__img,
+.ns-project:hover .ns-media-fit--auto .ns-project__img,
+.ns-service--linked:hover .ns-media-fit--cover .ns-service__img,
+.ns-service--linked:hover .ns-media-fit--auto .ns-service__img {
+	transform: scale(1.03);
+}
+
+.ns-project:hover .ns-media-fit--contain .ns-project__img,
+.ns-service--linked:hover .ns-media-fit--contain .ns-service__img {
+	transform: scale(1.04);
+}
+
+/* Portfolio visual media & clean typographic fallback (real projects without covers) */
+.ns-project__visual--media .ns-project__number {
+	padding-block: 0.35rem;
+	padding-inline: 0.7rem;
+	border-radius: 999px;
+	background: rgb(20 36 59 / 68%);
+	color: #fff;
+	backdrop-filter: blur(8px);
+}
+
+.ns-project__visual--editorial {
+	background: linear-gradient(155deg, #f3f7fd 0%, #e5effc 56%, #d9e7fa 100%);
+	border: 1px solid #dce6f3;
+}
+
+.ns-project__visual--editorial .ns-project__number {
+	color: #5b6d85;
+}
+
+.ns-project__visual--editorial .ns-project__arrow {
+	border-color: rgb(20 36 59 / 22%);
+	color: #14243b;
+}
+
+.ns-project-monogram {
+	display: grid;
+	gap: 0.75rem;
+	align-content: center;
+	justify-items: start;
+	inline-size: 100%;
+	block-size: 100%;
+	padding-block: 2.5rem;
+	padding-inline: 2rem;
+}
+
+.ns-project-monogram__cat {
+	color: var(--neora-color-primary, #4f8df7);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.ns-project-monogram__title {
+	color: #14243b;
+	font-size: clamp(1.5rem, 2.8vi, 2.35rem);
+	font-weight: 500;
+	letter-spacing: -0.04em;
+	line-height: 1.12;
+}
+
+/* Service Cards Grid & Linked Cover Cards */
+.ns-services-cards-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.5rem;
+}
+
+.ns-service {
+	color: inherit;
+	text-decoration: none;
+}
+
+.ns-service--has-media,
+.ns-services-cards-grid .ns-service {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	padding: 0;
+	border: 1px solid #dce6f3;
+	border-radius: 1.25rem;
+	background: #fff;
+	transition:
+		transform 0.3s var(--neora-easing-standard, ease),
+		border-color 0.3s var(--neora-easing-standard, ease),
+		box-shadow 0.3s var(--neora-easing-standard, ease);
+}
+
+.ns-services-cards-grid .ns-service + .ns-service {
+	padding-inline-start: 0;
+	border-inline-start: 1px solid #dce6f3;
+}
+
+.ns-services-cards-grid .ns-service:hover {
+	transform: translateY(-4px);
+	border-color: rgb(79 141 247 / 42%);
+	box-shadow: 0 20px 48px rgb(20 36 59 / 7%);
+}
+
+.ns-service__media {
+	aspect-ratio: 16 / 10;
+	border-block-end: 1px solid #e6edf5;
+}
+
+.ns-service__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+}
+
+.ns-service--has-media .ns-service__body,
+.ns-services-cards-grid .ns-service__body {
+	padding-block: 1.5rem 1.75rem;
+	padding-inline: 1.5rem;
+}
+
+.ns-service__meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+}
+
+.ns-service__cat {
+	color: var(--neora-color-primary, #4f8df7);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.ns-service__code {
+	padding-block: 0.15rem;
+	padding-inline: 0.5rem;
+	border: 1px solid #dce6f3;
+	border-radius: 6px;
+	color: #5c6e85;
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+}
+
+.ns-service--linked .ns-service__arrow {
+	transition: transform 0.25s var(--neora-easing-standard, ease);
+}
+
+.ns-service--linked:hover .ns-service__arrow {
+	transform: translate(2px, -2px);
+}
+
+.ns-service--has-media .ns-service__top,
+.ns-services-cards-grid .ns-service__top {
+	margin-block-end: 1.5rem;
+}
+
+.ns-service--has-media .ns-service__copy,
+.ns-services-cards-grid .ns-service__copy {
+	min-block-size: 0;
+	margin-block-end: 1.25rem;
+}
+
+.ns-service__list {
+	margin-block-end: 1.25rem;
+}
+
+.ns-service__foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-block-start: auto;
+	padding-block-start: 1rem;
+	border-block-start: 1px solid #e6edf5;
+}
+
+.ns-service__price {
+	color: #14243b;
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
+.ns-service__cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin-inline-start: auto;
+	color: #14243b;
+	font-size: 0.78rem;
+	font-weight: 600;
+}
+
+.ns-service--linked:focus-visible {
+	outline: 2px solid var(--neora-color-primary, #4f8df7);
+	outline-offset: 3px;
+}
+
+/* Homepage Trust & Engineering Standards Grid */
+.ns-trust-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.5rem;
+	margin-block-start: 3.5rem;
+}
+
+.ns-trust-card {
+	padding-block: clamp(1.4rem, 2.4vi, 2rem);
+	padding-inline: clamp(1.4rem, 2.4vi, 2rem);
+}
+
+.ns-trust-card__num {
+	display: inline-block;
+	margin-block-end: 1rem;
+	color: var(--neora-color-primary, #4f8df7);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+}
+
+.ns-trust-card h3 {
+	margin-block: 0 0.65rem;
+	margin-inline: 0;
+	color: #14243b;
+	font-size: 1.15rem;
+	font-weight: 600;
+	letter-spacing: -0.025em;
+}
+
+.ns-trust-card p {
+	margin: 0;
+	color: #6b7a90;
+	font-size: 0.85rem;
+	line-height: 1.75;
+}
+
+/* Single Service & Single Portfolio Detail Extensions */
+.ns-services-archive,
+.ns-service-single {
+	background: #fff;
+}
+
+.ns-service-showcase {
+	margin-block-end: 3.25rem;
+}
+
+.ns-service-pillars {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.5rem;
+}
+
+.ns-structured-list {
+	display: grid;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ns-structured-list li {
+	position: relative;
+	padding-inline-start: 1.25rem;
+	color: #26364b;
+	font-size: 0.92rem;
+	line-height: 1.7;
+}
+
+.ns-structured-list li::before {
+	position: absolute;
+	inset-inline-start: 0;
+	color: var(--neora-color-primary, #4f8df7);
+	content: "—";
+}
+
+.ns-outcomes-box {
+	padding-block: clamp(1.5rem, 3vi, 2.25rem);
+	padding-inline: clamp(1.5rem, 3vi, 2.25rem);
+}
+
+.ns-project-gallery {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.25rem;
+}
+
+.ns-project-gallery__item {
+	margin: 0;
+	overflow: hidden;
+	border: 1px solid #e6edf5;
+	border-radius: 0.85rem;
+	aspect-ratio: 16 / 10;
+	background: #f5f9ff;
+}
+
+.ns-project-gallery__img {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.ns-related-services {
+	margin-block-end: 1.5rem;
+	padding-block-end: 1.5rem;
+	border-block-end: 1px solid #e6edf5;
+}
+
+.ns-button--outline {
+	margin-block-start: 0.75rem;
+	border-color: #cbd8ea;
+	background: transparent;
+	color: #14243b;
+}
+
+.ns-button--outline:hover {
+	border-color: var(--neora-color-primary, #4f8df7);
+	background: rgb(79 141 247 / 6%);
+}
+
+.ns-service-stages {
+	background: #f6f9fd;
+	border-block: 1px solid #e6edf5;
+}
+
+/* Responsive Breakpoints */
+@media (width <= 1024px) {
+	.ns-services-cards-grid,
+	.ns-trust-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (width <= 640px) {
+	.ns-project-grid--balanced,
+	.ns-services-cards-grid,
+	.ns-trust-grid,
+	.ns-service-pillars,
+	.ns-project-gallery {
+		grid-template-columns: 1fr;
+	}
+
+	.ns-section-head-row {
+		margin-block-end: 2.25rem;
+	}
+}
+
+/* RTL Support */
+[dir="rtl"] .ns-service__cat,
+[dir="rtl"] .ns-project-monogram__cat,
+[dir="rtl"] .ns-trust-card__num {
+	letter-spacing: 0;
+}
+
+/* Dark Mode Variants */
+:root[data-neora-theme="dark"] .ns-media-fit {
+	background: var(--neora-studio-surface-elevated, #16243b);
+}
+
+:root[data-neora-theme="dark"] .ns-media-fit--contain {
+	background: linear-gradient(160deg, #16253d 0%, #101c30 100%);
+}
+
+:root[data-neora-theme="dark"] .ns-project__visual--editorial {
+	background: linear-gradient(155deg, #132138 0%, #0f1b2e 56%, #182946 100%);
+	border-color: var(--neora-studio-line, #1e304d);
+}
+
+:root[data-neora-theme="dark"] .ns-project__visual--editorial .ns-project__number,
+:root[data-neora-theme="dark"] .ns-service__code,
+:root[data-neora-theme="dark"] .ns-trust-card p {
+	color: var(--neora-studio-muted, #97abca);
+}
+
+:root[data-neora-theme="dark"] .ns-project__visual--editorial .ns-project__arrow {
+	border-color: rgb(237 243 252 / 24%);
+	color: var(--neora-studio-ink, #edf3fc);
+}
+
+:root[data-neora-theme="dark"] .ns-project-monogram__title,
+:root[data-neora-theme="dark"] .ns-service__price,
+:root[data-neora-theme="dark"] .ns-service__cta,
+:root[data-neora-theme="dark"] .ns-trust-card h3,
+:root[data-neora-theme="dark"] .ns-button--outline {
+	color: var(--neora-studio-ink, #edf3fc);
+}
+
+:root[data-neora-theme="dark"] .ns-service--has-media,
+:root[data-neora-theme="dark"] .ns-services-cards-grid .ns-service {
+	background: var(--neora-studio-surface, #101b2e);
+	border-color: var(--neora-studio-line, #1e304d);
+}
+
+:root[data-neora-theme="dark"] .ns-services-cards-grid .ns-service:hover {
+	border-color: rgb(106 163 255 / 45%);
+	box-shadow: 0 20px 48px rgb(0 0 0 / 35%);
+}
+
+:root[data-neora-theme="dark"] .ns-service__media,
+:root[data-neora-theme="dark"] .ns-service__foot,
+:root[data-neora-theme="dark"] .ns-service__code,
+:root[data-neora-theme="dark"] .ns-project-gallery__item,
+:root[data-neora-theme="dark"] .ns-related-services,
+:root[data-neora-theme="dark"] .ns-service-stages {
+	border-color: var(--neora-studio-line, #1e304d);
+}
+
+:root[data-neora-theme="dark"] .ns-structured-list li {
+	color: var(--neora-studio-text, #d7e2f2);
+}
+
+:root[data-neora-theme="dark"] .ns-services-archive,
+:root[data-neora-theme="dark"] .ns-service-single {
+	background: var(--neora-studio-bg, #0a111e);
+	color: var(--neora-studio-text, #d7e2f2);
+}
+
+:root[data-neora-theme="dark"] .ns-service-stages,
+:root[data-neora-theme="dark"] .ns-project-gallery__item {
+	background: var(--neora-studio-surface, #101b2e);
+}
+
+:root[data-neora-theme="dark"] .ns-button--outline {
+	border-color: var(--neora-studio-line, #1e304d);
+}

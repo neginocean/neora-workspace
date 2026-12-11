@@ -74,10 +74,10 @@
 		0 1px 2px rgba(15, 23, 42, 0.04),
 		0 10px 28px -14px rgba(15, 23, 42, 0.10);
 	--neora-drawer-width: min(312px, 86vw);
-	--neora-z-backdrop: 99980;
-	--neora-z-drawer: 99985;
-	--neora-z-modal: 99990;
-	--neora-z-toast: 99999;
+	--neora-z-backdrop: 100010;
+	--neora-z-drawer: 100020;
+	--neora-z-modal: 100030;
+	--neora-z-toast: 100040;
 
 	--neora-focus-ring: 0 0 0 3px rgba(var(--neora-primary-rgb), 0.24);
 	--neora-transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -882,6 +882,10 @@
 html.neora-ui-scroll-locked,
 html.neora-ui-scroll-locked body {
 	overflow: hidden;
+}
+
+.neora-ui-drawer-portal {
+	position: static;
 }
 
 .neora-ui-drawer__backdrop {

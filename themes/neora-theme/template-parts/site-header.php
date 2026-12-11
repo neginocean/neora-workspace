@@ -25,15 +25,28 @@ $neora_site_name = (string) get_bloginfo( 'name', 'display' );
 			<?php endif; ?>
 		</div>
 
-		<button
-			type="button"
-			class="neora-nav-toggle"
-			data-neora-nav-toggle="1"
-			aria-expanded="false"
-			aria-controls="neora-primary-nav"
-		>
-			<span class="neora-nav-toggle__label"><?php esc_html_e( 'Menu', 'neora-theme' ); ?></span>
-		</button>
+		<div class="neora-site-header__tools">
+			<button
+				type="button"
+				class="neora-theme-toggle"
+				data-neora-theme-toggle="1"
+				aria-pressed="false"
+				aria-label="<?php esc_attr_e( 'Switch to dark mode', 'neora-theme' ); ?>"
+			>
+				<span class="neora-theme-toggle__icon" aria-hidden="true">◐</span>
+				<span class="neora-theme-toggle__label" data-neora-theme-label="1"><?php esc_html_e( 'Dark', 'neora-theme' ); ?></span>
+			</button>
+
+			<button
+				type="button"
+				class="neora-nav-toggle"
+				data-neora-nav-toggle="1"
+				aria-expanded="false"
+				aria-controls="neora-primary-nav"
+			>
+				<span class="neora-nav-toggle__label"><?php esc_html_e( 'Menu', 'neora-theme' ); ?></span>
+			</button>
+		</div>
 
 		<nav
 			id="neora-primary-nav"

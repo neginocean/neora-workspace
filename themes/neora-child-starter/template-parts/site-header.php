@@ -4,7 +4,7 @@
  *
  * Preserves parent theme navigation hooks ([data-neora-header], [data-neora-nav-toggle],
  * [data-neora-nav]) while applying Neora Studio glassmorphic styling, bounded logo sizing,
- * and automatic studio/account route fallbacks.
+ * bilingual Polylang switcher integration, submenu depth support, and responsive mobile drawer.
  *
  * @package NeoraChildStarter
  */
@@ -15,9 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ns_site_name  = (string) get_bloginfo( 'name', 'display' );
-$ns_home_url   = home_url( '/' );
-$ns_has_logo   = function_exists( 'has_custom_logo' ) && has_custom_logo();
+$ns_site_name = (string) get_bloginfo( 'name', 'display' );
+$ns_home_url  = home_url( '/' );
+$ns_has_logo  = function_exists( 'has_custom_logo' ) && has_custom_logo();
 
 $ns_page_url = static function ( string $template, string $fallback ): string {
 	return function_exists( 'neora_child_get_page_url_by_template' )
@@ -29,18 +29,19 @@ $ns_account_url = function_exists( 'neora_account_url' )
 	? (string) neora_account_url()
 	: $ns_page_url( 'page-templates/template-neora-account.php', '/account/' );
 
-$ns_contact_url = $ns_page_url( 'page-templates/template-neora-contact.php', '/contact/' );
+$ns_contact_url    = $ns_page_url( 'page-templates/template-neora-contact.php', '/contact/' );
+$ns_is_account_cur = is_page_template( 'page-templates/template-neora-account.php' );
 
 $ns_fallback_links = [
 	[
 		'label'  => __( 'Work', 'neora-studio' ),
 		'url'    => $ns_page_url( 'page-templates/template-neora-portfolio.php', '/portfolio/' ),
-		'active' => is_page_template( 'page-templates/template-neora-portfolio.php' ) || is_page_template( 'page-templates/template-neora-project.php' ),
+		'active' => is_page_template( 'page-templates/template-neora-portfolio.php' ) || is_page_template( 'page-templates/template-neora-project.php' ) || is_post_type_archive( 'neora_portfolio' ) || is_singular( 'neora_portfolio' ),
 	],
 	[
 		'label'  => __( 'Services', 'neora-studio' ),
 		'url'    => $ns_page_url( 'page-templates/template-neora-services.php', '/services/' ),
-		'active' => is_page_template( 'page-templates/template-neora-services.php' ),
+		'active' => is_page_template( 'page-templates/template-neora-services.php' ) || is_post_type_archive( 'service' ) || is_singular( 'service' ),
 	],
 	[
 		'label'  => __( 'About', 'neora-studio' ),
@@ -60,6 +61,31 @@ $ns_fallback_links = [
 ];
 
 $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
+
+$ns_languages = [];
+if ( function_exists( 'pll_the_languages' ) ) {
+	$raw_langs = pll_the_languages(
+		[
+			'raw'           => 1,
+			'hide_if_empty' => 0,
+		]
+	);
+	if ( is_array( $raw_langs ) ) {
+		foreach ( $raw_langs as $lang_item ) {
+			if ( ! is_array( $lang_item ) || empty( $lang_item['url'] ) || empty( $lang_item['slug'] ) ) {
+				continue;
+			}
+			$ns_languages[] = [
+				'slug'       => (string) $lang_item['slug'],
+				'name'       => (string) ( $lang_item['name'] ?? strtoupper( (string) $lang_item['slug'] ) ),
+				'url'        => (string) $lang_item['url'],
+				'locale'     => (string) ( $lang_item['locale'] ?? $lang_item['slug'] ),
+				'current'    => ! empty( $lang_item['current_lang'] ),
+			];
+		}
+	}
+}
+$ns_has_lang_switch = count( $ns_languages ) > 1;
 ?>
 <header class="neora-site-header ns-header" data-neora-header="1">
 	<div class="ns-container ns-header__inner">
@@ -69,10 +95,12 @@ $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in()
 			<?php else : ?>
 				<a class="neora-brand__link ns-brand__link" href="<?php echo esc_url( $ns_home_url ); ?>" rel="home">
 					<span class="ns-brand__mark" aria-hidden="true"></span>
-					<span class="ns-brand__text"><?php echo esc_html( '' !== $ns_site_name ? $ns_site_name : 'Neora Studio' ); ?></span>
+					<span class="ns-brand__text"><?php echo esc_html( '' !== $ns_site_name ? $ns_site_name : __( 'Neora Studio', 'neora-studio' ) ); ?></span>
 				</a>
 			<?php endif; ?>
 		</div>
+
+		<div class="ns-nav-backdrop" data-ns-nav-backdrop="1" hidden="hidden" aria-hidden="true"></div>
 
 		<nav
 			id="neora-primary-nav"
@@ -80,6 +108,19 @@ $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in()
 			data-neora-nav="1"
 			aria-label="<?php esc_attr_e( 'Primary Navigation', 'neora-studio' ); ?>"
 		>
+			<div class="ns-nav__mobile-head">
+				<span class="ns-nav__mobile-title"><?php esc_html_e( 'Navigation', 'neora-studio' ); ?></span>
+				<button
+					type="button"
+					class="ns-nav__mobile-close"
+					data-neora-nav-close="1"
+					aria-controls="neora-primary-nav"
+					aria-label="<?php esc_attr_e( 'Close navigation menu', 'neora-studio' ); ?>"
+				>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+				</button>
+			</div>
+
 			<?php
 			if ( has_nav_menu( 'primary' ) ) {
 				wp_nav_menu(
@@ -107,19 +148,91 @@ $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in()
 			?>
 
 			<div class="ns-nav__mobile-actions">
-				<a class="ns-header__account" href="<?php echo esc_url( $ns_account_url ); ?>">
-					<?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?>
-				</a>
-				<a class="ns-button ns-button--dark ns-header__cta" href="<?php echo esc_url( $ns_contact_url ); ?>">
-					<?php esc_html_e( 'Start a Project', 'neora-studio' ); ?>
-					<span aria-hidden="true">↗</span>
-				</a>
+				<div class="ns-nav__mobile-tools">
+					<button
+						type="button"
+						class="ns-theme-toggle"
+						data-neora-theme-toggle="1"
+						aria-pressed="false"
+						aria-label="<?php esc_attr_e( 'Switch to dark mode', 'neora-studio' ); ?>"
+					>
+						<span class="ns-theme-toggle__icon ns-theme-toggle__icon--moon" aria-hidden="true">
+							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+						</span>
+						<span class="ns-theme-toggle__icon ns-theme-toggle__icon--sun" aria-hidden="true">
+							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+						</span>
+						<span class="ns-theme-toggle__label" data-neora-theme-label="1"><?php esc_html_e( 'Dark', 'neora-studio' ); ?></span>
+					</button>
+
+					<?php if ( $ns_has_lang_switch ) : ?>
+						<div class="ns-lang-switch" role="group" aria-label="<?php esc_attr_e( 'Language switcher', 'neora-studio' ); ?>">
+							<?php foreach ( $ns_languages as $ns_lang ) : ?>
+								<a
+									class="ns-lang-switch__item<?php echo $ns_lang['current'] ? ' is-current' : ''; ?>"
+									href="<?php echo esc_url( $ns_lang['url'] ); ?>"
+									hreflang="<?php echo esc_attr( $ns_lang['locale'] ); ?>"
+									lang="<?php echo esc_attr( $ns_lang['locale'] ); ?>"
+									aria-label="<?php echo esc_attr( $ns_lang['name'] ); ?>"
+									<?php echo $ns_lang['current'] ? 'aria-current="true"' : ''; ?>
+								>
+									<?php echo esc_html( 'fa' === strtolower( $ns_lang['slug'] ) ? 'فا' : strtoupper( $ns_lang['slug'] ) ); ?>
+								</a>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
+				</div>
+
+				<div class="ns-nav__mobile-links">
+					<a class="ns-header__account<?php echo $ns_is_account_cur ? ' is-active' : ''; ?>" href="<?php echo esc_url( $ns_account_url ); ?>"<?php echo $ns_is_account_cur ? ' aria-current="page"' : ''; ?>>
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+						<span><?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?></span>
+					</a>
+					<a class="ns-button ns-button--dark ns-header__cta" href="<?php echo esc_url( $ns_contact_url ); ?>">
+						<span><?php esc_html_e( 'Start a Project', 'neora-studio' ); ?></span>
+						<span aria-hidden="true">↗</span>
+					</a>
+				</div>
 			</div>
 		</nav>
 
 		<div class="ns-header__actions">
-			<a class="ns-header__account" href="<?php echo esc_url( $ns_account_url ); ?>">
-				<?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?>
+			<button
+				type="button"
+				class="ns-theme-toggle"
+				data-neora-theme-toggle="1"
+				aria-pressed="false"
+				aria-label="<?php esc_attr_e( 'Switch to dark mode', 'neora-studio' ); ?>"
+			>
+				<span class="ns-theme-toggle__icon ns-theme-toggle__icon--moon" aria-hidden="true">
+					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+				</span>
+				<span class="ns-theme-toggle__icon ns-theme-toggle__icon--sun" aria-hidden="true">
+					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+				</span>
+				<span class="ns-theme-toggle__label ns-sr-only" data-neora-theme-label="1"><?php esc_html_e( 'Dark', 'neora-studio' ); ?></span>
+			</button>
+
+			<?php if ( $ns_has_lang_switch ) : ?>
+				<div class="ns-lang-switch" role="group" aria-label="<?php esc_attr_e( 'Language switcher', 'neora-studio' ); ?>">
+					<?php foreach ( $ns_languages as $ns_lang ) : ?>
+						<a
+							class="ns-lang-switch__item<?php echo $ns_lang['current'] ? ' is-current' : ''; ?>"
+							href="<?php echo esc_url( $ns_lang['url'] ); ?>"
+							hreflang="<?php echo esc_attr( $ns_lang['locale'] ); ?>"
+							lang="<?php echo esc_attr( $ns_lang['locale'] ); ?>"
+							aria-label="<?php echo esc_attr( $ns_lang['name'] ); ?>"
+							<?php echo $ns_lang['current'] ? 'aria-current="true"' : ''; ?>
+						>
+							<?php echo esc_html( 'fa' === strtolower( $ns_lang['slug'] ) ? 'فا' : strtoupper( $ns_lang['slug'] ) ); ?>
+						</a>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+
+			<a class="ns-header__account<?php echo $ns_is_account_cur ? ' is-active' : ''; ?>" href="<?php echo esc_url( $ns_account_url ); ?>"<?php echo $ns_is_account_cur ? ' aria-current="page"' : ''; ?>>
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+				<span><?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?></span>
 			</a>
 			<a class="ns-button ns-button--dark ns-header__cta" href="<?php echo esc_url( $ns_contact_url ); ?>">
 				<span><?php esc_html_e( 'Start a Project', 'neora-studio' ); ?></span>

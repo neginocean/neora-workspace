@@ -1,0 +1,1993 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Neora Studio package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Neora Studio\n"
+"Report-Msgid-Bugs-To: https://neorastudio.ir\n"
+"POT-Creation-Date: 2026-12-11 14:16+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: neora-studio\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: neora-workspace/themes/neora-child-starter/archive-neora_portfolio.php:21
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:17
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-portfolio.php:36
+msgid "PORTFOLIO"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive-neora_portfolio.php:22
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:18
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-portfolio.php:37
+msgid "Selected work &<br><em>creative directions.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive-neora_portfolio.php:25
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:19
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-portfolio.php:40
+msgid ""
+"An evolving archive of digital platforms, brand systems, and studio "
+"direction studies."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive-service.php:21
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:16
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:40
+msgid "SERVICES & CAPABILITIES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive-service.php:22
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:17
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:109
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:41
+msgid "From first thought<br>to <em>the finer details.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive-service.php:25
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:18
+msgid ""
+"Tailored digital engineering, visual identity systems, and ongoing technical "
+"stewardship built for longevity."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive.php:16
+msgid "Archive"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive.php:22
+msgid "ARCHIVE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive.php:23
+msgid "Insights."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/archive.php:24
+msgid "Filtered notes and articles from Neora Studio."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/article-card.php:16
+msgid "Journal"
+msgstr ""
+
+#. translators: %d: reading time in minutes.
+#: neora-workspace/themes/neora-child-starter/components/child/article-card.php:51
+#: neora-workspace/themes/neora-child-starter/single.php:36
+#, php-format
+msgid "%d min read"
+msgid_plural "%d min read"
+msgstr[0] ""
+msgstr[1] ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/article-card.php:56
+msgid "Read article"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/final-cta.php:18
+msgid "HAVE SOMETHING IN MIND?"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/final-cta.php:19
+msgid "Let's make<br><em>something matter.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/final-cta.php:20
+msgid ""
+"Tell us what you're imagining. We'll help you turn it into something real."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/final-cta.php:21
+msgid "Start a conversation"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:18
+msgid "INDEPENDENT DIGITAL DESIGN STUDIO"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:19
+msgid "We make the digital feel <em>extraordinary.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:20
+msgid ""
+"A creative studio shaping distinctive brands and digital experiences through "
+"thoughtful design and precise technology."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:21
+msgid "Start a project"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:23
+msgid "Explore our work"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:35
+msgid "DESIGN WITH INTENTION"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:36
+msgid "BUILT FOR WHAT'S NEXT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/home-hero.php:48
+msgid "SCROLL TO EXPLORE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:17
+#: neora-workspace/themes/neora-child-starter/home.php:19
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-insights.php:46
+msgid "INSIGHTS & NOTES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:18
+#: neora-workspace/themes/neora-child-starter/home.php:20
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-insights.php:47
+msgid "Thoughts on design,<br><em>craft and code.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:19
+#: neora-workspace/themes/neora-child-starter/home.php:21
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-insights.php:48
+msgid "Essays, process notes, and technical reflections written by the studio."
+msgstr ""
+
+#. translators: %d: article count.
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:51
+#, php-format
+msgid "%02d ARTICLES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:66
+msgid "Filter articles by topic"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:68
+msgid "All Notes"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:92
+#: neora-workspace/themes/neora-child-starter/single.php:29
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:52
+msgid "Insights"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:117
+msgid "Article pagination"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:127
+msgid "Previous"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:128
+msgid "Next"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:137
+msgid "COMING SOON"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:138
+msgid "No articles published yet."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/insights-archive.php:140
+msgid ""
+"Studio notes and essays published under Posts in WordPress will appear here "
+"automatically."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:43
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:67
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:83
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:111
+msgid "All Work"
+msgstr ""
+
+#. translators: %d: project count.
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:71
+#, php-format
+msgid "%02d ITEMS"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:81
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:108
+msgid "Filter projects by category"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:142
+msgid "No portfolio items published here yet."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:143
+msgid ""
+"View all studio work or reach out to discuss your upcoming digital product "
+"or brand identity."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:145
+msgid "View all work"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:152
+msgid "Currently displaying Neora Studio concept direction studies."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/portfolio-archive.php:153
+msgid "Published portfolio projects appear here automatically."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:17
+msgid "Project"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:18
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:691
+msgid "Digital experience"
+msgstr ""
+
+#. translators: %s: project index number.
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:56
+#, php-format
+msgid "%s / SELECTED WORK"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:82
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:152
+msgid "ATELIER"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:82
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:152
+msgid "Objects<br>of meaning."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:84
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:154
+msgid "COLLECTION 01"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:84
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:154
+msgid "FORM / FUNCTION"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:84
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:154
+msgid "Less,<br>but better."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:86
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:156
+msgid "AN IMMERSIVE DIGITAL WORLD"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:86
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:156
+msgid "Beyond<br>the ordinary."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-card.php:103
+msgid "VIEW PROJECT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:62
+msgid "CLIENT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:62
+msgid "CONTEXT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:68
+#: neora-workspace/themes/neora-child-starter/single-service.php:66
+msgid "DISCIPLINE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:74
+msgid "SCOPE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:80
+msgid "YEAR"
+msgstr ""
+
+#. translators: %s: case study number.
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:89
+#, php-format
+msgid "%s / CASE STUDY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:173
+msgid "CHALLENGES & CONTEXT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:174
+msgid "Framing the problem."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:181
+#: neora-workspace/themes/neora-child-starter/single-service.php:189
+msgid "OBJECTIVES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:192
+msgid "STRATEGY & SOLUTION"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:193
+msgid "Designing the system."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:200
+msgid "OUTCOMES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:211
+msgid "PROJECT GALLERY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:236
+msgid "DELIVERABLES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:246
+msgid "RELATED SERVICES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:261
+msgid "Visit live project"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:269
+msgid "Discuss a similar project"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:283
+msgid "CONTINUE EXPLORING"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/project-single.php:284
+msgid "More selected work."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/service-card.php:25
+msgid "Explore service"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/service-card.php:60
+msgid "Service cover"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:46
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:62
+#: neora-workspace/themes/neora-child-starter/single-service.php:52
+msgid "All Services"
+msgstr ""
+
+#. translators: %d: service count.
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:50
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:47
+#, php-format
+msgid "%02d SERVICES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:60
+msgid "Filter services by category"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:94
+msgid "No services found in this category."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:95
+msgid ""
+"Explore all studio disciplines or reach out directly to discuss your scope."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:97
+msgid "View all services"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:110
+msgid "HOW WE DELIVER"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:111
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:166
+msgid "A clear path.<br><em>Exceptional outcomes.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:112
+msgid ""
+"Every engagement follows a transparent five-stage workflow from discovery "
+"through ongoing evolution."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:117
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:133
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:172
+#: neora-workspace/themes/neora-child-starter/single-service.php:97
+msgid "Discover"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:117
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:133
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:172
+#: neora-workspace/themes/neora-child-starter/single-service.php:98
+msgid "We listen, ask better questions and get to the heart of what you need."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:118
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:134
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:173
+#: neora-workspace/themes/neora-child-starter/single-service.php:101
+msgid "Define"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:118
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:134
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:173
+#: neora-workspace/themes/neora-child-starter/single-service.php:102
+msgid "We shape the strategy, direction and structure before the pixels."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:119
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:135
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:174
+#: neora-workspace/themes/neora-child-starter/single-service.php:105
+msgid "Design"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:119
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:135
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:174
+#: neora-workspace/themes/neora-child-starter/single-service.php:106
+msgid "We turn the direction into a distinctive, intuitive experience."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:120
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:136
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:175
+#: neora-workspace/themes/neora-child-starter/single-service.php:109
+msgid "Develop"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:120
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:136
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:175
+#: neora-workspace/themes/neora-child-starter/single-service.php:110
+msgid "We bring it to life with care, precision and performance in mind."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:121
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:137
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:176
+#: neora-workspace/themes/neora-child-starter/single-service.php:113
+msgid "Evolve"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/services-archive.php:121
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:137
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:176
+#: neora-workspace/themes/neora-child-starter/single-service.php:114
+msgid "We launch, learn and keep making the experience better."
+msgstr ""
+
+#. translators: %d: number of visible portfolio items.
+#: neora-workspace/themes/neora-child-starter/functions.php:141
+#, php-format
+msgid "%d items shown"
+msgstr ""
+
+#. translators: %d: single visible portfolio item.
+#: neora-workspace/themes/neora-child-starter/functions.php:143
+#, php-format
+msgid "%d item shown"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/functions.php:144
+msgid "Please complete your name, a valid email address, and your message."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:240
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1108
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:35
+msgid "Tehran · Working Worldwide"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:241
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1109
+msgid "Sunday – Thursday, 10:00 – 18:00 IRST"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:242
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1110
+msgid "We reply to every inquiry within two business days."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:245
+msgid "Instagram"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:246
+msgid "LinkedIn"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:247
+msgid "Behance"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:248
+msgid "GitHub"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:279
+msgid "Digital experiences"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:280
+msgid "Web & Product"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:283
+msgid ""
+"Distinctive websites built around your people, your purpose and your next "
+"chapter."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:288
+msgid "Custom website design & development"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:289
+msgid "E-commerce experiences"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:290
+msgid "Educational platforms & LMS"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:291
+msgid "UI/UX design & redesign"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:300
+msgid "Brand identity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:301
+msgid "Identity & Direction"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:304
+msgid ""
+"A visual language with a point of view — consistent, memorable and made to "
+"last."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:309
+msgid "Logo & visual identity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:310
+msgid "Art direction & brand systems"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:311
+msgid "Packaging, labels & stationery"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:312
+msgid "Print & editorial design"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:321
+msgid "Ongoing growth"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:322
+msgid "Stewardship & Care"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:325
+msgid ""
+"A good launch is a beginning. We stay close and help your digital presence "
+"evolve."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:330
+msgid "Website care & maintenance"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:331
+msgid "Performance optimization"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:332
+msgid "Continuous improvements"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:333
+msgid "Technical support"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:518
+msgid "Portfolio Project"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:564
+msgid "A world of its own"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:565
+msgid "Digital experience · Concept direction"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:567
+msgid "Digital Experiences"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:570
+msgid "Neora Direction Study 01"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:571
+msgid "Interactive Direction, UI Architecture, Motion System"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:572
+msgid ""
+"An exploration in luminous spatial depth, calm typography, and weightless "
+"navigation for next-generation digital flagship sites."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:573
+msgid ""
+"Many futuristic digital experiences trade clarity and loading speed for "
+"visual noise. This direction study investigates how soft depth, disciplined "
+"contrast, and subtle motion can feel atmospheric while remaining crisp on "
+"every screen."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:574
+msgid ""
+"Built around an adaptive token grid, restrained radial lighting layers, and "
+"semantic typography that scales smoothly between editorial headlines and "
+"compact bilingual interfaces."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:576
+msgid "Art direction & visual language"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:577
+msgid "Responsive grid & token architecture"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:578
+msgid "Accessible motion specification"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:579
+msgid "Bilingual LTR / RTL layout rules"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:585
+msgid "Objects with meaning"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:586
+msgid "Brand identity · Art direction"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:588
+msgid "Brand Identity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:591
+msgid "Neora Direction Study 02"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:592
+msgid "Visual Identity, Editorial System, Packaging Tone"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:593
+msgid ""
+"Tactile typographic restraint pairing warm neutral materiality with modern "
+"architectural proportions."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:594
+msgid ""
+"Craft-driven brands need a visual system that feels timeless on physical "
+"labels, stationery, and packaging while translating naturally to digital "
+"storefronts."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:595
+msgid ""
+"Paired classic serif accents with quiet editorial captions, tactile surface "
+"contrast, and modular grids designed to hold both storytelling and product "
+"specifications."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:597
+msgid "Wordmark & visual identity principles"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:598
+msgid "Packaging & print composition rules"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:599
+msgid "Editorial photography direction"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:600
+msgid "Digital brand guideline tokens"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:606
+msgid "A better kind of commerce"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:607
+msgid "E-commerce · Digital design"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:609
+msgid "E-commerce"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:612
+msgid "Neora Direction Study 03"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:613
+msgid "Storefront UX, Product Story Architecture, Performance"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:614
+msgid ""
+"A quieter, slower-feeling commerce flow engineered for fast page transitions "
+"and confident product evaluation."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:615
+msgid ""
+"E-commerce templates often overwhelm shoppers with competing badges and "
+"cluttered sidebars, diluting brand trust before checkout."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:616
+msgid ""
+"Replaced visual clutter with balanced proportions, generous product "
+"breathing room, instant filtering, and lightweight front-end architecture "
+"compatible with WooCommerce."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:618
+msgid "Storefront UX & category filtering"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:619
+msgid "Product detail layout architecture"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:620
+msgid "Checkout & account flow alignment"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:621
+msgid "Core Web Vitals optimization"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:765
+msgid "Case Study"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:775
+msgid "Case study · Digital & Brand"
+msgstr ""
+
+#. translators: 1: site name, 2: sender name.
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1049
+#, php-format
+msgid "[%1$s] Studio Inquiry from %2$s"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1056
+msgid "Name:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1057
+msgid "Email:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1058
+msgid "Organization:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1059
+msgid "Focus:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1060
+msgid "Timeline:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1062
+msgid "Message:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1099
+msgid "Neora Studio — Contact Details"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1100
+msgid "Editable contact information displayed on the Studio Contact template."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1106
+msgid "Studio Email"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1107
+msgid "Phone (optional)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1108
+msgid "Location"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1109
+msgid "Studio Hours"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1110
+msgid "Response Promise"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1111
+msgid "Instagram URL"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1112
+msgid "LinkedIn URL"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1113
+msgid "Behance URL"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1114
+msgid "GitHub URL"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1148
+msgid "Neora Studio — Case Study Metadata"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1166
+msgid "Scope (e.g. Brand Identity · Web Experience)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1167
+msgid "Discipline / Category Label"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1168
+msgid "Challenges & Context"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1169
+msgid "Project Objectives (one per line)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1170
+msgid "Strategy, Implementation & Solution"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1171
+msgid "Verified Outcomes (one per line, optional)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1172
+msgid "Deliverables (one per line)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1173
+msgid "Gallery Media Attachment IDs (comma-separated)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1174
+msgid "Related Service Post IDs (comma-separated)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1175
+msgid "Client / Partner (Pages fallback when not using Portfolio CPT)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1176
+msgid "Year (Pages fallback)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1177
+msgid "Live URL (Pages fallback)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1179
+msgid ""
+"Extends Portfolio items and Project Details pages with structured case-study "
+"sections. Leave empty to omit unsupported sections."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1240
+msgid "Neora Studio — Service Detail Structure"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1257
+msgid "Short Card Summary (falls back to Excerpt)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1258
+msgid "Typical Engagement Window (optional, e.g. 4–6 Weeks)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1259
+msgid "Objectives (one per line)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1260
+msgid "Key Benefits (one per line)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1261
+msgid "Deliverables (one per line; first 4 appear on card)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1262
+msgid ""
+"Implementation Stages (one per line: \"Stage Title | Short description\")"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1263
+msgid "Visual Gallery Attachment IDs (comma-separated)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1264
+msgid "Related Portfolio Post IDs (comma-separated)"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/studio-data.php:1266
+msgid ""
+"Populate structured Service page sections alongside Core Service Code, "
+"Price, and Card Cover Image."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:26
+msgid "Child Starter Active"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:27
+msgid "Client-Owned Design System & Modular UI"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:28
+msgid "Rendered via Neora Theme components with zero core overrides."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:29
+msgid "Inspect Architecture"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:36
+msgid "Modular Capabilities"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:37
+msgid "Tokens, components, hybrid templates, and headless Core bridge."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:41
+msgid "Tokens"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:42
+msgid "4-Tier Design System"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:43
+msgid "Primitive, semantic, component, and responsive overrides via JSON."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:46
+msgid "Components"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:47
+msgid "Conditional Vite Assets"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:48
+msgid "Interactive modal and tabs scripts enqueue only on render."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:51
+msgid "Core"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:52
+msgid "Decoupled Auth & Account"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:53
+msgid "Theme owns UI while WooCommerce native account stays intact."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:65
+msgid "Ready for client delivery"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:66
+msgid "Duplicate neora-studio for each client website."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-client-showcase.php:67
+msgid "Open Demo Modal"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:35
+msgid "ABOUT THE STUDIO"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:36
+msgid "Independent design,<br><em>built to last.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:39
+msgid ""
+"Neora Studio brings brand direction, digital product thinking, and clean "
+"front-end engineering together under one calm, focused roof."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:48
+msgid "OUR STORY / 001"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:52
+msgid "SMALL STUDIO. CLEAR CONVICTION."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:53
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:90
+msgid ""
+"Good design gets attention.<br><em>Great experiences stay with you.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:60
+msgid ""
+"We started Neora with a simple conviction: brands and websites work best "
+"when strategy, visual craft, and technology are shaped as one single "
+"conversation rather than handed across disconnected teams."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:63
+msgid ""
+"Working closely with founders, creative directors, and growing teams, we "
+"take on a focused number of projects at a time so every interface, wordmark, "
+"and line of code receives deliberate care."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:73
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:130
+msgid "THE NEORA POINT OF VIEW"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:74
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:131
+msgid "A little more thought.<br><em>A lot more meaning.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:77
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:134
+msgid ""
+"Every choice has a reason. We bring clarity to the complex and make every "
+"detail earn its place."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:77
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:134
+msgid "Purposeful by nature"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:78
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:135
+msgid ""
+"A beautiful idea deserves thoughtful execution. Design and technology move "
+"together, never in competition."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:78
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:135
+msgid "Precise by design"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:79
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:136
+msgid "Ready to evolve"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:79
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:136
+msgid ""
+"We build with the future in mind — flexible foundations, lasting systems and "
+"room for what comes next."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:90
+msgid "CORE VALUES & APPROACH"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:91
+msgid "Principles that guide<br><em>how we build.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:92
+msgid ""
+"Four standards we hold across every identity system and digital platform we "
+"ship."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:99
+msgid "Clarity before decoration"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:100
+msgid ""
+"Before choosing gradients or motion, we refine hierarchy, messaging, and "
+"user journeys so visitors always know where they are."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:104
+msgid "Bilingual & RTL craftsmanship"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:105
+msgid ""
+"Both Persian RTL and English LTR layouts are treated as first-class design "
+"surfaces — never an afterthought."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:109
+msgid "Lightweight engineering"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:110
+msgid ""
+"Zero heavy page-builder bloat. We deliver semantic markup, token-driven CSS, "
+"and fast Vite-compiled assets."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:114
+msgid "Direct collaboration"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:115
+msgid ""
+"You work straight with the designers and engineers crafting your product — "
+"clear communication from first sketch to launch."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:127
+msgid "HOW WE WORK"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-about.php:128
+msgid "Five calm steps<br><em>from idea to launch.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-account.php:54
+msgid "Account Overview"
+msgstr ""
+
+#. translators: %s: display name.
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-account.php:60
+#, php-format
+msgid "Signed in as %s."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-account.php:61
+msgid "Member"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-account.php:68
+msgid "Log out"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-account.php:74
+msgid "Sign in to continue."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:35
+msgid ""
+"Thank you — your note has been received. We will respond within two business "
+"days."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:37
+msgid ""
+"Please provide your name, a valid email address, and a brief note about your "
+"project."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:40
+msgid ""
+"Your session expired before submitting. Please try sending your message once "
+"more."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:49
+msgid "START A CONVERSATION"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:50
+msgid "Let’s make something<br><em>that lasts.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:53
+msgid ""
+"Share what you are building, your timeline, or a quick question — we read "
+"every note personally."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:54
+msgid "DIRECT STUDIO LINE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:62
+msgid "PROJECT INQUIRY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:77
+msgid "Leave this field blank"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:83
+msgid "Full name"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:84
+msgid "Your name"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:87
+msgid "Email address"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:94
+msgid "Brand or organization"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:95
+msgid "Optional"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:98
+msgid "How can we help?"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:103
+msgid "Digital Experiences & Website"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:104
+msgid "Brand Identity & Art Direction"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:105
+msgid "E-commerce / LMS Platform"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:106
+msgid "Ongoing Care & Optimization"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:107
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:119
+msgid "General Inquiry"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:136
+msgid "Target timeline"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:140
+msgid "Flexible / Exploring"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:141
+msgid "Within 1–2 months"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:142
+msgid "This quarter"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:152
+msgid "Tell us about your project"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:153
+msgid "Goals, scope, links, or any context you would like to share…"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:158
+msgid "Send message"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:167
+msgid "DIRECT EMAIL"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:175
+msgid "PHONE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:181
+msgid "STUDIO BASE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:186
+msgid "HOURS"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-contact.php:192
+msgid "ELSEWHERE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:56
+msgid "A FEW THINGS WE DO"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:57
+msgid "Selected work."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:58
+msgid ""
+"A collection of digital experiences and visual identities, made with "
+"clarity, character and care."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:63
+msgid "Explore all work"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:75
+msgid "A glimpse into the kind of work we love to create."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:76
+msgid "More stories coming soon."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:85
+msgid "THE STUDIO / 001"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:89
+msgid "SMALL STUDIO. BIG PICTURE."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:92
+msgid ""
+"Neora is an independent creative studio bringing brand thinking, digital "
+"design and development together. We create thoughtful identities and "
+"websites that feel unmistakably yours — beautiful on the surface, considered "
+"all the way through."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:95
+msgid "A little more about us"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:108
+msgid "WHAT WE BRING TO THE TABLE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:110
+msgid "One connected team for the way your brand looks, feels and works."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:115
+msgid "All services"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:139
+msgid "Studio engineering and collaboration standards"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:142
+msgid "Bilingual RTL & LTR architecture"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:143
+msgid ""
+"Every component, navigation drawer, and typography rule is engineered "
+"natively for Persian and English."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:147
+msgid "Clean, maintainable WordPress code"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:148
+msgid ""
+"Modular design tokens and lightweight templates free of bloated third-party "
+"page builders."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:152
+msgid "Direct senior collaboration"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:153
+msgid ""
+"You collaborate directly with the designers and engineers building your "
+"product from discovery to launch."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:165
+msgid "HOW WE GET THERE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-home.php:167
+msgid ""
+"A collaborative process that keeps the big picture in focus and the details "
+"under control."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:44
+msgid ""
+"Three interconnected disciplines designed to shape how your brand looks, "
+"reads, and performs across every touchpoint."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:62
+msgid "Service disciplines"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:63
+msgid "01 Digital Experiences"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:64
+msgid "02 Brand Identity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:65
+msgid "03 Ongoing Growth"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:85
+msgid "DIGITAL EXPERIENCES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:86
+msgid "Websites & <em>digital products.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:87
+msgid ""
+"Custom-engineered digital spaces crafted for speed, readability, and "
+"effortless content management in WordPress."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:90
+msgid "Custom Websites & Flagships"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:91
+msgid ""
+"Tailored WordPress themes built on modular design tokens — never bloated off-"
+"the-shelf page builders."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:92
+msgid "Custom child theme"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:92
+msgid "Information architecture"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:92
+msgid "LTR & RTL support"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:95
+msgid "E-commerce Experiences"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:96
+msgid ""
+"Thoughtful WooCommerce storefronts balancing editorial storytelling with "
+"friction-free checkout and account flows."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:97
+msgid "Checkout clarity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:97
+msgid "Filterable catalogs"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:97
+msgid "Product presentation"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:100
+msgid "Educational Platforms & LMS"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:101
+msgid ""
+"Calm learning portals for academies, studios, and membership communities "
+"with structured course progression."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:102
+msgid "Lesson hierarchy"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:102
+msgid "Member authentication"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:102
+msgid "Student dashboard"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:105
+msgid "UI/UX Design & Redesign"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:106
+msgid ""
+"Deep UX audits and systematic interface redesigns turning complex workflows "
+"into intuitive user journeys."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:107
+msgid "Design token library"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:107
+msgid "Interactive prototypes"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:107
+msgid "UX audit"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:118
+msgid "BRAND IDENTITY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:119
+msgid "Systems with a <em>distinct point of view.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:120
+msgid ""
+"Cohesive visual identities designed to translate seamlessly between screens, "
+"packaging, and printed artifacts."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:123
+msgid "Logo & Core Visual Identity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:124
+msgid ""
+"Distinctive marks, color palettes, and bilingual typography systems anchored "
+"in your positioning."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:125
+msgid "Brand guideline book"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:125
+msgid "Color & type rules"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:125
+msgid "Primary & secondary marks"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:128
+msgid "Art Direction & Campaign Systems"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:129
+msgid ""
+"Coordinated visual language across photography guidance, launch assets, and "
+"digital social kits."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:130
+msgid "Creative direction"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:130
+msgid "Motion principles"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:130
+msgid "Social templates"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:133
+msgid "Packaging, Labels & Stationery"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:134
+msgid ""
+"Tactile print systems crafted with attention to proportion, material finish, "
+"and shelf presence."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:135
+msgid "Label typography"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:135
+msgid "Print-ready production files"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:135
+msgid "Structural dielines"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:146
+msgid "ONGOING GROWTH"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:147
+msgid "Stewardship beyond <em>launch day.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:148
+msgid ""
+"Continuous care, speed refinement, and iterative improvements that keep your "
+"platform fast and dependable."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:151
+msgid "Website Care & Maintenance"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:152
+msgid ""
+"Proactive WordPress core, plugin, and theme compatibility updates with "
+"reliable off-site backup discipline."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:153
+msgid "Safe updates"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:153
+msgid "Security hardening"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:153
+msgid "Uptime monitoring"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:156
+msgid "Performance & SEO Optimization"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:157
+msgid ""
+"Asset bundling, Core Web Vitals tuning, semantic structure, and clean schema "
+"practices for organic discovery."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:158
+msgid "Asset optimization"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:158
+msgid "Core Web Vitals audit"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:158
+msgid "Technical SEO hygiene"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:161
+msgid "Continuous Feature Evolution"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:162
+msgid ""
+"Dedicated design and engineering capacity as your business launches new "
+"products, campaigns, or portals."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:163
+msgid "Component extensions"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:163
+msgid "New landing sections"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/page-templates/template-neora-services.php:163
+msgid "Priority support"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:37
+msgid "SERVICE DETAIL"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:72
+msgid "SERVICE CODE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:78
+msgid "TIMELINE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:84
+msgid "STARTING INVESTMENT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:175
+msgid "OVERVIEW & SCOPE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:180
+msgid "OVERVIEW"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:200
+msgid "BENEFITS"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:213
+msgid "VISUAL PREVIEW"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:238
+msgid "KEY DELIVERABLES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:248
+msgid "CATEGORIES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:264
+msgid "Request this service"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:277
+msgid "IMPLEMENTATION STAGES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:278
+msgid "How we move<br><em>from brief to launch.</em>"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:306
+msgid "RELATED WORK"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:307
+msgid "Projects shaped by this discipline."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:327
+msgid "MORE SERVICES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single-service.php:328
+msgid "Explore related capabilities."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single.php:47
+msgid "All Insights"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single.php:67
+msgid "Article pages"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single.php:76
+msgid "WRITTEN BY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/single.php:96
+msgid "Adjacent articles"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/taxonomy-portfolio_category.php:18
+msgid "Portfolio"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/taxonomy-portfolio_category.php:24
+msgid "PORTFOLIO CATEGORY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/taxonomy-portfolio_category.php:28
+msgid "Selected work and case studies within this discipline."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/taxonomy-service_category.php:18
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:84
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:42
+msgid "Services"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/taxonomy-service_category.php:24
+msgid "SERVICE CATEGORY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/taxonomy-service_category.php:28
+msgid "Focused capabilities tailored within this discipline."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:49
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:136
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:98
+msgid "Neora Studio"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:58
+msgid ""
+"Design-first digital studio crafting thoughtful web architecture, brand "
+"identity, and long-term product evolution."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:65
+msgid "STUDIO"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:67
+msgid "Footer Navigation"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:82
+msgid "Home"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:83
+msgid "Selected Work"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:85
+msgid "About Studio"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:91
+msgid "RESOURCES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:93
+msgid "Insights & Notes"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:94
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:192
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:238
+msgid "Start a Project"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:95
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:189
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:235
+msgid "Client Portal"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:100
+msgid "CONTACT"
+msgstr ""
+
+#. translators: 1: current year, 2: site name.
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:134
+#, php-format
+msgid "© %1$s %2$s. All rights reserved."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:141
+msgid "Back to top"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:37
+msgid "Work"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:47
+msgid "About"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:57
+msgid "Contact"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:109
+msgid "Primary Navigation"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:112
+msgid "Navigation"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:118
+msgid "Close navigation menu"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:157
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:205
+msgid "Switch to dark mode"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:165
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:213
+msgid "Dark"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:169
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:217
+msgid "Language switcher"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:189
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:235
+msgid "Account"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:249
+msgid "Toggle navigation menu"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:252
+msgid "Menu"
+msgstr ""

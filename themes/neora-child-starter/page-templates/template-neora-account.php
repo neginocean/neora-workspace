@@ -18,6 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 get_header();
 
 
+$ns_logged_in  = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
+$ns_curr_user  = $ns_logged_in && function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null;
+$ns_name       = $ns_curr_user && ! empty( $ns_curr_user->display_name ) ? (string) $ns_curr_user->display_name : '';
 $ns_raw_content = '';
 if ( have_posts() ) {
 	the_post();
@@ -35,7 +38,7 @@ foreach ( [ 'neora_account', 'neora_user_panel', 'neora_auth', 'neora_auth_panel
 <main id="primary" class="ns-home ns-subpage ns-page-account" tabindex="-1">
 	<section class="ns-section ns-account-band">
 		<div class="ns-container">
-			<div class="ns-glass-panel ns-account-shell" data-neora-account-shell="1">
+			<div class="ns-account-shell" data-neora-account-shell="1">
 				<?php if ( $ns_has_core_shortcode ) : ?>
 					<div class="ns-editorial-body">
 						<?php the_content(); ?>
@@ -49,7 +52,17 @@ foreach ( [ 'neora_account', 'neora_user_panel', 'neora_auth', 'neora_auth_panel
 				<?php elseif ( $ns_logged_in ) : ?>
 					<div class="ns-account-fallback">
 						<h2 class="ns-heading"><?php esc_html_e( 'Account Overview', 'neora-studio' ); ?></h2>
-						<p><?php echo esc_html( sprintf( __( 'Signed in as %s.', 'neora-studio' ), '' !== $ns_name ? $ns_name : __( 'Member', 'neora-studio' ) ) ); ?></p>
+						<p>
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: %s: display name. */
+									__( 'Signed in as %s.', 'neora-studio' ),
+									'' !== $ns_name ? $ns_name : __( 'Member', 'neora-studio' )
+								)
+							);
+							?>
+						</p>
 						<div class="ns-actions">
 							<a class="ns-button ns-button--dark" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">
 								<?php esc_html_e( 'Log out', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>

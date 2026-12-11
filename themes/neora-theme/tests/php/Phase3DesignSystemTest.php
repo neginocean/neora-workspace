@@ -18,6 +18,7 @@ use NeoraTheme\Compat\LocaleContext;
 use NeoraTheme\Compat\SeoCompat;
 use NeoraTheme\Core\ThemeKernel;
 use NeoraTheme\DesignSystem\DesignSystemEngine;
+use NeoraTheme\DesignSystem\ThemeMode;
 use NeoraTheme\DesignSystem\TokenCompiler;
 use NeoraTheme\DesignSystem\TokenSanitizer;
 use NeoraTheme\Templates\TemplateLocator;
@@ -224,6 +225,28 @@ final class Phase3DesignSystemTest extends TestCase {
 		$css = $inline[ AssetManager::STYLE_HANDLE ];
 		$this->assertSame( 1, substr_count( $css, '@layer neora.tokens' ) );
 		$this->assertStringContainsString( '--neora-color-brand-600: #be123c;', $css );
+	}
+
+	public function test_token_compiler_emits_dark_theme_and_theme_mode_generates_bootstrap(): void {
+		$compiler = new TokenCompiler();
+		$css      = $compiler->compile(
+			[
+				'primitive' => [ 'color-white' => '#fff' ],
+				'themes'    => [
+					'dark' => [ 'color-surface' => '#0b1220' ],
+				],
+			]
+		);
+
+		$this->assertStringContainsString( ':root[data-neora-theme="dark"]', $css );
+		$this->assertStringContainsString( ':root:not([data-neora-theme="light"])', $css );
+		$this->assertStringContainsString( '--neora-color-surface: #0b1220;', $css );
+
+		Functions\when( 'is_user_logged_in' )->justReturn( false );
+		$theme_mode = new ThemeMode();
+		$bootstrap  = $theme_mode->get_inline_bootstrap_js();
+		$this->assertStringContainsString( 'data-neora-theme', $bootstrap );
+		$this->assertStringContainsString( 'neora-theme-preference', $bootstrap );
 	}
 
 	private function remove_dir( string $dir ): void {

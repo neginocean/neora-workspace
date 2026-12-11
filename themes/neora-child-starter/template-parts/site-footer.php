@@ -46,7 +46,7 @@ $ns_contact = function_exists( 'neora_child_get_contact_info' )
 					<?php else : ?>
 						<a class="neora-brand__link ns-brand__link" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
 							<span class="ns-brand__mark" aria-hidden="true"></span>
-							<span class="ns-brand__text"><?php echo esc_html( '' !== $ns_site_name ? $ns_site_name : 'Neora Studio' ); ?></span>
+							<span class="ns-brand__text"><?php echo esc_html( '' !== $ns_site_name ? $ns_site_name : __( 'Neora Studio', 'neora-studio' ) ); ?></span>
 						</a>
 					<?php endif; ?>
 				</div>
@@ -115,7 +115,7 @@ $ns_contact = function_exists( 'neora_child_get_contact_info' )
 							?>
 							<li>
 								<a href="<?php echo esc_url( (string) $ns_social_url ); ?>" target="_blank" rel="noopener noreferrer">
-									<?php echo esc_html( (string) $ns_social_label ); ?> ↗
+									<?php echo esc_html( (string) $ns_social_label ); ?> <span class="ns-dir-arrow" aria-hidden="true">↗</span>
 								</a>
 							</li>
 							<?php
@@ -133,12 +133,12 @@ $ns_contact = function_exists( 'neora_child_get_contact_info' )
 					/* translators: 1: current year, 2: site name. */
 					esc_html__( '© %1$s %2$s. All rights reserved.', 'neora-studio' ),
 					esc_html( gmdate( 'Y' ) ),
-					esc_html( '' !== $ns_site_name ? $ns_site_name : 'Neora Studio' )
+					esc_html( '' !== $ns_site_name ? $ns_site_name : __( 'Neora Studio', 'neora-studio' ) )
 				);
 				?>
 			</p>
 			<a class="ns-footer__top" href="#primary">
-				<?php esc_html_e( 'Back to top', 'neora-studio' ); ?> ↑
+				<?php esc_html_e( 'Back to top', 'neora-studio' ); ?> <span aria-hidden="true">↑</span>
 			</a>
 		</div>
 	</div>

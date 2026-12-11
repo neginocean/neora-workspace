@@ -1,0 +1,4056 @@
+From 00a672302bf730f1c56c5ffe5800d1a2f2fb842d Mon Sep 17 00:00:00 2001
+From: Neora Studio Engineer <dev@neorastudio.ir>
+Date: Fri, 11 Dec 2026 14:01:40 +0000
+Subject: [PATCH] feat(phase-3): wire Core services & portfolio CPTs,
+ CoverImageHelper media, and detail/archive templates
+
+---
+ .../archive-neora_portfolio.php               |  29 +
+ .../neora-child-starter/archive-service.php   |  29 +
+ .../components/child/final-cta.php            |  39 +-
+ .../components/child/home-hero.php            |  67 +-
+ .../components/child/portfolio-archive.php    | 160 ++++
+ .../components/child/project-card.php         | 124 ++-
+ .../components/child/project-single.php       | 298 ++++++
+ .../components/child/service-card.php         | 118 ++-
+ .../components/child/services-archive.php     | 127 +++
+ themes/neora-child-starter/functions.php      |  28 +-
+ .../neora-child-starter/inc/studio-data.php   | 906 +++++++++++++++---
+ .../page-templates/template-neora-contact.php |  36 +-
+ .../page-templates/template-neora-home.php    | 240 +++--
+ .../template-neora-portfolio.php              | 126 +--
+ .../page-templates/template-neora-project.php | 167 +---
+ .../template-neora-services.php               |  64 +-
+ .../single-neora_portfolio.php                |  32 +
+ themes/neora-child-starter/single-service.php | 345 +++++++
+ .../neora-child-starter/src/styles/main.css   |   1 +
+ .../src/styles/services-portfolio.css         | 505 ++++++++++
+ .../taxonomy-portfolio_category.php           |  33 +
+ .../taxonomy-service_category.php             |  33 +
+ .../tests/js/smoke.test.mjs                   |  47 +
+ 23 files changed, 2981 insertions(+), 573 deletions(-)
+ create mode 100644 themes/neora-child-starter/archive-neora_portfolio.php
+ create mode 100644 themes/neora-child-starter/archive-service.php
+ create mode 100644 themes/neora-child-starter/components/child/portfolio-archive.php
+ create mode 100644 themes/neora-child-starter/components/child/project-single.php
+ create mode 100644 themes/neora-child-starter/components/child/services-archive.php
+ create mode 100644 themes/neora-child-starter/single-neora_portfolio.php
+ create mode 100644 themes/neora-child-starter/single-service.php
+ create mode 100644 themes/neora-child-starter/src/styles/services-portfolio.css
+ create mode 100644 themes/neora-child-starter/taxonomy-portfolio_category.php
+ create mode 100644 themes/neora-child-starter/taxonomy-service_category.php
+
+diff --git a/themes/neora-child-starter/archive-neora_portfolio.php b/themes/neora-child-starter/archive-neora_portfolio.php
+new file mode 100644
+index 0000000..362b285
+--- /dev/null
++++ b/themes/neora-child-starter/archive-neora_portfolio.php
+@@ -0,0 +1,29 @@
++<?php
++/**
++ * Neora Studio — Portfolio Post Type Archive Template (`neora_portfolio`).
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++
++$ns_archive_desc = function_exists( 'get_the_archive_description' ) ? wp_strip_all_tags( (string) get_the_archive_description() ) : '';
++
++echo neora_theme_render_component(
++	'child/portfolio-archive',
++	[
++		'eyebrow' => __( 'PORTFOLIO', 'neora-studio' ),
++		'title'   => __( 'Selected work &<br><em>creative directions.</em>', 'neora-studio' ),
++		'copy'    => '' !== $ns_archive_desc
++			? $ns_archive_desc
++			: __( 'An evolving archive of digital platforms, brand systems, and studio direction studies.', 'neora-studio' ),
++	]
++);
++
++get_footer();
+diff --git a/themes/neora-child-starter/archive-service.php b/themes/neora-child-starter/archive-service.php
+new file mode 100644
+index 0000000..97dec94
+--- /dev/null
++++ b/themes/neora-child-starter/archive-service.php
+@@ -0,0 +1,29 @@
++<?php
++/**
++ * Neora Studio — Services Post Type Archive Template (`service`).
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++
++$ns_archive_desc = function_exists( 'get_the_archive_description' ) ? wp_strip_all_tags( (string) get_the_archive_description() ) : '';
++
++echo neora_theme_render_component(
++	'child/services-archive',
++	[
++		'eyebrow' => __( 'SERVICES & CAPABILITIES', 'neora-studio' ),
++		'title'   => __( 'From first thought<br>to <em>the finer details.</em>', 'neora-studio' ),
++		'copy'    => '' !== $ns_archive_desc
++			? $ns_archive_desc
++			: __( 'Tailored digital engineering, visual identity systems, and ongoing technical stewardship built for longevity.', 'neora-studio' ),
++	]
++);
++
++get_footer();
+diff --git a/themes/neora-child-starter/components/child/final-cta.php b/themes/neora-child-starter/components/child/final-cta.php
+index 658ddc5..a133c73 100644
+--- a/themes/neora-child-starter/components/child/final-cta.php
++++ b/themes/neora-child-starter/components/child/final-cta.php
+@@ -1,11 +1,34 @@
+ <?php
+-/** Neora Studio — closing call to action. */
++/**
++ * Neora Studio — closing call to action.
++ *
++ * @package NeoraChildStarter
++ */
++
+ declare(strict_types=1);
+-if ( ! defined( 'ABSPATH' ) ) { exit; }
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$contact_url = function_exists( 'neora_child_get_page_url_by_template' )
++	? neora_child_get_page_url_by_template( 'page-templates/template-neora-contact.php', '/contact/' )
++	: home_url( '/contact/' );
++
++$eyebrow = (string) ( $neora_args['eyebrow'] ?? __( 'HAVE SOMETHING IN MIND?', 'neora-studio' ) );
++$title   = (string) ( $neora_args['title'] ?? __( "Let's make<br><em>something matter.</em>", 'neora-studio' ) );
++$copy    = (string) ( $neora_args['copy'] ?? __( "Tell us what you're imagining. We'll help you turn it into something real.", 'neora-studio' ) );
++$cta     = (string) ( $neora_args['cta_label'] ?? __( 'Start a conversation', 'neora-studio' ) );
++$href    = (string) ( $neora_args['cta_href'] ?? $contact_url );
+ ?>
+-<section class="ns-final-cta" id="contact"><div class="ns-final-cta__orb" aria-hidden="true"></div><div class="ns-final-cta__inner ns-container">
+-  <p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span>HAVE SOMETHING IN MIND?</p>
+-  <h2>Let's make<br><em>something matter.</em></h2>
+-  <p>Tell us what you're imagining. We'll help you turn it into something real.</p>
+-  <a class="ns-button ns-button--light" href="<?php echo esc_url( home_url( '/contact/' ) ); ?>">Start a conversation <span aria-hidden="true">↗</span></a>
+-</div></section>
++<section class="ns-final-cta" id="contact">
++	<div class="ns-final-cta__orb" aria-hidden="true"></div>
++	<div class="ns-final-cta__inner ns-container">
++		<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php echo esc_html( $eyebrow ); ?></p>
++		<h2><?php echo wp_kses( $title, [ 'em' => [], 'br' => [] ] ); ?></h2>
++		<p><?php echo esc_html( $copy ); ?></p>
++		<a class="ns-button ns-button--light" href="<?php echo esc_url( $href ); ?>">
++			<?php echo esc_html( $cta ); ?> <span aria-hidden="true">↗</span>
++		</a>
++	</div>
++</section>
+diff --git a/themes/neora-child-starter/components/child/home-hero.php b/themes/neora-child-starter/components/child/home-hero.php
+index a4886cf..a47b1e8 100644
+--- a/themes/neora-child-starter/components/child/home-hero.php
++++ b/themes/neora-child-starter/components/child/home-hero.php
+@@ -4,34 +4,49 @@
+  *
+  * @package NeoraChildStarter
+  */
++
+ declare(strict_types=1);
+-if ( ! defined( 'ABSPATH' ) ) { exit; }
+-$eyebrow = (string) ( $neora_args['eyebrow'] ?? 'INDEPENDENT DIGITAL DESIGN STUDIO' );
+-$title = (string) ( $neora_args['title'] ?? 'We make the digital feel <em>extraordinary.</em>' );
+-$copy = (string) ( $neora_args['copy'] ?? 'A creative studio shaping distinctive brands and digital experiences through thoughtful design and precise technology.' );
+-$primary = (string) ( $neora_args['primary_label'] ?? 'Start a project' );
+-$primary_href = (string) ( $neora_args['primary_href'] ?? '#contact' );
+-$secondary = (string) ( $neora_args['secondary_label'] ?? 'Explore our work' );
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$contact_url = function_exists( 'neora_child_get_page_url_by_template' )
++	? neora_child_get_page_url_by_template( 'page-templates/template-neora-contact.php', '/contact/' )
++	: home_url( '/contact/' );
++
++$eyebrow        = (string) ( $neora_args['eyebrow'] ?? __( 'INDEPENDENT DIGITAL DESIGN STUDIO', 'neora-studio' ) );
++$title          = (string) ( $neora_args['title'] ?? __( 'We make the digital feel <em>extraordinary.</em>', 'neora-studio' ) );
++$copy           = (string) ( $neora_args['copy'] ?? __( 'A creative studio shaping distinctive brands and digital experiences through thoughtful design and precise technology.', 'neora-studio' ) );
++$primary        = (string) ( $neora_args['primary_label'] ?? __( 'Start a project', 'neora-studio' ) );
++$primary_href   = (string) ( $neora_args['primary_href'] ?? $contact_url );
++$secondary      = (string) ( $neora_args['secondary_label'] ?? __( 'Explore our work', 'neora-studio' ) );
+ $secondary_href = (string) ( $neora_args['secondary_href'] ?? '#work' );
+ ?>
+ <section class="ns-hero" aria-labelledby="ns-hero-title">
+-  <div class="ns-hero__grid" aria-hidden="true"></div>
+-  <div class="ns-hero__orb-wrap" aria-hidden="true">
+-    <div class="ns-orb">
+-      <div class="ns-orb__core"></div><div class="ns-orb__ring ns-orb__ring--one"></div>
+-      <div class="ns-orb__ring ns-orb__ring--two"></div><div class="ns-orb__shine"></div>
+-    </div>
+-    <span class="ns-orb-caption ns-orb-caption--top">DESIGN WITH INTENTION</span>
+-    <span class="ns-orb-caption ns-orb-caption--bottom">BUILT FOR WHAT'S NEXT&nbsp; ↗</span>
+-  </div>
+-  <div class="ns-container ns-hero__content">
+-    <p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php echo esc_html( $eyebrow ); ?></p>
+-    <h1 id="ns-hero-title" class="ns-display"><?php echo wp_kses( $title, [ 'em' => [], 'br' => [] ] ); ?></h1>
+-    <p class="ns-hero__copy"><?php echo esc_html( $copy ); ?></p>
+-    <div class="ns-actions">
+-      <a class="ns-button ns-button--dark" href="<?php echo esc_url( $primary_href ); ?>"><?php echo esc_html( $primary ); ?><span aria-hidden="true">↗</span></a>
+-      <a class="ns-text-link" href="<?php echo esc_url( $secondary_href ); ?>"><?php echo esc_html( $secondary ); ?><span aria-hidden="true">↓</span></a>
+-    </div>
+-  </div>
+-  <div class="ns-hero__foot ns-container"><span>SCROLL TO EXPLORE</span><span class="ns-hero__line"></span><span>35° 41' N&nbsp; / &nbsp;51° 25' E</span></div>
++	<div class="ns-hero__grid" aria-hidden="true"></div>
++	<div class="ns-hero__orb-wrap" aria-hidden="true">
++		<div class="ns-orb">
++			<div class="ns-orb__core"></div>
++			<div class="ns-orb__ring ns-orb__ring--one"></div>
++			<div class="ns-orb__ring ns-orb__ring--two"></div>
++			<div class="ns-orb__shine"></div>
++		</div>
++		<span class="ns-orb-caption ns-orb-caption--top"><?php esc_html_e( 'DESIGN WITH INTENTION', 'neora-studio' ); ?></span>
++		<span class="ns-orb-caption ns-orb-caption--bottom"><?php esc_html_e( "BUILT FOR WHAT'S NEXT", 'neora-studio' ); ?>&nbsp; ↗</span>
++	</div>
++	<div class="ns-container ns-hero__content">
++		<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php echo esc_html( $eyebrow ); ?></p>
++		<h1 id="ns-hero-title" class="ns-display"><?php echo wp_kses( $title, [ 'em' => [], 'br' => [] ] ); ?></h1>
++		<p class="ns-hero__copy"><?php echo esc_html( $copy ); ?></p>
++		<div class="ns-actions">
++			<a class="ns-button ns-button--dark" href="<?php echo esc_url( $primary_href ); ?>"><?php echo esc_html( $primary ); ?><span aria-hidden="true">↗</span></a>
++			<a class="ns-text-link" href="<?php echo esc_url( $secondary_href ); ?>"><?php echo esc_html( $secondary ); ?><span aria-hidden="true">↓</span></a>
++		</div>
++	</div>
++	<div class="ns-hero__foot ns-container">
++		<span><?php esc_html_e( 'SCROLL TO EXPLORE', 'neora-studio' ); ?></span>
++		<span class="ns-hero__line"></span>
++		<span>35° 41' N&nbsp; / &nbsp;51° 25' E</span>
++	</div>
+ </section>
+diff --git a/themes/neora-child-starter/components/child/portfolio-archive.php b/themes/neora-child-starter/components/child/portfolio-archive.php
+new file mode 100644
+index 0000000..b6bd25c
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/portfolio-archive.php
+@@ -0,0 +1,160 @@
++<?php
++/**
++ * Neora Studio — Portfolio Archive Component.
++ *
++ * Shared by `archive-neora_portfolio.php`, `taxonomy-portfolio_category.php`,
++ * and `page-templates/template-neora-portfolio.php`.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$eyebrow      = (string) ( $neora_args['eyebrow'] ?? __( 'PORTFOLIO', 'neora-studio' ) );
++$title        = (string) ( $neora_args['title'] ?? __( 'Selected work &<br><em>creative directions.</em>', 'neora-studio' ) );
++$copy         = (string) ( $neora_args['copy'] ?? __( 'An evolving archive of digital platforms, brand systems, and studio direction studies.', 'neora-studio' ) );
++$active_term  = sanitize_key( (string) ( $neora_args['active_term'] ?? '' ) );
++$intro_html   = (string) ( $neora_args['intro_html'] ?? '' );
++
++$portfolio_data = function_exists( 'neora_child_get_portfolio_items' )
++	? neora_child_get_portfolio_items( 24, $active_term )
++	: [ 'source' => 'studies', 'items' => [] ];
++$items          = $portfolio_data['items'];
++$source         = $portfolio_data['source'];
++$archive_url    = function_exists( 'neora_child_get_portfolio_archive_url' )
++	? neora_child_get_portfolio_archive_url()
++	: home_url( '/portfolio/' );
++
++$tax_terms = ( function_exists( 'taxonomy_exists' ) && taxonomy_exists( 'portfolio_category' ) && function_exists( 'get_terms' ) )
++	? get_terms(
++		[
++			'taxonomy'   => 'portfolio_category',
++			'hide_empty' => true,
++		]
++	)
++	: [];
++$use_taxonomy_links = is_array( $tax_terms ) && ! empty( $tax_terms ) && 'wp_cpt' === $source;
++
++$filters = [
++	'all' => __( 'All Work', 'neora-studio' ),
++];
++foreach ( $items as $item ) {
++	$fkey = sanitize_key( (string) ( $item['filter_key'] ?? '' ) );
++	$flbl = (string) ( $item['filter_label'] ?? '' );
++	if ( '' !== $fkey && '' !== $flbl ) {
++		$filters[ $fkey ] = $flbl;
++	}
++}
++
++// phpcs:ignore WordPress.Security.NonceVerification.Recommended
++$active_filter = isset( $_GET['category'] ) && is_scalar( $_GET['category'] ) ? sanitize_key( (string) wp_unslash( $_GET['category'] ) ) : 'all';
++if ( ! isset( $filters[ $active_filter ] ) ) {
++	$active_filter = 'all';
++}
++?>
++<main id="primary" class="ns-home ns-subpage ns-page-portfolio" tabindex="-1">
++	<?php
++	echo neora_theme_render_component(
++		'child/page-hero',
++		[
++			'eyebrow'    => $eyebrow,
++			'title'      => $title,
++			'copy'       => $copy,
++			'back_label' => '' !== $active_term ? __( 'All Work', 'neora-studio' ) : '',
++			'back_href'  => '' !== $active_term ? $archive_url : '',
++			'meta_label' => sprintf(
++				/* translators: %d: project count. */
++				__( '%02d ITEMS', 'neora-studio' ),
++				count( $items )
++			),
++		]
++	);
++	?>
++
++	<section class="ns-section ns-portfolio-archive">
++		<div class="ns-container">
++			<?php if ( $use_taxonomy_links || '' !== $active_term ) : ?>
++				<nav class="ns-filter-bar" aria-label="<?php esc_attr_e( 'Filter projects by category', 'neora-studio' ); ?>">
++					<a class="ns-filter-btn<?php echo '' === $active_term ? ' is-active' : ''; ?>" href="<?php echo esc_url( $archive_url ); ?>">
++						<?php esc_html_e( 'All Work', 'neora-studio' ); ?>
++					</a>
++					<?php if ( is_array( $tax_terms ) ) : ?>
++						<?php foreach ( $tax_terms as $term ) : ?>
++							<?php
++							if ( ! isset( $term->slug, $term->name ) ) {
++								continue;
++							}
++							$term_link = get_term_link( $term );
++							if ( ! is_string( $term_link ) ) {
++								continue;
++							}
++							$is_current = ( $active_term === sanitize_key( (string) $term->slug ) );
++							?>
++							<a
++								class="ns-filter-btn<?php echo $is_current ? ' is-active' : ''; ?>"
++								href="<?php echo esc_url( $term_link ); ?>"
++								<?php echo $is_current ? 'aria-current="page"' : ''; ?>
++							>
++								<?php echo esc_html( (string) $term->name ); ?>
++							</a>
++						<?php endforeach; ?>
++					<?php endif; ?>
++				</nav>
++			<?php elseif ( count( $filters ) > 1 ) : ?>
++				<div class="ns-filter-bar" data-ns-filter-group="portfolio" role="group" aria-label="<?php esc_attr_e( 'Filter projects by category', 'neora-studio' ); ?>">
++					<?php foreach ( $filters as $key => $label ) : ?>
++						<?php $is_active = ( $key === $active_filter ); ?>
++						<button
++							type="button"
++							class="ns-filter-btn<?php echo $is_active ? ' is-active' : ''; ?>"
++							data-ns-filter="<?php echo esc_attr( $key ); ?>"
++							aria-pressed="<?php echo $is_active ? 'true' : 'false'; ?>"
++						><?php echo esc_html( $label ); ?></button>
++					<?php endforeach; ?>
++				</div>
++				<p class="ns-sr-only" role="status" aria-live="polite" data-ns-filter-status="portfolio"></p>
++			<?php endif; ?>
++
++			<?php if ( '' !== trim( $intro_html ) ) : ?>
++				<div class="ns-editorial-body ns-editorial-body--intro">
++					<?php echo $intro_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered the_content output. ?>
++				</div>
++			<?php endif; ?>
++
++			<?php if ( ! empty( $items ) ) : ?>
++				<div class="ns-project-grid ns-portfolio-grid" data-ns-portfolio-grid="1">
++					<?php foreach ( $items as $item ) : ?>
++						<?php
++						$fkey   = sanitize_key( (string) ( $item['filter_key'] ?? 'digital' ) );
++						$hidden = ( '' === $active_term && ! $use_taxonomy_links && 'all' !== $active_filter && $fkey !== $active_filter );
++						?>
++						<div class="ns-portfolio-item" data-ns-filter-item="1" data-category="<?php echo esc_attr( $fkey ); ?>"<?php echo $hidden ? ' hidden' : ''; ?>>
++							<?php echo neora_theme_render_component( 'child/project-card', $item ); ?>
++						</div>
++					<?php endforeach; ?>
++				</div>
++			<?php else : ?>
++				<div class="ns-empty-insights ns-glass-panel">
++					<h2 class="ns-heading"><?php esc_html_e( 'No portfolio items published here yet.', 'neora-studio' ); ?></h2>
++					<p class="ns-section-heading__copy"><?php esc_html_e( 'View all studio work or reach out to discuss your upcoming digital product or brand identity.', 'neora-studio' ); ?></p>
++					<a class="ns-button ns-button--dark" href="<?php echo esc_url( $archive_url ); ?>">
++						<?php esc_html_e( 'View all work', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++					</a>
++				</div>
++			<?php endif; ?>
++
++			<?php if ( 'studies' === $source ) : ?>
++				<p class="ns-work-note">
++					<?php esc_html_e( 'Currently displaying Neora Studio concept direction studies.', 'neora-studio' ); ?>
++					<span><?php esc_html_e( 'Published portfolio projects appear here automatically.', 'neora-studio' ); ?></span>
++				</p>
++			<?php endif; ?>
++		</div>
++	</section>
++
++	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
++</main>
+diff --git a/themes/neora-child-starter/components/child/project-card.php b/themes/neora-child-starter/components/child/project-card.php
+index 0a8721c..dc0f472 100644
+--- a/themes/neora-child-starter/components/child/project-card.php
++++ b/themes/neora-child-starter/components/child/project-card.php
+@@ -1,33 +1,105 @@
+ <?php
+-/** Neora Studio — portfolio project card. */
++/**
++ * Neora Studio — Portfolio Project Card Component.
++ *
++ * Uses Neora Core portfolio cover-image metadata (`cover_id` / `cover_fit`),
++ * maintains consistent ratios, and links cleanly to the project detail page.
++ *
++ * @package NeoraChildStarter
++ */
++
+ declare(strict_types=1);
+-if ( ! defined( 'ABSPATH' ) ) { exit; }
+-$title = (string) ( $neora_args['title'] ?? 'Project title' );
+-$category = (string) ( $neora_args['category'] ?? 'Digital experience' );
+-$number = (string) ( $neora_args['number'] ?? '01' );
+-$style = sanitize_html_class( (string) ( $neora_args['visual'] ?? 'aurora' ) );
+-$href = (string) ( $neora_args['href'] ?? '#contact' );
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$title      = (string) ( $neora_args['title'] ?? __( 'Project', 'neora-studio' ) );
++$category   = (string) ( $neora_args['category'] ?? __( 'Digital experience', 'neora-studio' ) );
++$number     = (string) ( $neora_args['number'] ?? '01' );
++$style      = sanitize_html_class( (string) ( $neora_args['visual'] ?? 'aurora' ) );
++$href       = (string) ( $neora_args['href'] ?? '#work' );
+ $filter_key = sanitize_key( (string) ( $neora_args['filter_key'] ?? '' ) );
+-$image_url = (string) ( $neora_args['image_url'] ?? '' );
++$cover_id   = (int) ( $neora_args['cover_id'] ?? 0 );
++$image_url  = (string) ( $neora_args['image_url'] ?? '' );
++$cover_fit  = sanitize_key( (string) ( $neora_args['cover_fit'] ?? 'auto' ) );
++if ( ! in_array( $cover_fit, [ 'auto', 'cover', 'contain' ], true ) ) {
++	$cover_fit = 'auto';
++}
++$year      = (string) ( $neora_args['year'] ?? '' );
++$is_study  = ! empty( $neora_args['is_study'] );
++$has_media = $cover_id > 0 || '' !== $image_url;
++
+ $data_attr = '' !== $filter_key ? ' data-ns-project-card="1" data-category="' . esc_attr( $filter_key ) . '"' : '';
++
++$visual_classes = [
++	'ns-project__visual',
++	'ns-project__visual--' . ( '' !== $style ? $style : 'aurora' ),
++];
++if ( $has_media ) {
++	$visual_classes[] = 'ns-project__visual--media';
++	$visual_classes[] = 'ns-media-fit';
++	$visual_classes[] = 'ns-media-fit--' . $cover_fit;
++} elseif ( ! $is_study ) {
++	$visual_classes[] = 'ns-project__visual--editorial';
++}
+ ?>
+ <a class="ns-project" href="<?php echo esc_url( $href ); ?>"<?php echo $data_attr; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above when present. ?>>
+-  <div class="ns-project__visual ns-project__visual--<?php echo esc_attr( $style ); ?>">
+-    <span class="ns-project__number"><?php echo esc_html( $number ); ?> / SELECTED WORK</span>
+-    <?php if ( '' !== $image_url ) : ?>
+-      <img class="ns-project__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $title ); ?>" loading="lazy" />
+-    <?php else : ?>
+-      <div class="ns-project-art" aria-hidden="true">
+-        <?php if ( 'atelier' === $style ) : ?>
+-          <div class="ns-art-atelier"><span>ATELIER</span><i></i><b>Objects<br>of meaning.</b></div>
+-        <?php elseif ( 'commerce' === $style ) : ?>
+-          <div class="ns-art-commerce"><span>FORM / FUNCTION</span><b>Less,<br>but better.</b><i></i><small>COLLECTION 01&nbsp; ↗</small></div>
+-        <?php else : ?>
+-          <div class="ns-art-aurora"><i></i><b>Beyond<br>the ordinary.</b><span>AN IMMERSIVE DIGITAL WORLD</span></div>
+-        <?php endif; ?>
+-      </div>
+-    <?php endif; ?>
+-    <span class="ns-project__arrow" aria-hidden="true">↗</span>
+-  </div>
+-  <div class="ns-project__meta"><div><h3><?php echo esc_html( $title ); ?></h3><p><?php echo esc_html( $category ); ?></p></div><span class="ns-project__view">VIEW PROJECT&nbsp; ↗</span></div>
++	<div class="<?php echo esc_attr( implode( ' ', $visual_classes ) ); ?>">
++		<span class="ns-project__number">
++			<?php
++			echo esc_html(
++				'' !== $year
++					? sprintf( '%s / %s', $number, $year )
++					: sprintf(
++						/* translators: %s: project index number. */
++						__( '%s / SELECTED WORK', 'neora-studio' ),
++						$number
++					)
++			);
++			?>
++		</span>
++
++		<?php if ( $cover_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
++			<?php
++			echo wp_get_attachment_image(
++				$cover_id,
++				'large',
++				false,
++				[
++					'class'    => 'ns-project__img',
++					'loading'  => 'lazy',
++					'decoding' => 'async',
++					'alt'      => $title,
++				]
++			);
++			?>
++		<?php elseif ( '' !== $image_url ) : ?>
++			<img class="ns-project__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $title ); ?>" loading="lazy" decoding="async" />
++		<?php elseif ( $is_study ) : ?>
++			<div class="ns-project-art" aria-hidden="true">
++				<?php if ( 'atelier' === $style ) : ?>
++					<div class="ns-art-atelier"><span>ATELIER</span><i></i><b>Objects<br>of meaning.</b></div>
++				<?php elseif ( 'commerce' === $style ) : ?>
++					<div class="ns-art-commerce"><span>FORM / FUNCTION</span><b>Less,<br>but better.</b><i></i><small>COLLECTION 01&nbsp; ↗</small></div>
++				<?php else : ?>
++					<div class="ns-art-aurora"><i></i><b>Beyond<br>the ordinary.</b><span>AN IMMERSIVE DIGITAL WORLD</span></div>
++				<?php endif; ?>
++			</div>
++		<?php else : ?>
++			<div class="ns-project-monogram" aria-hidden="true">
++				<span class="ns-project-monogram__cat"><?php echo esc_html( $category ); ?></span>
++				<strong class="ns-project-monogram__title"><?php echo esc_html( $title ); ?></strong>
++			</div>
++		<?php endif; ?>
++
++		<span class="ns-project__arrow" aria-hidden="true">↗</span>
++	</div>
++	<div class="ns-project__meta">
++		<div>
++			<h3><?php echo esc_html( $title ); ?></h3>
++			<p><?php echo esc_html( $category ); ?></p>
++		</div>
++		<span class="ns-project__view"><?php esc_html_e( 'VIEW PROJECT', 'neora-studio' ); ?>&nbsp; ↗</span>
++	</div>
+ </a>
+diff --git a/themes/neora-child-starter/components/child/project-single.php b/themes/neora-child-starter/components/child/project-single.php
+new file mode 100644
+index 0000000..a950322
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/project-single.php
+@@ -0,0 +1,298 @@
++<?php
++/**
++ * Neora Studio — Single Portfolio Project & Case Study Component.
++ *
++ * Shared by `single-neora_portfolio.php` and `page-templates/template-neora-project.php`.
++ * Displays real WordPress post content, Core portfolio metadata, CoverImageHelper visual,
++ * challenges, strategy/solution, outcomes, gallery, related services, and related projects
++ * without inventing unsupported client claims.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$post_id      = (int) ( $neora_args['post_id'] ?? 0 );
++$content_html = (string) ( $neora_args['content_html'] ?? '' );
++
++$project = function_exists( 'neora_child_get_project_context' )
++	? neora_child_get_project_context( $post_id )
++	: [];
++
++$portfolio_url = function_exists( 'neora_child_get_portfolio_archive_url' )
++	? neora_child_get_portfolio_archive_url()
++	: home_url( '/portfolio/' );
++$contact_url = function_exists( 'neora_child_get_page_url_by_template' )
++	? neora_child_get_page_url_by_template( 'page-templates/template-neora-contact.php', '/contact/' )
++	: home_url( '/contact/' );
++
++$all_portfolio = function_exists( 'neora_child_get_portfolio_items' )
++	? neora_child_get_portfolio_items( 12 )['items']
++	: [];
++
++$related = array_values(
++	array_filter(
++		$all_portfolio,
++		static function ( array $item ) use ( $project ): bool {
++			if ( ! empty( $project['slug'] ) && isset( $item['slug'] ) ) {
++				return $item['slug'] !== $project['slug'];
++			}
++			if ( ! empty( $project['post_id'] ) && ! empty( $item['post_id'] ) ) {
++				return (int) $item['post_id'] !== (int) $project['post_id'];
++			}
++			return true;
++		}
++	)
++);
++$related = array_slice( $related, 0, 2 );
++
++$cover_id  = (int) ( $project['cover_id'] ?? 0 );
++$image_url = (string) ( $project['image_url'] ?? '' );
++$cover_fit = (string) ( $project['cover_fit'] ?? 'auto' );
++$is_study  = ! empty( $project['is_study'] );
++$has_media = $cover_id > 0 || '' !== $image_url;
++
++$specs = [];
++if ( ! empty( $project['client'] ) ) {
++	$specs[] = [
++		'label' => $is_study ? __( 'CONTEXT', 'neora-studio' ) : __( 'CLIENT', 'neora-studio' ),
++		'value' => (string) $project['client'],
++	];
++}
++if ( ! empty( $project['sector'] ) ) {
++	$specs[] = [
++		'label' => __( 'DISCIPLINE', 'neora-studio' ),
++		'value' => (string) $project['sector'],
++	];
++}
++if ( ! empty( $project['scope'] ) ) {
++	$specs[] = [
++		'label' => __( 'SCOPE', 'neora-studio' ),
++		'value' => (string) $project['scope'],
++	];
++}
++if ( ! empty( $project['year'] ) ) {
++	$specs[] = [
++		'label' => __( 'YEAR', 'neora-studio' ),
++		'value' => (string) $project['year'],
++	];
++}
++
++$eyebrow = ! empty( $project['categories'][0]['name'] )
++	? strtoupper( (string) $project['categories'][0]['name'] )
++	: sprintf(
++		/* translators: %s: case study number. */
++		__( '%s / CASE STUDY', 'neora-studio' ),
++		(string) ( $project['number'] ?? '01' )
++	);
++
++$visual_classes = [
++	'ns-project-showcase',
++	'ns-project__visual',
++	'ns-project__visual--' . sanitize_html_class( (string) ( $project['visual'] ?? 'aurora' ) ),
++];
++if ( $has_media ) {
++	$visual_classes[] = 'ns-media-fit';
++	$visual_classes[] = 'ns-media-fit--' . ( in_array( $cover_fit, [ 'auto', 'cover', 'contain' ], true ) ? $cover_fit : 'auto' );
++}
++?>
++<main id="primary" class="ns-home ns-subpage ns-page-project" tabindex="-1">
++	<?php
++	echo neora_theme_render_component(
++		'child/page-hero',
++		[
++			'eyebrow'    => $eyebrow,
++			'title'      => esc_html( (string) ( $project['title'] ?? '' ) ),
++			'copy'       => (string) ( $project['subtitle'] ?? '' ),
++			'back_label' => __( 'All Work', 'neora-studio' ),
++			'back_href'  => $portfolio_url,
++			'meta_label' => (string) ( $project['year'] ?? '' ),
++		]
++	);
++	?>
++
++	<section class="ns-section ns-project-details">
++		<div class="ns-container">
++			<?php if ( ! empty( $specs ) ) : ?>
++				<dl class="ns-project-specs">
++					<?php foreach ( $specs as $spec ) : ?>
++						<div class="ns-project-specs__cell">
++							<dt><?php echo esc_html( $spec['label'] ); ?></dt>
++							<dd><?php echo esc_html( $spec['value'] ); ?></dd>
++						</div>
++					<?php endforeach; ?>
++				</dl>
++			<?php endif; ?>
++
++			<?php if ( $has_media || $is_study ) : ?>
++				<div class="<?php echo esc_attr( implode( ' ', $visual_classes ) ); ?>">
++					<?php if ( $cover_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
++						<?php
++						echo wp_get_attachment_image(
++							$cover_id,
++							'full',
++							false,
++							[
++								'class'    => 'ns-project-showcase__img',
++								'loading'  => 'eager',
++								'decoding' => 'async',
++								'alt'      => (string) ( $project['title'] ?? '' ),
++							]
++						);
++						?>
++					<?php elseif ( '' !== $image_url ) : ?>
++						<img class="ns-project-showcase__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( (string) ( $project['title'] ?? '' ) ); ?>" />
++					<?php elseif ( $is_study ) : ?>
++						<div class="ns-project-art" aria-hidden="true">
++							<?php if ( 'atelier' === ( $project['visual'] ?? '' ) ) : ?>
++								<div class="ns-art-atelier"><span>ATELIER</span><i></i><b>Objects<br>of meaning.</b></div>
++							<?php elseif ( 'commerce' === ( $project['visual'] ?? '' ) ) : ?>
++								<div class="ns-art-commerce"><span>FORM / FUNCTION</span><b>Less,<br>but better.</b><i></i><small>COLLECTION 01&nbsp; ↗</small></div>
++							<?php else : ?>
++								<div class="ns-art-aurora"><i></i><b>Beyond<br>the ordinary.</b><span>AN IMMERSIVE DIGITAL WORLD</span></div>
++							<?php endif; ?>
++						</div>
++					<?php endif; ?>
++				</div>
++			<?php endif; ?>
++
++			<div class="ns-project-story">
++				<div class="ns-project-story__main">
++					<?php if ( 'post' === ( $project['mode'] ?? '' ) && ! empty( $project['has_content'] ) && '' !== trim( $content_html ) ) : ?>
++						<div class="ns-editorial-body ns-story-block">
++							<?php echo $content_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Filtered the_content output. ?>
++						</div>
++					<?php endif; ?>
++
++					<?php if ( ! empty( $project['challenge'] ) ) : ?>
++						<div class="ns-story-block">
++							<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'CHALLENGES & CONTEXT', 'neora-studio' ); ?></p>
++							<h2 class="ns-heading"><?php esc_html_e( 'Framing the problem.', 'neora-studio' ); ?></h2>
++							<p class="ns-story-block__copy"><?php echo esc_html( (string) $project['challenge'] ); ?></p>
++						</div>
++					<?php endif; ?>
++
++					<?php if ( ! empty( $project['objectives'] ) ) : ?>
++						<div class="ns-story-block">
++							<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'OBJECTIVES', 'neora-studio' ); ?></p>
++							<ul class="ns-structured-list">
++								<?php foreach ( $project['objectives'] as $obj ) : ?>
++									<li><?php echo esc_html( (string) $obj ); ?></li>
++								<?php endforeach; ?>
++							</ul>
++						</div>
++					<?php endif; ?>
++
++					<?php if ( ! empty( $project['solution'] ) ) : ?>
++						<div class="ns-story-block">
++							<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'STRATEGY & SOLUTION', 'neora-studio' ); ?></p>
++							<h2 class="ns-heading"><?php esc_html_e( 'Designing the system.', 'neora-studio' ); ?></h2>
++							<p class="ns-story-block__copy"><?php echo esc_html( (string) $project['solution'] ); ?></p>
++						</div>
++					<?php endif; ?>
++
++					<?php if ( ! empty( $project['outcomes'] ) ) : ?>
++						<div class="ns-story-block ns-outcomes-box ns-glass-panel">
++							<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'OUTCOMES', 'neora-studio' ); ?></p>
++							<ul class="ns-structured-list">
++								<?php foreach ( $project['outcomes'] as $outcome ) : ?>
++									<li><?php echo esc_html( (string) $outcome ); ?></li>
++								<?php endforeach; ?>
++							</ul>
++						</div>
++					<?php endif; ?>
++
++					<?php if ( ! empty( $project['gallery_ids'] ) && function_exists( 'wp_get_attachment_image' ) ) : ?>
++						<div class="ns-story-block">
++							<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'PROJECT GALLERY', 'neora-studio' ); ?></p>
++							<div class="ns-project-gallery">
++								<?php foreach ( $project['gallery_ids'] as $img_id ) : ?>
++									<figure class="ns-project-gallery__item">
++										<?php
++										echo wp_get_attachment_image(
++											(int) $img_id,
++											'large',
++											false,
++											[
++												'class'    => 'ns-project-gallery__img',
++												'loading'  => 'lazy',
++												'decoding' => 'async',
++											]
++										);
++										?>
++									</figure>
++								<?php endforeach; ?>
++							</div>
++						</div>
++					<?php endif; ?>
++				</div>
++
++				<aside class="ns-project-story__aside ns-glass-panel">
++					<?php if ( ! empty( $project['deliverables'] ) ) : ?>
++						<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'DELIVERABLES', 'neora-studio' ); ?></p>
++						<ul class="ns-deliverables-list">
++							<?php foreach ( $project['deliverables'] as $deliv ) : ?>
++								<li><?php echo esc_html( (string) $deliv ); ?></li>
++							<?php endforeach; ?>
++						</ul>
++					<?php endif; ?>
++
++					<?php if ( ! empty( $project['related_services'] ) ) : ?>
++						<div class="ns-related-services">
++							<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'RELATED SERVICES', 'neora-studio' ); ?></p>
++							<ul class="ns-tag-list">
++								<?php foreach ( $project['related_services'] as $rel_srv ) : ?>
++									<li>
++										<a href="<?php echo esc_url( (string) $rel_srv['href'] ); ?>">
++											<?php echo esc_html( (string) $rel_srv['title'] ); ?> ↗
++										</a>
++									</li>
++								<?php endforeach; ?>
++							</ul>
++						</div>
++					<?php endif; ?>
++
++					<?php if ( ! empty( $project['live_url'] ) ) : ?>
++						<a class="ns-button ns-button--dark ns-project-live-btn" href="<?php echo esc_url( (string) $project['live_url'] ); ?>" target="_blank" rel="noopener noreferrer">
++							<?php esc_html_e( 'Visit live project', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++						</a>
++					<?php endif; ?>
++
++					<a
++						class="ns-button <?php echo empty( $project['live_url'] ) ? 'ns-button--dark' : 'ns-button--outline'; ?> ns-project-live-btn"
++						href="<?php echo esc_url( $contact_url ); ?>"
++					>
++						<?php esc_html_e( 'Discuss a similar project', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++					</a>
++				</aside>
++			</div>
++		</div>
++	</section>
++
++	<?php if ( ! empty( $related ) ) : ?>
++		<section class="ns-section ns-related-work">
++			<div class="ns-container">
++				<?php
++				echo neora_theme_render_component(
++					'child/section-heading',
++					[
++						'eyebrow' => __( 'CONTINUE EXPLORING', 'neora-studio' ),
++						'title'   => __( 'More selected work.', 'neora-studio' ),
++					]
++				);
++				?>
++				<div class="ns-related-grid">
++					<?php foreach ( $related as $item ) : ?>
++						<?php echo neora_theme_render_component( 'child/project-card', $item ); ?>
++					<?php endforeach; ?>
++				</div>
++			</div>
++		</section>
++	<?php endif; ?>
++
++	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
++</main>
+diff --git a/themes/neora-child-starter/components/child/service-card.php b/themes/neora-child-starter/components/child/service-card.php
+index 7dda3ef..5681463 100644
+--- a/themes/neora-child-starter/components/child/service-card.php
++++ b/themes/neora-child-starter/components/child/service-card.php
+@@ -1,15 +1,109 @@
+ <?php
+-/** Neora Studio — service card. */
++/**
++ * Neora Studio — Service Card Component.
++ *
++ * Displays real CoverImageHelper imagery (respecting cover/contain fit),
++ * title, concise description, deliverable highlights, optional price/code,
++ * and direct detail navigation.
++ *
++ * @package NeoraChildStarter
++ */
++
+ declare(strict_types=1);
+-if ( ! defined( 'ABSPATH' ) ) { exit; }
+-$number = (string) ( $neora_args['number'] ?? '01' );
+-$title = (string) ( $neora_args['title'] ?? '' );
+-$copy = (string) ( $neora_args['copy'] ?? '' );
+-$items = is_array( $neora_args['items'] ?? null ) ? $neora_args['items'] : [];
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$number    = (string) ( $neora_args['number'] ?? '01' );
++$title     = (string) ( $neora_args['title'] ?? '' );
++$copy      = (string) ( $neora_args['copy'] ?? '' );
++$category  = (string) ( $neora_args['category'] ?? '' );
++$code      = (string) ( $neora_args['code'] ?? '' );
++$price     = (string) ( $neora_args['price'] ?? '' );
++$href      = (string) ( $neora_args['href'] ?? '' );
++$cta_label = (string) ( $neora_args['cta_label'] ?? __( 'Explore service', 'neora-studio' ) );
++$cover_id  = (int) ( $neora_args['cover_id'] ?? 0 );
++$image_url = (string) ( $neora_args['image_url'] ?? '' );
++$cover_fit = sanitize_key( (string) ( $neora_args['cover_fit'] ?? 'auto' ) );
++if ( ! in_array( $cover_fit, [ 'auto', 'cover', 'contain' ], true ) ) {
++	$cover_fit = 'auto';
++}
++$items     = is_array( $neora_args['items'] ?? null ) ? $neora_args['items'] : [];
++$has_media = $cover_id > 0 || '' !== $image_url;
++$is_linked = '' !== $href;
++
++$card_classes = [ 'ns-service' ];
++if ( $has_media ) {
++	$card_classes[] = 'ns-service--has-media';
++}
++if ( $is_linked ) {
++	$card_classes[] = 'ns-service--linked';
++}
++
++$tag_open  = $is_linked ? '<a class="' . esc_attr( implode( ' ', $card_classes ) ) . '" href="' . esc_url( $href ) . '">' : '<article class="' . esc_attr( implode( ' ', $card_classes ) ) . '">';
++$tag_close = $is_linked ? '</a>' : '</article>';
+ ?>
+-<article class="ns-service">
+-  <div class="ns-service__top"><span><?php echo esc_html( $number ); ?></span><span aria-hidden="true">↗</span></div>
+-  <h3><?php echo esc_html( $title ); ?></h3>
+-  <p><?php echo esc_html( $copy ); ?></p>
+-  <?php if ( $items ) : ?><ul><?php foreach ( $items as $item ) : ?><li><?php echo esc_html( (string) $item ); ?></li><?php endforeach; ?></ul><?php endif; ?>
+-</article>
++<?php echo $tag_open; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Attributes escaped above. ?>
++	<?php if ( $has_media ) : ?>
++		<div class="ns-service__media ns-media-fit ns-media-fit--<?php echo esc_attr( $cover_fit ); ?>">
++			<?php if ( $cover_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
++				<?php
++				echo wp_get_attachment_image(
++					$cover_id,
++					'medium_large',
++					false,
++					[
++						'class'    => 'ns-service__img',
++						'loading'  => 'lazy',
++						'decoding' => 'async',
++						'alt'      => '' !== $title ? $title : __( 'Service cover', 'neora-studio' ),
++					]
++				);
++				?>
++			<?php elseif ( '' !== $image_url ) : ?>
++				<img class="ns-service__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $title ); ?>" loading="lazy" decoding="async" />
++			<?php endif; ?>
++		</div>
++	<?php endif; ?>
++
++	<div class="ns-service__body">
++		<div class="ns-service__top">
++			<span class="ns-service__meta">
++				<span class="ns-service__num"><?php echo esc_html( $number ); ?></span>
++				<?php if ( '' !== $category ) : ?>
++					<span class="ns-service__cat"><?php echo esc_html( $category ); ?></span>
++				<?php endif; ?>
++				<?php if ( '' !== $code ) : ?>
++					<span class="ns-service__code"><?php echo esc_html( $code ); ?></span>
++				<?php endif; ?>
++			</span>
++			<span class="ns-service__arrow" aria-hidden="true">↗</span>
++		</div>
++
++		<h3><?php echo esc_html( $title ); ?></h3>
++
++		<?php if ( '' !== $copy ) : ?>
++			<p class="ns-service__copy"><?php echo esc_html( $copy ); ?></p>
++		<?php endif; ?>
++
++		<?php if ( ! empty( $items ) ) : ?>
++			<ul class="ns-service__list">
++				<?php foreach ( $items as $item ) : ?>
++					<li><?php echo esc_html( (string) $item ); ?></li>
++				<?php endforeach; ?>
++			</ul>
++		<?php endif; ?>
++
++		<?php if ( '' !== $price || $is_linked ) : ?>
++			<div class="ns-service__foot">
++				<?php if ( '' !== $price ) : ?>
++					<span class="ns-service__price"><?php echo esc_html( $price ); ?></span>
++				<?php endif; ?>
++				<?php if ( $is_linked ) : ?>
++					<span class="ns-service__cta"><?php echo esc_html( $cta_label ); ?> <span aria-hidden="true">↗</span></span>
++				<?php endif; ?>
++			</div>
++		<?php endif; ?>
++	</div>
++<?php echo $tag_close; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static tag name. ?>
+diff --git a/themes/neora-child-starter/components/child/services-archive.php b/themes/neora-child-starter/components/child/services-archive.php
+new file mode 100644
+index 0000000..2bc8a14
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/services-archive.php
+@@ -0,0 +1,127 @@
++<?php
++/**
++ * Neora Studio — Services Archive Component.
++ *
++ * Shared by `archive-service.php` and `taxonomy-service_category.php`.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$eyebrow     = (string) ( $neora_args['eyebrow'] ?? __( 'SERVICES & CAPABILITIES', 'neora-studio' ) );
++$title       = (string) ( $neora_args['title'] ?? __( 'From first thought<br>to <em>the finer details.</em>', 'neora-studio' ) );
++$copy        = (string) ( $neora_args['copy'] ?? __( 'Tailored digital engineering, visual identity systems, and ongoing technical stewardship built for longevity.', 'neora-studio' ) );
++$active_term = sanitize_key( (string) ( $neora_args['active_term'] ?? '' ) );
++
++$services_data = function_exists( 'neora_child_get_services' )
++	? neora_child_get_services( 24, $active_term )
++	: [ 'source' => 'defaults', 'items' => [] ];
++$items         = $services_data['items'];
++$archive_url   = function_exists( 'neora_child_get_services_archive_url' )
++	? neora_child_get_services_archive_url()
++	: home_url( '/services/' );
++
++$terms = ( function_exists( 'taxonomy_exists' ) && taxonomy_exists( 'service_category' ) && function_exists( 'get_terms' ) )
++	? get_terms(
++		[
++			'taxonomy'   => 'service_category',
++			'hide_empty' => true,
++		]
++	)
++	: [];
++?>
++<main id="primary" class="ns-home ns-subpage ns-page-services" tabindex="-1">
++	<?php
++	echo neora_theme_render_component(
++		'child/page-hero',
++		[
++			'eyebrow'    => $eyebrow,
++			'title'      => $title,
++			'copy'       => $copy,
++			'back_label' => '' !== $active_term ? __( 'All Services', 'neora-studio' ) : '',
++			'back_href'  => '' !== $active_term ? $archive_url : '',
++			'meta_label' => sprintf(
++				/* translators: %d: service count. */
++				__( '%02d SERVICES', 'neora-studio' ),
++				count( $items )
++			),
++		]
++	);
++	?>
++
++	<section class="ns-section ns-services-archive">
++		<div class="ns-container">
++			<?php if ( is_array( $terms ) && ! empty( $terms ) ) : ?>
++				<nav class="ns-filter-bar" aria-label="<?php esc_attr_e( 'Filter services by category', 'neora-studio' ); ?>">
++					<a class="ns-filter-btn<?php echo '' === $active_term ? ' is-active' : ''; ?>" href="<?php echo esc_url( $archive_url ); ?>">
++						<?php esc_html_e( 'All Services', 'neora-studio' ); ?>
++					</a>
++					<?php foreach ( $terms as $term ) : ?>
++						<?php
++						if ( ! isset( $term->slug, $term->name ) ) {
++							continue;
++						}
++						$term_link = get_term_link( $term );
++						if ( ! is_string( $term_link ) ) {
++							continue;
++						}
++						$is_current = ( $active_term === sanitize_key( (string) $term->slug ) );
++						?>
++						<a
++							class="ns-filter-btn<?php echo $is_current ? ' is-active' : ''; ?>"
++							href="<?php echo esc_url( $term_link ); ?>"
++							<?php echo $is_current ? 'aria-current="page"' : ''; ?>
++						>
++							<?php echo esc_html( (string) $term->name ); ?>
++						</a>
++					<?php endforeach; ?>
++				</nav>
++			<?php endif; ?>
++
++			<?php if ( ! empty( $items ) ) : ?>
++				<div class="ns-services-cards-grid">
++					<?php foreach ( $items as $item ) : ?>
++						<?php echo neora_theme_render_component( 'child/service-card', $item ); ?>
++					<?php endforeach; ?>
++				</div>
++			<?php else : ?>
++				<div class="ns-empty-insights ns-glass-panel">
++					<h2 class="ns-heading"><?php esc_html_e( 'No services found in this category.', 'neora-studio' ); ?></h2>
++					<p class="ns-section-heading__copy"><?php esc_html_e( 'Explore all studio disciplines or reach out directly to discuss your scope.', 'neora-studio' ); ?></p>
++					<a class="ns-button ns-button--dark" href="<?php echo esc_url( $archive_url ); ?>">
++						<?php esc_html_e( 'View all services', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++					</a>
++				</div>
++			<?php endif; ?>
++		</div>
++	</section>
++
++	<section class="ns-process ns-section">
++		<div class="ns-container">
++			<?php
++			echo neora_theme_render_component(
++				'child/section-heading',
++				[
++					'eyebrow' => __( 'HOW WE DELIVER', 'neora-studio' ),
++					'title'   => __( 'A clear path.<br><em>Exceptional outcomes.</em>', 'neora-studio' ),
++					'copy'    => __( 'Every engagement follows a transparent five-stage workflow from discovery through ongoing evolution.', 'neora-studio' ),
++				]
++			);
++			?>
++			<div class="ns-process-grid">
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '01', 'title' => __( 'Discover', 'neora-studio' ), 'copy' => __( 'We listen, ask better questions and get to the heart of what you need.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '02', 'title' => __( 'Define', 'neora-studio' ), 'copy' => __( 'We shape the strategy, direction and structure before the pixels.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '03', 'title' => __( 'Design', 'neora-studio' ), 'copy' => __( 'We turn the direction into a distinctive, intuitive experience.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '04', 'title' => __( 'Develop', 'neora-studio' ), 'copy' => __( 'We bring it to life with care, precision and performance in mind.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '05', 'title' => __( 'Evolve', 'neora-studio' ), 'copy' => __( 'We launch, learn and keep making the experience better.', 'neora-studio' ) ] ); ?>
++			</div>
++		</div>
++	</section>
++
++	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
++</main>
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index 5c03e85..b9d8da8 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -28,17 +28,20 @@ if ( ! function_exists( 'neora_child_register_components' ) ) {
+ 	function neora_child_register_components( object $registry ): void {
+ 		if ( ! method_exists( $registry, 'register' ) ) { return; }
+ 		$components = [
+-			'child/home-hero'       => 'home-hero',
+-			'child/page-hero'       => 'page-hero',
+-			'child/section-heading' => 'section-heading',
+-			'child/project-card'    => 'project-card',
+-			'child/service-card'    => 'service-card',
+-			'child/service-detail'  => 'service-detail',
+-			'child/article-card'    => 'article-card',
+-			'child/feature-item'    => 'feature-item',
+-			'child/process-step'    => 'process-step',
+-			'child/final-cta'       => 'final-cta',
+-			'child/cta-banner'      => 'cta-banner',
++			'child/home-hero'         => 'home-hero',
++			'child/page-hero'         => 'page-hero',
++			'child/section-heading'   => 'section-heading',
++			'child/project-card'      => 'project-card',
++			'child/service-card'      => 'service-card',
++			'child/service-detail'    => 'service-detail',
++			'child/services-archive'  => 'services-archive',
++			'child/portfolio-archive' => 'portfolio-archive',
++			'child/project-single'    => 'project-single',
++			'child/article-card'      => 'article-card',
++			'child/feature-item'      => 'feature-item',
++			'child/process-step'      => 'process-step',
++			'child/final-cta'         => 'final-cta',
++			'child/cta-banner'        => 'cta-banner',
+ 		];
+ 		foreach ( $components as $slug => $file ) {
+ 			$registry->register(
+@@ -61,6 +64,9 @@ if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
+ 			'child/project-card',
+ 			'child/service-card',
+ 			'child/service-detail',
++			'child/services-archive',
++			'child/portfolio-archive',
++			'child/project-single',
+ 			'child/article-card',
+ 			'child/feature-item',
+ 			'child/process-step',
+diff --git a/themes/neora-child-starter/inc/studio-data.php b/themes/neora-child-starter/inc/studio-data.php
+index 1bc0337..2c78ca5 100644
+--- a/themes/neora-child-starter/inc/studio-data.php
++++ b/themes/neora-child-starter/inc/studio-data.php
+@@ -1,9 +1,9 @@
+ <?php
+ /**
+- * Neora Studio — WordPress-editable content helpers, contact handler, and metadata.
++ * Neora Studio — WordPress-editable content helpers, CPT queries, contact handler, and metadata.
+  *
+- * Keeps page content editable via WordPress (page content, Customizer, posts,
+- * project meta, and filters) while providing coherent studio defaults.
++ * Bridges Neora Core CPTs (`service`, `neora_portfolio`), CoverImageHelper metadata,
++ * CurrencyService formatting, WordPress pages, Customizer settings, and clean defaults.
+  *
+  * @package NeoraChildStarter
+  */
+@@ -22,10 +22,10 @@ if ( ! function_exists( 'neora_child_get_page_url_by_template' ) ) {
+ 		if ( function_exists( 'get_pages' ) && function_exists( 'get_permalink' ) ) {
+ 			$pages = get_pages(
+ 				[
+-					'meta_key'   => '_wp_page_template',
+-					'meta_value' => $template_rel,
+-					'number'     => 1,
+-					'post_type'  => 'page',
++					'meta_key'    => '_wp_page_template',
++					'meta_value'  => $template_rel,
++					'number'      => 1,
++					'post_type'   => 'page',
+ 					'sort_column' => 'menu_order,post_date',
+ 				]
+ 			);
+@@ -41,6 +41,175 @@ if ( ! function_exists( 'neora_child_get_page_url_by_template' ) ) {
+ 	}
+ }
+ 
++if ( ! function_exists( 'neora_child_get_services_archive_url' ) ) {
++	/**
++	 * Resolve the primary Services archive URL (CPT archive when active, else Services page).
++	 */
++	function neora_child_get_services_archive_url(): string {
++		if ( function_exists( 'post_type_exists' ) && post_type_exists( 'service' ) && function_exists( 'get_post_type_archive_link' ) ) {
++			$url = get_post_type_archive_link( 'service' );
++			if ( is_string( $url ) && '' !== $url ) {
++				return $url;
++			}
++		}
++
++		return neora_child_get_page_url_by_template( 'page-templates/template-neora-services.php', '/services/' );
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_portfolio_archive_url' ) ) {
++	/**
++	 * Resolve the primary Portfolio archive URL (CPT archive when active, else Portfolio page).
++	 */
++	function neora_child_get_portfolio_archive_url(): string {
++		if ( function_exists( 'post_type_exists' ) && post_type_exists( 'neora_portfolio' ) && function_exists( 'get_post_type_archive_link' ) ) {
++			$url = get_post_type_archive_link( 'neora_portfolio' );
++			if ( is_string( $url ) && '' !== $url ) {
++				return $url;
++			}
++		}
++
++		return neora_child_get_page_url_by_template( 'page-templates/template-neora-portfolio.php', '/portfolio/' );
++	}
++}
++
++if ( ! function_exists( 'neora_child_parse_lines' ) ) {
++	/**
++	 * Parse newline-separated textarea metadata into clean trimmed items.
++	 *
++	 * @return array<int, string>
++	 */
++	function neora_child_parse_lines( string $raw ): array {
++		if ( '' === trim( $raw ) ) {
++			return [];
++		}
++
++		$lines = preg_split( '/\r\n|\r|\n/', $raw );
++		if ( ! is_array( $lines ) ) {
++			return [];
++		}
++
++		return array_values(
++			array_filter(
++				array_map( 'trim', $lines ),
++				static fn( string $line ): bool => '' !== $line
++			)
++		);
++	}
++}
++
++if ( ! function_exists( 'neora_child_parse_id_list' ) ) {
++	/**
++	 * Parse comma- or whitespace-separated positive integer IDs.
++	 *
++	 * @return array<int, int>
++	 */
++	function neora_child_parse_id_list( string $raw ): array {
++		if ( '' === trim( $raw ) ) {
++			return [];
++		}
++
++		$parts = preg_split( '/[\s,]+/', trim( $raw ), -1, PREG_SPLIT_NO_EMPTY );
++		if ( ! is_array( $parts ) ) {
++			return [];
++		}
++
++		$ids = [];
++		foreach ( $parts as $part ) {
++			$id = (int) $part;
++			if ( $id > 0 && ! in_array( $id, $ids, true ) ) {
++				$ids[] = $id;
++			}
++		}
++
++		return $ids;
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_post_cover_data' ) ) {
++	/**
++	 * Resolve cover attachment ID, image URL, and object-fit mode via Neora Core helpers.
++	 *
++	 * @return array{cover_id: int, image_url: string, cover_fit: string}
++	 */
++	function neora_child_get_post_cover_data( int $post_id, string $post_type, string $size = 'large' ): array {
++		if ( $post_id <= 0 ) {
++			return [
++				'cover_id'  => 0,
++				'image_url' => '',
++				'cover_fit' => 'auto',
++			];
++		}
++
++		$cover_id  = 0;
++		$image_url = '';
++		$cover_fit = 'auto';
++
++		if ( 'service' === $post_type ) {
++			if ( function_exists( 'neora_get_service_cover_id' ) ) {
++				$cover_id = (int) neora_get_service_cover_id( $post_id, true );
++			}
++			if ( function_exists( 'neora_get_service_cover_url' ) ) {
++				$image_url = (string) neora_get_service_cover_url( $post_id, $size, true );
++			}
++			if ( function_exists( 'neora_get_service_cover_fit' ) ) {
++				$cover_fit = (string) neora_get_service_cover_fit( $post_id );
++			}
++		} elseif ( 'neora_portfolio' === $post_type ) {
++			if ( function_exists( 'neora_get_portfolio_cover_id' ) ) {
++				$cover_id = (int) neora_get_portfolio_cover_id( $post_id, true );
++			}
++			if ( function_exists( 'neora_get_portfolio_cover_url' ) ) {
++				$image_url = (string) neora_get_portfolio_cover_url( $post_id, $size, true );
++			}
++			if ( function_exists( 'neora_get_portfolio_cover_fit' ) ) {
++				$cover_fit = (string) neora_get_portfolio_cover_fit( $post_id );
++			}
++		}
++
++		if ( $cover_id <= 0 && function_exists( 'get_post_meta' ) ) {
++			$meta_key = 'service' === $post_type ? '_neora_service_cover_id' : '_neora_portfolio_cover_id';
++			$fit_key  = 'service' === $post_type ? '_neora_service_cover_fit' : '_neora_portfolio_cover_fit';
++			$meta_id  = (int) get_post_meta( $post_id, $meta_key, true );
++			if ( $meta_id > 0 ) {
++				$cover_id = $meta_id;
++			}
++			$raw_fit = (string) get_post_meta( $post_id, $fit_key, true );
++			if ( in_array( $raw_fit, [ 'auto', 'cover', 'contain' ], true ) ) {
++				$cover_fit = $raw_fit;
++			}
++		}
++
++		if ( $cover_id <= 0 && function_exists( 'get_post_thumbnail_id' ) ) {
++			$cover_id = (int) get_post_thumbnail_id( $post_id );
++		}
++
++		if ( '' === $image_url && $cover_id > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
++			$url = wp_get_attachment_image_url( $cover_id, $size );
++			if ( is_string( $url ) ) {
++				$image_url = $url;
++			}
++		}
++
++		if ( '' === $image_url && function_exists( 'get_the_post_thumbnail_url' ) ) {
++			$thumb_url = get_the_post_thumbnail_url( $post_id, $size );
++			if ( is_string( $thumb_url ) ) {
++				$image_url = $thumb_url;
++			}
++		}
++
++		if ( ! in_array( $cover_fit, [ 'auto', 'cover', 'contain' ], true ) ) {
++			$cover_fit = 'auto';
++		}
++
++		return [
++			'cover_id'  => $cover_id,
++			'image_url' => $image_url,
++			'cover_fit' => $cover_fit,
++		];
++	}
++}
++
+ if ( ! function_exists( 'neora_child_get_contact_info' ) ) {
+ 	/**
+ 	 * Return editable studio contact information backed by WordPress Customizer.
+@@ -89,6 +258,292 @@ if ( ! function_exists( 'neora_child_get_contact_info' ) ) {
+ 	}
+ }
+ 
++if ( ! function_exists( 'neora_child_get_default_services' ) ) {
++	/**
++	 * Baseline studio service disciplines used when no `service` CPT posts are published yet.
++	 *
++	 * @return array<int, array<string, mixed>>
++	 */
++	function neora_child_get_default_services(): array {
++		$services_page = neora_child_get_page_url_by_template( 'page-templates/template-neora-services.php', '/services/' );
++
++		$defaults = [
++			[
++				'post_id'     => 0,
++				'slug'        => 'digital',
++				'number'      => '01',
++				'title'       => __( 'Digital experiences', 'neora-studio' ),
++				'category'    => __( 'Web & Product', 'neora-studio' ),
++				'code'        => '',
++				'price'       => '',
++				'copy'        => __( 'Distinctive websites built around your people, your purpose and your next chapter.', 'neora-studio' ),
++				'cover_id'    => 0,
++				'image_url'   => '',
++				'cover_fit'   => 'auto',
++				'items'       => [
++					__( 'Custom website design & development', 'neora-studio' ),
++					__( 'E-commerce experiences', 'neora-studio' ),
++					__( 'Educational platforms & LMS', 'neora-studio' ),
++					__( 'UI/UX design & redesign', 'neora-studio' ),
++				],
++				'href'        => $services_page . '#service-digital',
++				'is_fallback' => true,
++			],
++			[
++				'post_id'     => 0,
++				'slug'        => 'brand',
++				'number'      => '02',
++				'title'       => __( 'Brand identity', 'neora-studio' ),
++				'category'    => __( 'Identity & Direction', 'neora-studio' ),
++				'code'        => '',
++				'price'       => '',
++				'copy'        => __( 'A visual language with a point of view — consistent, memorable and made to last.', 'neora-studio' ),
++				'cover_id'    => 0,
++				'image_url'   => '',
++				'cover_fit'   => 'auto',
++				'items'       => [
++					__( 'Logo & visual identity', 'neora-studio' ),
++					__( 'Art direction & brand systems', 'neora-studio' ),
++					__( 'Packaging, labels & stationery', 'neora-studio' ),
++					__( 'Print & editorial design', 'neora-studio' ),
++				],
++				'href'        => $services_page . '#service-brand',
++				'is_fallback' => true,
++			],
++			[
++				'post_id'     => 0,
++				'slug'        => 'growth',
++				'number'      => '03',
++				'title'       => __( 'Ongoing growth', 'neora-studio' ),
++				'category'    => __( 'Stewardship & Care', 'neora-studio' ),
++				'code'        => '',
++				'price'       => '',
++				'copy'        => __( 'A good launch is a beginning. We stay close and help your digital presence evolve.', 'neora-studio' ),
++				'cover_id'    => 0,
++				'image_url'   => '',
++				'cover_fit'   => 'auto',
++				'items'       => [
++					__( 'Website care & maintenance', 'neora-studio' ),
++					__( 'Performance optimization', 'neora-studio' ),
++					__( 'Continuous improvements', 'neora-studio' ),
++					__( 'Technical support', 'neora-studio' ),
++				],
++				'href'        => $services_page . '#service-growth',
++				'is_fallback' => true,
++			],
++		];
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_child_default_services', $defaults );
++			if ( is_array( $filtered ) ) {
++				$defaults = $filtered;
++			}
++		}
++
++		return $defaults;
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_services' ) ) {
++	/**
++	 * Query published `service` CPT posts via Neora Core metadata & CoverImageHelper,
++	 * falling back cleanly to studio discipline defaults when none exist.
++	 *
++	 * @return array{source: string, items: array<int, array<string, mixed>>}
++	 */
++	function neora_child_get_services( int $limit = 12, string $term_slug = '' ): array {
++		$items  = [];
++		$source = 'defaults';
++
++		if ( function_exists( 'post_type_exists' ) && post_type_exists( 'service' ) && class_exists( 'WP_Query' ) ) {
++			$args = [
++				'post_type'      => 'service',
++				'post_status'    => 'publish',
++				'posts_per_page' => max( 1, $limit ),
++				'orderby'        => 'menu_order date',
++				'order'          => 'ASC',
++			];
++			if ( '' !== $term_slug ) {
++				$args['tax_query'] = [
++					[
++						'taxonomy' => 'service_category',
++						'field'    => 'slug',
++						'terms'    => $term_slug,
++					],
++				];
++			}
++
++			$query = new WP_Query( $args );
++			if ( ! empty( $query->posts ) ) {
++				$source = 'wp_cpt';
++				foreach ( $query->posts as $index => $post_obj ) {
++					$post_id = (int) $post_obj->ID;
++					$cover   = neora_child_get_post_cover_data( $post_id, 'service', 'medium_large' );
++
++					$cat_label = '';
++					$cat_slug  = '';
++					if ( function_exists( 'get_the_terms' ) ) {
++						$terms = get_the_terms( $post_id, 'service_category' );
++						if ( is_array( $terms ) && ! empty( $terms[0]->name ) ) {
++							$cat_label = (string) $terms[0]->name;
++							$cat_slug  = sanitize_key( (string) $terms[0]->slug );
++						}
++					}
++
++					$summary = function_exists( 'get_post_meta' ) ? trim( (string) get_post_meta( $post_id, '_ns_service_summary', true ) ) : '';
++					if ( '' === $summary && function_exists( 'get_the_excerpt' ) ) {
++						$summary = trim( wp_strip_all_tags( (string) get_the_excerpt( $post_id ) ) );
++					}
++
++					$raw_deliv = function_exists( 'get_post_meta' ) ? (string) get_post_meta( $post_id, '_ns_service_deliverables', true ) : '';
++					$deliv     = array_slice( neora_child_parse_lines( $raw_deliv ), 0, 4 );
++
++					$code  = function_exists( 'neora_get_service_code' ) ? (string) neora_get_service_code( $post_id ) : '';
++					$price = function_exists( 'neora_get_service_formatted_price' ) ? (string) neora_get_service_formatted_price( $post_id ) : '';
++
++					$items[] = [
++						'post_id'       => $post_id,
++						'slug'          => (string) ( $post_obj->post_name ?? '' ),
++						'number'        => sprintf( '%02d', $index + 1 ),
++						'title'         => (string) get_the_title( $post_id ),
++						'category'      => $cat_label,
++						'category_slug' => $cat_slug,
++						'code'          => $code,
++						'price'         => $price,
++						'copy'          => $summary,
++						'cover_id'      => $cover['cover_id'],
++						'image_url'     => $cover['image_url'],
++						'cover_fit'     => $cover['cover_fit'],
++						'items'         => $deliv,
++						'href'          => (string) get_permalink( $post_id ),
++						'is_fallback'   => false,
++					];
++				}
++				wp_reset_postdata();
++			}
++		}
++
++		if ( empty( $items ) && '' === $term_slug ) {
++			$items = array_slice( neora_child_get_default_services(), 0, max( 1, $limit ) );
++		}
++
++		return [
++			'source' => $source,
++			'items'  => $items,
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_service_context' ) ) {
++	/**
++	 * Build complete structured detail context for a single `service` post.
++	 *
++	 * Uses only real WordPress post fields & metadata — never fabricates metrics or deliverables.
++	 *
++	 * @return array<string, mixed>
++	 */
++	function neora_child_get_service_context( int $post_id = 0 ): array {
++		$id = $post_id > 0 ? $post_id : ( function_exists( 'get_the_ID' ) ? (int) get_the_ID() : 0 );
++
++		$meta = static function ( string $key, string $fallback = '' ) use ( $id ): string {
++			if ( $id <= 0 || ! function_exists( 'get_post_meta' ) ) {
++				return $fallback;
++			}
++			$val = trim( (string) get_post_meta( $id, $key, true ) );
++			return '' !== $val ? $val : $fallback;
++		};
++
++		$cover = neora_child_get_post_cover_data( $id, 'service', 'large' );
++
++		$terms      = ( $id > 0 && function_exists( 'get_the_terms' ) ) ? get_the_terms( $id, 'service_category' ) : [];
++		$categories = [];
++		if ( is_array( $terms ) ) {
++			foreach ( $terms as $term ) {
++				if ( isset( $term->name, $term->term_id ) ) {
++					$link = function_exists( 'get_term_link' ) ? get_term_link( $term ) : '';
++					$categories[] = [
++						'name' => (string) $term->name,
++						'slug' => (string) ( $term->slug ?? '' ),
++						'url'  => is_string( $link ) ? $link : '',
++					];
++				}
++			}
++		}
++
++		$excerpt = ( $id > 0 && function_exists( 'get_the_excerpt' ) ) ? trim( wp_strip_all_tags( (string) get_the_excerpt( $id ) ) ) : '';
++		$summary = $meta( '_ns_service_summary', $excerpt );
++
++		$raw_content = ( $id > 0 && function_exists( 'get_post_field' ) ) ? trim( (string) get_post_field( 'post_content', $id ) ) : '';
++		$has_content = '' !== trim( wp_strip_all_tags( $raw_content ) );
++
++		$stages = [];
++		foreach ( neora_child_parse_lines( $meta( '_ns_service_stages' ) ) as $line ) {
++			if ( str_contains( $line, '|' ) ) {
++				[ $st_title, $st_copy ] = array_map( 'trim', explode( '|', $line, 2 ) );
++				$stages[] = [
++					'title' => $st_title,
++					'copy'  => $st_copy,
++				];
++			} else {
++				$stages[] = [
++					'title' => $line,
++					'copy'  => '',
++				];
++			}
++		}
++
++		$gallery_ids = neora_child_parse_id_list( $meta( '_ns_service_gallery' ) );
++		if ( $cover['cover_id'] > 0 ) {
++			$gallery_ids = array_values( array_diff( $gallery_ids, [ $cover['cover_id'] ] ) );
++		}
++
++		$related_project_ids = neora_child_parse_id_list( $meta( '_ns_service_related_projects' ) );
++		$related_projects    = [];
++		if ( ! empty( $related_project_ids ) && function_exists( 'get_post' ) ) {
++			foreach ( $related_project_ids as $idx => $rel_id ) {
++				$rel_post = get_post( $rel_id );
++				if ( ! $rel_post || 'publish' !== (string) ( $rel_post->post_status ?? '' ) ) {
++					continue;
++				}
++				$rel_cover = neora_child_get_post_cover_data( $rel_id, (string) ( $rel_post->post_type ?? 'neora_portfolio' ), 'large' );
++				$rel_meta  = function_exists( 'neora_get_portfolio_meta' ) ? neora_get_portfolio_meta( $rel_id ) : [];
++				$related_projects[] = [
++					'post_id'   => $rel_id,
++					'number'    => sprintf( '%02d', $idx + 1 ),
++					'title'     => (string) get_the_title( $rel_id ),
++					'category'  => ! empty( $rel_meta['client_name'] ) ? (string) $rel_meta['client_name'] : __( 'Portfolio Project', 'neora-studio' ),
++					'cover_id'  => $rel_cover['cover_id'],
++					'image_url' => $rel_cover['image_url'],
++					'cover_fit' => $rel_cover['cover_fit'],
++					'year'      => (string) ( $rel_meta['completion_year'] ?? '' ),
++					'is_study'  => false,
++					'href'      => (string) get_permalink( $rel_id ),
++				];
++			}
++		}
++
++		return [
++			'post_id'          => $id,
++			'title'            => $id > 0 && function_exists( 'get_the_title' ) ? (string) get_the_title( $id ) : '',
++			'summary'          => $summary,
++			'code'             => function_exists( 'neora_get_service_code' ) ? (string) neora_get_service_code( $id ) : '',
++			'price'            => function_exists( 'neora_get_service_formatted_price' ) ? (string) neora_get_service_formatted_price( $id ) : '',
++			'timeline'         => $meta( '_ns_service_timeline' ),
++			'categories'       => $categories,
++			'cover_id'         => $cover['cover_id'],
++			'image_url'        => $cover['image_url'],
++			'cover_fit'        => $cover['cover_fit'],
++			'has_content'      => $has_content,
++			'objectives'       => neora_child_parse_lines( $meta( '_ns_service_objectives' ) ),
++			'benefits'         => neora_child_parse_lines( $meta( '_ns_service_benefits' ) ),
++			'deliverables'     => neora_child_parse_lines( $meta( '_ns_service_deliverables' ) ),
++			'stages'           => $stages,
++			'gallery_ids'      => $gallery_ids,
++			'related_projects' => $related_projects,
++		];
++	}
++}
++
+ if ( ! function_exists( 'neora_child_get_studio_studies' ) ) {
+ 	/**
+ 	 * Return the baseline Neora Studio directional concept studies referenced on the homepage.
+@@ -177,18 +632,18 @@ if ( ! function_exists( 'neora_child_get_studio_studies' ) ) {
+ 
+ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 	/**
+-	 * Collect portfolio items from WordPress (CPT or Project Details pages),
+-	 * falling back to Neora Studio directional studies when none are published yet.
++	 * Collect portfolio items from Neora Core `neora_portfolio` CPT (with CoverImageHelper),
++	 * fallback CPTs, Project Details pages, or directional studio studies.
+ 	 *
+ 	 * @return array{source: string, items: array<int, array<string, mixed>>}
+ 	 */
+-	function neora_child_get_portfolio_items(): array {
++	function neora_child_get_portfolio_items( int $limit = 24, string $term_slug = '' ): array {
+ 		$items      = [];
+ 		$source     = 'studies';
+ 		$project_pt = '';
+ 
+ 		if ( function_exists( 'post_type_exists' ) ) {
+-			foreach ( [ 'neora_project', 'portfolio', 'project' ] as $candidate_pt ) {
++			foreach ( [ 'neora_portfolio', 'neora_project', 'portfolio', 'project' ] as $candidate_pt ) {
+ 				if ( post_type_exists( $candidate_pt ) ) {
+ 					$project_pt = $candidate_pt;
+ 					break;
+@@ -197,46 +652,88 @@ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 		}
+ 
+ 		if ( '' !== $project_pt && class_exists( 'WP_Query' ) ) {
+-			$query = new WP_Query(
+-				[
+-					'post_type'      => $project_pt,
+-					'post_status'    => 'publish',
+-					'posts_per_page' => 24,
+-					'orderby'        => 'menu_order date',
+-					'order'          => 'ASC',
+-				]
+-			);
++			$args = [
++				'post_type'      => $project_pt,
++				'post_status'    => 'publish',
++				'posts_per_page' => max( 1, $limit ),
++				'orderby'        => 'menu_order date',
++				'order'          => 'DESC',
++			];
++			if ( '' !== $term_slug && 'neora_portfolio' === $project_pt ) {
++				$args['tax_query'] = [
++					[
++						'taxonomy' => 'portfolio_category',
++						'field'    => 'slug',
++						'terms'    => $term_slug,
++					],
++				];
++			}
++
++			$query = new WP_Query( $args );
+ 			if ( ! empty( $query->posts ) ) {
+-				$source = 'wp_cpt';
++				$source  = 'wp_cpt';
+ 				$visuals = [ 'aurora', 'atelier', 'commerce' ];
+ 				foreach ( $query->posts as $index => $post_obj ) {
+ 					$post_id    = (int) $post_obj->ID;
+-					$terms      = function_exists( 'get_the_terms' ) ? get_the_terms( $post_id, 'category' ) : [];
++					$core_meta  = ( 'neora_portfolio' === $project_pt && function_exists( 'neora_get_portfolio_meta' ) )
++						? neora_get_portfolio_meta( $post_id )
++						: [
++							'client_name'       => '',
++							'project_url'       => '',
++							'completion_year'   => '',
++							'short_description' => '',
++						];
++
+ 					$cat_label  = __( 'Digital experience', 'neora-studio' );
+ 					$filter_key = 'digital';
+-					if ( is_array( $terms ) && ! empty( $terms[0]->name ) ) {
+-						$cat_label  = (string) $terms[0]->name;
+-						$filter_key = sanitize_key( (string) $terms[0]->slug );
++					$tax_name   = ( 'neora_portfolio' === $project_pt ) ? 'portfolio_category' : 'category';
++					if ( function_exists( 'get_the_terms' ) ) {
++						$terms = get_the_terms( $post_id, $tax_name );
++						if ( ( ! is_array( $terms ) || empty( $terms ) ) && 'category' !== $tax_name ) {
++							$terms = get_the_terms( $post_id, 'category' );
++						}
++						if ( is_array( $terms ) && ! empty( $terms[0]->name ) ) {
++							$cat_label  = (string) $terms[0]->name;
++							$filter_key = sanitize_key( (string) $terms[0]->slug );
++						}
+ 					}
+-					$meta_cat = function_exists( 'get_post_meta' ) ? (string) get_post_meta( $post_id, '_ns_project_scope', true ) : '';
++
++					$meta_cat = function_exists( 'get_post_meta' ) ? trim( (string) get_post_meta( $post_id, '_ns_project_scope', true ) ) : '';
+ 					if ( '' !== $meta_cat ) {
+-						$cat_label = $meta_cat;
++						$display_cat = $meta_cat;
++					} else {
++						$display_cat = $cat_label;
+ 					}
++
++					$cover       = neora_child_get_post_cover_data( $post_id, $project_pt, 'large' );
+ 					$meta_visual = function_exists( 'get_post_meta' ) ? (string) get_post_meta( $post_id, '_ns_project_visual', true ) : '';
+ 					$visual      = in_array( $meta_visual, $visuals, true ) ? $meta_visual : $visuals[ $index % 3 ];
+-					$image_url   = function_exists( 'get_the_post_thumbnail_url' ) ? (string) get_the_post_thumbnail_url( $post_id, 'large' ) : '';
++
++					$year = (string) ( $core_meta['completion_year'] ?? '' );
++					if ( '' === $year && function_exists( 'get_post_meta' ) ) {
++						$year = trim( (string) get_post_meta( $post_id, '_ns_project_year', true ) );
++					}
++
++					$summary = trim( (string) ( $core_meta['short_description'] ?? '' ) );
++					if ( '' === $summary && function_exists( 'get_the_excerpt' ) ) {
++						$summary = trim( wp_strip_all_tags( (string) get_the_excerpt( $post_id ) ) );
++					}
+ 
+ 					$items[] = [
+ 						'post_id'      => $post_id,
+ 						'number'       => sprintf( '%02d', $index + 1 ),
+ 						'title'        => (string) get_the_title( $post_id ),
+-						'category'     => $cat_label,
++						'category'     => $display_cat,
+ 						'filter_key'   => $filter_key,
+ 						'filter_label' => $cat_label,
+ 						'visual'       => $visual,
+-						'image_url'    => $image_url,
+-						'summary'      => function_exists( 'get_the_excerpt' ) ? (string) get_the_excerpt( $post_id ) : '',
+-						'year'         => function_exists( 'get_post_meta' ) ? (string) get_post_meta( $post_id, '_ns_project_year', true ) : '',
++						'cover_id'     => $cover['cover_id'],
++						'image_url'    => $cover['image_url'],
++						'cover_fit'    => $cover['cover_fit'],
++						'summary'      => $summary,
++						'client'       => (string) ( $core_meta['client_name'] ?? '' ),
++						'year'         => $year,
++						'is_study'     => false,
+ 						'href'         => (string) get_permalink( $post_id ),
+ 					];
+ 				}
+@@ -244,7 +741,7 @@ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 			}
+ 		}
+ 
+-		if ( empty( $items ) && function_exists( 'get_pages' ) ) {
++		if ( empty( $items ) && '' === $term_slug && function_exists( 'get_pages' ) ) {
+ 			$project_pages = get_pages(
+ 				[
+ 					'meta_key'    => '_wp_page_template',
+@@ -256,7 +753,7 @@ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 			if ( is_array( $project_pages ) && ! empty( $project_pages ) ) {
+ 				$source  = 'wp_pages';
+ 				$visuals = [ 'aurora', 'atelier', 'commerce' ];
+-				foreach ( $project_pages as $index => $page_obj ) {
++				foreach ( array_slice( $project_pages, 0, max( 1, $limit ) ) as $index => $page_obj ) {
+ 					$page_id     = (int) $page_obj->ID;
+ 					$scope       = (string) get_post_meta( $page_id, '_ns_project_scope', true );
+ 					$sector      = (string) get_post_meta( $page_id, '_ns_project_sector', true );
+@@ -264,6 +761,7 @@ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 					$filter_lbl  = '' !== $sector ? $sector : __( 'Case Study', 'neora-studio' );
+ 					$meta_visual = (string) get_post_meta( $page_id, '_ns_project_visual', true );
+ 					$visual      = in_array( $meta_visual, $visuals, true ) ? $meta_visual : $visuals[ $index % 3 ];
++					$cover_id    = function_exists( 'get_post_thumbnail_id' ) ? (int) get_post_thumbnail_id( $page_id ) : 0;
+ 					$image_url   = function_exists( 'get_the_post_thumbnail_url' ) ? (string) get_the_post_thumbnail_url( $page_id, 'large' ) : '';
+ 
+ 					$items[] = [
+@@ -274,23 +772,28 @@ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 						'filter_key'   => $filter_key,
+ 						'filter_label' => $filter_lbl,
+ 						'visual'       => $visual,
++						'cover_id'     => $cover_id,
+ 						'image_url'    => $image_url,
+-						'summary'      => function_exists( 'get_the_excerpt' ) ? (string) get_the_excerpt( $page_id ) : '',
++						'cover_fit'    => 'cover',
++						'summary'      => function_exists( 'get_the_excerpt' ) ? trim( wp_strip_all_tags( (string) get_the_excerpt( $page_id ) ) ) : '',
++						'client'       => (string) get_post_meta( $page_id, '_ns_project_client', true ),
+ 						'year'         => (string) get_post_meta( $page_id, '_ns_project_year', true ),
++						'is_study'     => false,
+ 						'href'         => (string) get_permalink( $page_id ),
+ 					];
+ 				}
+ 			}
+ 		}
+ 
+-		if ( empty( $items ) ) {
++		if ( empty( $items ) && '' === $term_slug ) {
+ 			$project_base = neora_child_get_page_url_by_template( 'page-templates/template-neora-project.php', '/project/' );
+-			foreach ( neora_child_get_studio_studies() as $study ) {
++			foreach ( array_slice( neora_child_get_studio_studies(), 0, max( 1, $limit ) ) as $study ) {
+ 				$href = function_exists( 'add_query_arg' )
+ 					? (string) add_query_arg( 'study', (string) $study['slug'], $project_base )
+ 					: $project_base . '?study=' . rawurlencode( (string) $study['slug'] );
+ 
+ 				$items[] = [
++					'post_id'      => 0,
+ 					'slug'         => $study['slug'],
+ 					'number'       => $study['number'],
+ 					'title'        => $study['title'],
+@@ -298,9 +801,13 @@ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 					'filter_key'   => $study['filter_key'],
+ 					'filter_label' => $study['filter_label'],
+ 					'visual'       => $study['visual'],
++					'cover_id'     => 0,
+ 					'image_url'    => '',
++					'cover_fit'    => 'auto',
+ 					'summary'      => $study['summary'],
++					'client'       => $study['client'],
+ 					'year'         => $study['year'],
++					'is_study'     => true,
+ 					'href'         => $href,
+ 				];
+ 			}
+@@ -315,8 +822,10 @@ if ( ! function_exists( 'neora_child_get_portfolio_items' ) ) {
+ 
+ if ( ! function_exists( 'neora_child_get_project_context' ) ) {
+ 	/**
+-	 * Build normalized data for the Project Details template from WordPress post meta
+-	 * or an optional `?study=` concept direction key.
++	 * Build normalized data for `single-neora_portfolio.php` and `template-neora-project.php`
++	 * from Neora Core portfolio metadata, child case-study fields, or `?study=` concept studies.
++	 *
++	 * Never fabricates client info, results, or unsupported content when metadata is empty.
+ 	 *
+ 	 * @return array<string, mixed>
+ 	 */
+@@ -328,69 +837,154 @@ if ( ! function_exists( 'neora_child_get_project_context' ) ) {
+ 
+ 		if ( $study ) {
+ 			return [
+-				'mode'         => 'study',
+-				'slug'         => $study['slug'],
+-				'number'       => $study['number'],
+-				'title'        => $study['title'],
+-				'subtitle'     => $study['summary'],
+-				'client'       => $study['client'],
+-				'year'         => $study['year'],
+-				'scope'        => $study['scope'],
+-				'sector'       => $study['filter_label'],
+-				'visual'       => $study['visual'],
+-				'image_url'    => '',
+-				'challenge'    => $study['challenge'],
+-				'solution'     => $study['solution'],
+-				'deliverables' => $study['deliverables'],
+-				'live_url'     => '',
+-				'has_content'  => false,
++				'mode'             => 'study',
++				'post_id'          => 0,
++				'slug'             => $study['slug'],
++				'number'           => $study['number'],
++				'title'            => $study['title'],
++				'subtitle'         => $study['summary'],
++				'client'           => $study['client'],
++				'year'             => $study['year'],
++				'scope'            => $study['scope'],
++				'sector'           => $study['filter_label'],
++				'categories'       => [],
++				'visual'           => $study['visual'],
++				'cover_id'         => 0,
++				'image_url'        => '',
++				'cover_fit'        => 'auto',
++				'challenge'        => $study['challenge'],
++				'objectives'       => [],
++				'solution'         => $study['solution'],
++				'outcomes'         => [],
++				'deliverables'     => $study['deliverables'],
++				'gallery_ids'      => [],
++				'related_services' => [],
++				'live_url'         => '',
++				'has_content'      => false,
++				'is_study'         => true,
+ 			];
+ 		}
+ 
+-		$title       = $post_id > 0 && function_exists( 'get_the_title' ) ? (string) get_the_title( $post_id ) : __( 'Selected Case Study', 'neora-studio' );
+-		$excerpt     = $post_id > 0 && function_exists( 'get_the_excerpt' ) ? trim( (string) get_the_excerpt( $post_id ) ) : '';
+-		$meta        = static function ( string $key, string $fallback = '' ) use ( $post_id ): string {
+-			if ( $post_id <= 0 || ! function_exists( 'get_post_meta' ) ) {
++		$id        = $post_id > 0 ? $post_id : ( function_exists( 'get_the_ID' ) ? (int) get_the_ID() : 0 );
++		$post_type = $id > 0 && function_exists( 'get_post_type' ) ? (string) get_post_type( $id ) : 'page';
++		$title     = $id > 0 && function_exists( 'get_the_title' ) ? (string) get_the_title( $id ) : '';
++		$excerpt   = $id > 0 && function_exists( 'get_the_excerpt' ) ? trim( wp_strip_all_tags( (string) get_the_excerpt( $id ) ) ) : '';
++
++		$meta = static function ( string $key, string $fallback = '' ) use ( $id ): string {
++			if ( $id <= 0 || ! function_exists( 'get_post_meta' ) ) {
+ 				return $fallback;
+ 			}
+-			$val = trim( (string) get_post_meta( $post_id, $key, true ) );
++			$val = trim( (string) get_post_meta( $id, $key, true ) );
+ 			return '' !== $val ? $val : $fallback;
+ 		};
+ 
+-		$raw_deliverables = $meta( '_ns_project_deliverables', '' );
+-		$deliverables     = '' !== $raw_deliverables
+-			? array_values( array_filter( array_map( 'trim', explode( "
+-", $raw_deliverables ) ) ) )
++		$core_meta = ( 'neora_portfolio' === $post_type && function_exists( 'neora_get_portfolio_meta' ) )
++			? neora_get_portfolio_meta( $id )
+ 			: [
+-				__( 'Research & Creative Direction', 'neora-studio' ),
+-				__( 'Interface & Visual System', 'neora-studio' ),
+-				__( 'Front-End Engineering', 'neora-studio' ),
++				'client_name'       => '',
++				'project_url'       => '',
++				'completion_year'   => '',
++				'short_description' => '',
+ 			];
+ 
++		$cover = neora_child_get_post_cover_data( $id, 'neora_portfolio' === $post_type ? 'neora_portfolio' : 'page', 'full' );
++
++		$categories = [];
++		if ( $id > 0 && function_exists( 'get_the_terms' ) ) {
++			$tax_name = ( 'neora_portfolio' === $post_type ) ? 'portfolio_category' : 'category';
++			$terms    = get_the_terms( $id, $tax_name );
++			if ( is_array( $terms ) ) {
++				foreach ( $terms as $term ) {
++					if ( isset( $term->name, $term->term_id ) ) {
++						$link = function_exists( 'get_term_link' ) ? get_term_link( $term ) : '';
++						$categories[] = [
++							'name' => (string) $term->name,
++							'slug' => (string) ( $term->slug ?? '' ),
++							'url'  => is_string( $link ) ? $link : '',
++						];
++					}
++				}
++			}
++		}
++
++		$sector_fallback = ! empty( $categories[0]['name'] ) ? (string) $categories[0]['name'] : '';
++		$sector          = $meta( '_ns_project_sector', $sector_fallback );
++
++		$client = trim( (string) ( $core_meta['client_name'] ?? '' ) );
++		if ( '' === $client ) {
++			$client = $meta( '_ns_project_client' );
++		}
++
++		$year = trim( (string) ( $core_meta['completion_year'] ?? '' ) );
++		if ( '' === $year ) {
++			$year = $meta( '_ns_project_year' );
++		}
++
++		$live_url = trim( (string) ( $core_meta['project_url'] ?? '' ) );
++		if ( '' === $live_url ) {
++			$live_url = $meta( '_ns_project_live_url' );
++		}
++
++		$subtitle = trim( (string) ( $core_meta['short_description'] ?? '' ) );
++		if ( '' === $subtitle ) {
++			$subtitle = '' !== $excerpt ? $excerpt : $meta( '_ns_project_summary' );
++		}
++
+ 		$visual = $meta( '_ns_project_visual', 'aurora' );
+ 		if ( ! in_array( $visual, [ 'aurora', 'atelier', 'commerce' ], true ) ) {
+ 			$visual = 'aurora';
+ 		}
+ 
+-		$post_content = $post_id > 0 && function_exists( 'get_post_field' ) ? trim( (string) get_post_field( 'post_content', $post_id ) ) : '';
++		$raw_content = $id > 0 && function_exists( 'get_post_field' ) ? trim( (string) get_post_field( 'post_content', $id ) ) : '';
++		$has_content = '' !== trim( wp_strip_all_tags( $raw_content ) );
++
++		$gallery_ids = neora_child_parse_id_list( $meta( '_ns_project_gallery' ) );
++		if ( $cover['cover_id'] > 0 ) {
++			$gallery_ids = array_values( array_diff( $gallery_ids, [ $cover['cover_id'] ] ) );
++		}
++
++		$related_service_ids = neora_child_parse_id_list( $meta( '_ns_project_services' ) );
++		$related_services    = [];
++		if ( ! empty( $related_service_ids ) && function_exists( 'get_post' ) ) {
++			foreach ( $related_service_ids as $srv_id ) {
++				$srv_post = get_post( $srv_id );
++				if ( ! $srv_post || 'publish' !== (string) ( $srv_post->post_status ?? '' ) ) {
++					continue;
++				}
++				$related_services[] = [
++					'post_id' => $srv_id,
++					'title'   => (string) get_the_title( $srv_id ),
++					'href'    => (string) get_permalink( $srv_id ),
++				];
++			}
++		}
+ 
+ 		return [
+-			'mode'         => 'post',
+-			'slug'         => '',
+-			'number'       => '01',
+-			'title'        => $title,
+-			'subtitle'     => '' !== $excerpt ? $excerpt : $meta( '_ns_project_summary', __( 'A tailored engagement bringing strategy, visual identity, and web engineering together.', 'neora-studio' ) ),
+-			'client'       => $meta( '_ns_project_client', __( 'Confidential Client', 'neora-studio' ) ),
+-			'year'         => $meta( '_ns_project_year', gmdate( 'Y' ) ),
+-			'scope'        => $meta( '_ns_project_scope', __( 'Strategy · Design · Development', 'neora-studio' ) ),
+-			'sector'       => $meta( '_ns_project_sector', __( 'Digital Experience', 'neora-studio' ) ),
+-			'visual'       => $visual,
+-			'image_url'    => $post_id > 0 && function_exists( 'get_the_post_thumbnail_url' ) ? (string) get_the_post_thumbnail_url( $post_id, 'full' ) : '',
+-			'challenge'    => $meta( '_ns_project_challenge', '' ),
+-			'solution'     => $meta( '_ns_project_solution', '' ),
+-			'deliverables' => $deliverables,
+-			'live_url'     => $meta( '_ns_project_live_url', '' ),
+-			'has_content'  => '' !== $post_content,
++			'mode'             => 'post',
++			'post_id'          => $id,
++			'slug'             => '',
++			'number'           => $meta( '_ns_project_number', '01' ),
++			'title'            => $title,
++			'subtitle'         => $subtitle,
++			'client'           => $client,
++			'year'             => $year,
++			'scope'            => $meta( '_ns_project_scope' ),
++			'sector'           => $sector,
++			'categories'       => $categories,
++			'visual'           => $visual,
++			'cover_id'         => $cover['cover_id'],
++			'image_url'        => $cover['image_url'],
++			'cover_fit'        => $cover['cover_fit'],
++			'challenge'        => $meta( '_ns_project_challenge' ),
++			'objectives'       => neora_child_parse_lines( $meta( '_ns_project_objectives' ) ),
++			'solution'         => $meta( '_ns_project_solution' ),
++			'outcomes'         => neora_child_parse_lines( $meta( '_ns_project_outcomes' ) ),
++			'deliverables'     => neora_child_parse_lines( $meta( '_ns_project_deliverables' ) ),
++			'gallery_ids'      => $gallery_ids,
++			'related_services' => $related_services,
++			'live_url'         => $live_url,
++			'has_content'      => $has_content,
++			'is_study'         => false,
+ 		];
+ 	}
+ }
+@@ -443,13 +1037,12 @@ if ( ! function_exists( 'neora_child_handle_contact_submission' ) ) {
+ 			exit;
+ 		}
+ 
+-		$info     = neora_child_get_contact_info();
+-		$to       = is_email( (string) ( $info['email'] ?? '' ) ) ? (string) $info['email'] : (string) get_option( 'admin_email' );
+-		$site     = (string) get_bloginfo( 'name', 'display' );
+-		$subject  = sprintf( '[%s] Studio Inquiry from %s', $site, $name );
+-		$body     = implode(
+-			"
+-",
++		$info    = neora_child_get_contact_info();
++		$to      = is_email( (string) ( $info['email'] ?? '' ) ) ? (string) $info['email'] : (string) get_option( 'admin_email' );
++		$site    = (string) get_bloginfo( 'name', 'display' );
++		$subject = sprintf( '[%s] Studio Inquiry from %s', $site, $name );
++		$body    = implode(
++			"\n",
+ 			[
+ 				'Name: ' . $name,
+ 				'Email: ' . $email,
+@@ -461,7 +1054,7 @@ if ( ! function_exists( 'neora_child_handle_contact_submission' ) ) {
+ 				$message,
+ 			]
+ 		);
+-		$headers  = [ 'Reply-To: ' . $name . ' <' . $email . '>' ];
++		$headers = [ 'Reply-To: ' . $name . ' <' . $email . '>' ];
+ 
+ 		$submission = [
+ 			'name'     => $name,
+@@ -534,13 +1127,13 @@ if ( ! function_exists( 'neora_child_register_customizer' ) ) {
+ 
+ if ( ! function_exists( 'neora_child_register_project_metabox' ) ) {
+ 	/**
+-	 * Add optional Case Study metadata fields when editing Pages / Projects in WordPress.
++	 * Add Case Study detail fields for Portfolio CPT and Pages (context='normal').
+ 	 */
+ 	function neora_child_register_project_metabox(): void {
+ 		if ( ! function_exists( 'add_meta_box' ) ) {
+ 			return;
+ 		}
+-		foreach ( [ 'page', 'neora_project', 'portfolio', 'project' ] as $screen ) {
++		foreach ( [ 'neora_portfolio', 'page', 'neora_project', 'portfolio', 'project' ] as $screen ) {
+ 			add_meta_box(
+ 				'neora_studio_project_details',
+ 				__( 'Neora Studio — Case Study Metadata', 'neora-studio' ),
+@@ -561,19 +1154,24 @@ if ( ! function_exists( 'neora_child_render_project_metabox' ) ) {
+ 		$post_id = isset( $post->ID ) ? (int) $post->ID : 0;
+ 		wp_nonce_field( 'neora_child_save_project_meta', '_ns_project_meta_nonce' );
+ 		$fields = [
+-			'_ns_project_client'       => __( 'Client / Partner', 'neora-studio' ),
+-			'_ns_project_year'         => __( 'Year', 'neora-studio' ),
+-			'_ns_project_scope'        => __( 'Scope (e.g. Brand Identity · Web Experience)', 'neora-studio' ),
+-			'_ns_project_sector'       => __( 'Category Key (digital, brand, or commerce)', 'neora-studio' ),
+-			'_ns_project_visual'       => __( 'Fallback Visual Theme (aurora, atelier, or commerce)', 'neora-studio' ),
+-			'_ns_project_live_url'     => __( 'Live Project URL (optional)', 'neora-studio' ),
+-			'_ns_project_deliverables' => __( 'Deliverables (one per line)', 'neora-studio' ),
++			'_ns_project_scope'        => [ 'label' => __( 'Scope (e.g. Brand Identity · Web Experience)', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_project_sector'       => [ 'label' => __( 'Discipline / Category Label', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_project_challenge'    => [ 'label' => __( 'Challenges & Context', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_project_objectives'   => [ 'label' => __( 'Project Objectives (one per line)', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_project_solution'     => [ 'label' => __( 'Strategy, Implementation & Solution', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_project_outcomes'     => [ 'label' => __( 'Verified Outcomes (one per line, optional)', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_project_deliverables' => [ 'label' => __( 'Deliverables (one per line)', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_project_gallery'      => [ 'label' => __( 'Gallery Media Attachment IDs (comma-separated)', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_project_services'     => [ 'label' => __( 'Related Service Post IDs (comma-separated)', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_project_client'       => [ 'label' => __( 'Client / Partner (Pages fallback when not using Portfolio CPT)', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_project_year'         => [ 'label' => __( 'Year (Pages fallback)', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_project_live_url'     => [ 'label' => __( 'Live URL (Pages fallback)', 'neora-studio' ), 'type' => 'url' ],
+ 		];
+-		echo '<p class="description">' . esc_html__( 'Used when this item uses the Project Details template or appears in Portfolio.', 'neora-studio' ) . '</p>';
+-		foreach ( $fields as $key => $label ) {
++		echo '<p class="description">' . esc_html__( 'Extends Portfolio items and Project Details pages with structured case-study sections. Leave empty to omit unsupported sections.', 'neora-studio' ) . '</p>';
++		foreach ( $fields as $key => $cfg ) {
+ 			$val = (string) get_post_meta( $post_id, $key, true );
+-			echo '<p><label for="' . esc_attr( $key ) . '"><strong>' . esc_html( $label ) . '</strong></label><br>';
+-			if ( '_ns_project_deliverables' === $key ) {
++			echo '<p><label for="' . esc_attr( $key ) . '"><strong>' . esc_html( $cfg['label'] ) . '</strong></label><br>';
++			if ( 'textarea' === $cfg['type'] ) {
+ 				echo '<textarea id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" rows="3" class="widefat">' . esc_textarea( $val ) . '</textarea>';
+ 			} else {
+ 				echo '<input type="text" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" value="' . esc_attr( $val ) . '" class="widefat" />';
+@@ -595,11 +1193,14 @@ if ( ! function_exists( 'neora_child_save_project_metabox' ) ) {
+ 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+ 			return;
+ 		}
++		if ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) {
++			return;
++		}
+ 		if ( function_exists( 'current_user_can' ) && ! current_user_can( 'edit_post', $post_id ) ) {
+ 			return;
+ 		}
+ 
+-		$text_keys = [ '_ns_project_client', '_ns_project_year', '_ns_project_scope', '_ns_project_sector', '_ns_project_visual' ];
++		$text_keys = [ '_ns_project_client', '_ns_project_year', '_ns_project_scope', '_ns_project_sector', '_ns_project_gallery', '_ns_project_services' ];
+ 		foreach ( $text_keys as $key ) {
+ 			if ( isset( $_POST[ $key ] ) ) {
+ 				update_post_meta( $post_id, $key, sanitize_text_field( (string) wp_unslash( $_POST[ $key ] ) ) );
+@@ -608,14 +1209,103 @@ if ( ! function_exists( 'neora_child_save_project_metabox' ) ) {
+ 		if ( isset( $_POST['_ns_project_live_url'] ) ) {
+ 			update_post_meta( $post_id, '_ns_project_live_url', esc_url_raw( (string) wp_unslash( $_POST['_ns_project_live_url'] ) ) );
+ 		}
+-		if ( isset( $_POST['_ns_project_deliverables'] ) ) {
+-			update_post_meta( $post_id, '_ns_project_deliverables', sanitize_textarea_field( (string) wp_unslash( $_POST['_ns_project_deliverables'] ) ) );
++		$area_keys = [ '_ns_project_challenge', '_ns_project_objectives', '_ns_project_solution', '_ns_project_outcomes', '_ns_project_deliverables' ];
++		foreach ( $area_keys as $key ) {
++			if ( isset( $_POST[ $key ] ) ) {
++				update_post_meta( $post_id, $key, sanitize_textarea_field( (string) wp_unslash( $_POST[ $key ] ) ) );
++			}
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_child_register_service_metabox' ) ) {
++	/**
++	 * Add structured Service overview, objectives, benefits, deliverables, and stages metabox (context='normal').
++	 */
++	function neora_child_register_service_metabox(): void {
++		if ( ! function_exists( 'add_meta_box' ) ) {
++			return;
++		}
++		add_meta_box(
++			'neora_studio_service_content',
++			__( 'Neora Studio — Service Detail Structure', 'neora-studio' ),
++			'neora_child_render_service_metabox',
++			'service',
++			'normal',
++			'default'
++		);
++	}
++}
++
++if ( ! function_exists( 'neora_child_render_service_metabox' ) ) {
++	/**
++	 * Render service structure fields inside the WordPress editor.
++	 */
++	function neora_child_render_service_metabox( object $post ): void {
++		$post_id = isset( $post->ID ) ? (int) $post->ID : 0;
++		wp_nonce_field( 'neora_child_save_service_meta', '_ns_service_meta_nonce' );
++		$fields = [
++			'_ns_service_summary'          => [ 'label' => __( 'Short Card Summary (falls back to Excerpt)', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_service_timeline'         => [ 'label' => __( 'Typical Engagement Window (optional, e.g. 4–6 Weeks)', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_service_objectives'       => [ 'label' => __( 'Objectives (one per line)', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_service_benefits'         => [ 'label' => __( 'Key Benefits (one per line)', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_service_deliverables'     => [ 'label' => __( 'Deliverables (one per line; first 4 appear on card)', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_service_stages'           => [ 'label' => __( 'Implementation Stages (one per line: "Stage Title | Short description")', 'neora-studio' ), 'type' => 'textarea' ],
++			'_ns_service_gallery'          => [ 'label' => __( 'Visual Gallery Attachment IDs (comma-separated)', 'neora-studio' ), 'type' => 'text' ],
++			'_ns_service_related_projects' => [ 'label' => __( 'Related Portfolio Post IDs (comma-separated)', 'neora-studio' ), 'type' => 'text' ],
++		];
++		echo '<p class="description">' . esc_html__( 'Populate structured Service page sections alongside Core Service Code, Price, and Card Cover Image.', 'neora-studio' ) . '</p>';
++		foreach ( $fields as $key => $cfg ) {
++			$val = (string) get_post_meta( $post_id, $key, true );
++			echo '<p><label for="' . esc_attr( $key ) . '"><strong>' . esc_html( $cfg['label'] ) . '</strong></label><br>';
++			if ( 'textarea' === $cfg['type'] ) {
++				echo '<textarea id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" rows="3" class="widefat">' . esc_textarea( $val ) . '</textarea>';
++			} else {
++				echo '<input type="text" id="' . esc_attr( $key ) . '" name="' . esc_attr( $key ) . '" value="' . esc_attr( $val ) . '" class="widefat" />';
++			}
++			echo '</p>';
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_child_save_service_metabox' ) ) {
++	/**
++	 * Save structured service metadata cleanly.
++	 */
++	function neora_child_save_service_metabox( int $post_id ): void {
++		$nonce = isset( $_POST['_ns_service_meta_nonce'] ) ? (string) wp_unslash( $_POST['_ns_service_meta_nonce'] ) : '';
++		if ( ! function_exists( 'wp_verify_nonce' ) || ! wp_verify_nonce( $nonce, 'neora_child_save_service_meta' ) ) {
++			return;
++		}
++		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
++			return;
++		}
++		if ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) {
++			return;
++		}
++		if ( function_exists( 'current_user_can' ) && ! current_user_can( 'edit_post', $post_id ) ) {
++			return;
++		}
++
++		$text_keys = [ '_ns_service_timeline', '_ns_service_gallery', '_ns_service_related_projects' ];
++		foreach ( $text_keys as $key ) {
++			if ( isset( $_POST[ $key ] ) ) {
++				update_post_meta( $post_id, $key, sanitize_text_field( (string) wp_unslash( $_POST[ $key ] ) ) );
++			}
++		}
++		$area_keys = [ '_ns_service_summary', '_ns_service_objectives', '_ns_service_benefits', '_ns_service_deliverables', '_ns_service_stages' ];
++		foreach ( $area_keys as $key ) {
++			if ( isset( $_POST[ $key ] ) ) {
++				update_post_meta( $post_id, $key, sanitize_textarea_field( (string) wp_unslash( $_POST[ $key ] ) ) );
++			}
+ 		}
+ 	}
+ }
+ 
+ add_action( 'customize_register', 'neora_child_register_customizer', 10 );
+ add_action( 'add_meta_boxes', 'neora_child_register_project_metabox', 10 );
++add_action( 'add_meta_boxes_service', 'neora_child_register_service_metabox', 10 );
+ add_action( 'save_post', 'neora_child_save_project_metabox', 10 );
++add_action( 'save_post_service', 'neora_child_save_service_metabox', 10 );
+ add_action( 'admin_post_neora_child_contact', 'neora_child_handle_contact_submission' );
+ add_action( 'admin_post_nopriv_neora_child_contact', 'neora_child_handle_contact_submission' );
+diff --git a/themes/neora-child-starter/page-templates/template-neora-contact.php b/themes/neora-child-starter/page-templates/template-neora-contact.php
+index bedaa1a..bf0b133 100644
+--- a/themes/neora-child-starter/page-templates/template-neora-contact.php
++++ b/themes/neora-child-starter/page-templates/template-neora-contact.php
+@@ -96,12 +96,38 @@ if ( 'sent' === $ns_status || 'mail_notice' === $ns_status ) {
+ 						</div>
+ 						<div class="ns-form-field">
+ 							<label for="ns-service"><?php esc_html_e( 'How can we help?', 'neora-studio' ); ?></label>
++							<?php
++							// phpcs:ignore WordPress.Security.NonceVerification.Recommended
++							$ns_requested_service = isset( $_GET['service'] ) && is_scalar( $_GET['service'] ) ? sanitize_text_field( (string) wp_unslash( $_GET['service'] ) ) : '';
++							$ns_service_options   = [
++								__( 'Digital Experiences & Website', 'neora-studio' ),
++								__( 'Brand Identity & Art Direction', 'neora-studio' ),
++								__( 'E-commerce / LMS Platform', 'neora-studio' ),
++								__( 'Ongoing Care & Optimization', 'neora-studio' ),
++								__( 'General Inquiry', 'neora-studio' ),
++							];
++							if ( function_exists( 'neora_child_get_services' ) ) {
++								$ns_srv_lookup = neora_child_get_services( 24 );
++								if ( 'wp_cpt' === $ns_srv_lookup['source'] && ! empty( $ns_srv_lookup['items'] ) ) {
++									$ns_cpt_titles = [];
++									foreach ( $ns_srv_lookup['items'] as $ns_srv_entry ) {
++										if ( ! empty( $ns_srv_entry['title'] ) ) {
++											$ns_cpt_titles[] = (string) $ns_srv_entry['title'];
++										}
++									}
++									if ( ! empty( $ns_cpt_titles ) ) {
++										$ns_cpt_titles[]    = __( 'General Inquiry', 'neora-studio' );
++										$ns_service_options = array_values( array_unique( $ns_cpt_titles ) );
++									}
++								}
++							}
++							?>
+ 							<select id="ns-service" name="ns_service">
+-								<option value="Digital Experiences & Website"><?php esc_html_e( 'Digital Experiences & Website', 'neora-studio' ); ?></option>
+-								<option value="Brand Identity & Art Direction"><?php esc_html_e( 'Brand Identity & Art Direction', 'neora-studio' ); ?></option>
+-								<option value="E-commerce / LMS Platform"><?php esc_html_e( 'E-commerce / LMS Platform', 'neora-studio' ); ?></option>
+-								<option value="Ongoing Care & Optimization"><?php esc_html_e( 'Ongoing Care & Optimization', 'neora-studio' ); ?></option>
+-								<option value="General Inquiry"><?php esc_html_e( 'General Inquiry', 'neora-studio' ); ?></option>
++								<?php foreach ( $ns_service_options as $ns_opt_label ) : ?>
++									<option value="<?php echo esc_attr( $ns_opt_label ); ?>"<?php echo selected( $ns_requested_service, $ns_opt_label, false ); ?>>
++										<?php echo esc_html( $ns_opt_label ); ?>
++									</option>
++								<?php endforeach; ?>
+ 							</select>
+ 						</div>
+ 					</div>
+diff --git a/themes/neora-child-starter/page-templates/template-neora-home.php b/themes/neora-child-starter/page-templates/template-neora-home.php
+index 81e3cb4..232a65c 100644
+--- a/themes/neora-child-starter/page-templates/template-neora-home.php
++++ b/themes/neora-child-starter/page-templates/template-neora-home.php
+@@ -3,80 +3,182 @@
+  * Template Name: Neora Studio — Home
+  * Template Post Type: page
+  *
+- * The Neora Studio homepage, composed entirely from child-theme components.
++ * The Neora Studio homepage, wired to Neora Core Services & Portfolio CPTs
++ * with CoverImageHelper imagery, trust & process sections, and bilingual copy.
+  *
+  * @package NeoraChildStarter
+  */
++
+ declare(strict_types=1);
+-if ( ! defined( 'ABSPATH' ) ) { exit; }
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
+ get_header();
++
++$ns_about_url = function_exists( 'neora_child_get_page_url_by_template' )
++	? neora_child_get_page_url_by_template( 'page-templates/template-neora-about.php', '/about/' )
++	: home_url( '/about/' );
++
++$ns_portfolio_url = function_exists( 'neora_child_get_portfolio_archive_url' )
++	? neora_child_get_portfolio_archive_url()
++	: home_url( '/portfolio/' );
++
++$ns_services_url = function_exists( 'neora_child_get_services_archive_url' )
++	? neora_child_get_services_archive_url()
++	: home_url( '/services/' );
++
++$ns_portfolio = function_exists( 'neora_child_get_portfolio_items' )
++	? neora_child_get_portfolio_items( 4 )
++	: [ 'source' => 'studies', 'items' => [] ];
++$ns_projects  = $ns_portfolio['items'];
++$ns_p_source  = $ns_portfolio['source'];
++
++$ns_services_data = function_exists( 'neora_child_get_services' )
++	? neora_child_get_services( 6 )
++	: [ 'source' => 'defaults', 'items' => [] ];
++$ns_services      = $ns_services_data['items'];
++$ns_s_source      = $ns_services_data['source'];
++
++$ns_home_portfolio_has_cpt = ( 'wp_cpt' === $ns_p_source && count( $ns_projects ) > 3 );
+ ?>
+ <main id="primary" class="ns-home" tabindex="-1">
+-  <?php
+-  echo neora_theme_render_component( 'child/home-hero', [] );
+-  ?>
+-  <section class="ns-section ns-work" id="work">
+-    <div class="ns-container">
+-      <?php echo neora_theme_render_component( 'child/section-heading', [ 'eyebrow' => 'A FEW THINGS WE DO', 'title' => 'Selected work.', 'copy' => 'A collection of digital experiences and visual identities, made with clarity, character and care.' ] ); ?>
+-      <div class="ns-project-grid">
+-        <?php echo neora_theme_render_component( 'child/project-card', [ 'number' => '01', 'title' => 'A world of its own', 'category' => 'Digital experience · Concept direction', 'visual' => 'aurora' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/project-card', [ 'number' => '02', 'title' => 'Objects with meaning', 'category' => 'Brand identity · Art direction', 'visual' => 'atelier' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/project-card', [ 'number' => '03', 'title' => 'A better kind of commerce', 'category' => 'E-commerce · Digital design', 'visual' => 'commerce' ] ); ?>
+-      </div>
+-      <p class="ns-work-note">A glimpse into the kind of work we love to create. <span>More stories coming soon.</span></p>
+-    </div>
+-  </section>
+-
+-  <section class="ns-intro ns-section">
+-    <div class="ns-container ns-intro__grid">
+-      <div class="ns-intro__aside"><span class="ns-vertical-label">THE STUDIO / 001</span><div class="ns-intro__symbol">N<span>.</span></div></div>
+-      <div class="ns-intro__content">
+-        <p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span>SMALL STUDIO. BIG PICTURE.</p>
+-        <h2 class="ns-heading">Good design gets attention.<br><em>Great experiences stay with you.</em></h2>
+-        <p class="ns-intro__copy">Neora is an independent creative studio bringing brand thinking, digital design and development together. We create thoughtful identities and websites that feel unmistakably yours — beautiful on the surface, considered all the way through.</p>
+-        <a class="ns-text-link" href="<?php echo esc_url( home_url( '/about/' ) ); ?>">A little more about us <span aria-hidden="true">↗</span></a>
+-      </div>
+-    </div>
+-  </section>
+-
+-  <section class="ns-section ns-services" id="services">
+-    <div class="ns-container">
+-      <?php echo neora_theme_render_component( 'child/section-heading', [ 'eyebrow' => 'WHAT WE BRING TO THE TABLE', 'title' => 'From first thought<br>to <em>the finer details.</em>', 'copy' => 'One connected team for the way your brand looks, feels and works.' ] ); ?>
+-      <div class="ns-services-grid">
+-        <?php echo neora_theme_render_component( 'child/service-card', [ 'number' => '01', 'title' => 'Digital experiences', 'copy' => 'Distinctive websites built around your people, your purpose and your next chapter.', 'items' => [ 'Custom website design & development', 'E-commerce experiences', 'Educational platforms & LMS', 'UI/UX design & redesign' ] ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/service-card', [ 'number' => '02', 'title' => 'Brand identity', 'copy' => 'A visual language with a point of view — consistent, memorable and made to last.', 'items' => [ 'Logo & visual identity', 'Art direction & brand systems', 'Packaging, labels & stationery', 'Print & editorial design' ] ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/service-card', [ 'number' => '03', 'title' => 'Ongoing growth', 'copy' => 'A good launch is a beginning. We stay close and help your digital presence evolve.', 'items' => [ 'Website care & maintenance', 'Performance optimization', 'Continuous improvements', 'Technical support' ] ] ); ?>
+-      </div>
+-    </div>
+-  </section>
+-
+-  <section class="ns-philosophy ns-section">
+-    <div class="ns-container">
+-      <div class="ns-philosophy__head">
+-        <p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span>THE NEORA POINT OF VIEW</p>
+-        <h2 class="ns-heading">A little more thought.<br><em>A lot more meaning.</em></h2>
+-      </div>
+-      <div class="ns-feature-list">
+-        <?php echo neora_theme_render_component( 'child/feature-item', [ 'number' => '01', 'title' => 'Purposeful by nature', 'copy' => 'Every choice has a reason. We bring clarity to the complex and make every detail earn its place.' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/feature-item', [ 'number' => '02', 'title' => 'Precise by design', 'copy' => 'A beautiful idea deserves thoughtful execution. Design and technology move together, never in competition.' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/feature-item', [ 'number' => '03', 'title' => 'Ready to evolve', 'copy' => 'We build with the future in mind — flexible foundations, lasting systems and room for what comes next.' ] ); ?>
+-      </div>
+-    </div>
+-  </section>
+-
+-  <section class="ns-process ns-section">
+-    <div class="ns-container">
+-      <?php echo neora_theme_render_component( 'child/section-heading', [ 'eyebrow' => 'HOW WE GET THERE', 'title' => 'A clear path.<br><em>Exceptional outcomes.</em>', 'copy' => 'A collaborative process that keeps the big picture in focus and the details under control.' ] ); ?>
+-      <div class="ns-process-grid">
+-        <?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '01', 'title' => 'Discover', 'copy' => 'We listen, ask better questions and get to the heart of what you need.' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '02', 'title' => 'Define', 'copy' => 'We shape the strategy, direction and structure before the pixels.' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '03', 'title' => 'Design', 'copy' => 'We turn the direction into a distinctive, intuitive experience.' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '04', 'title' => 'Develop', 'copy' => 'We bring it to life with care, precision and performance in mind.' ] ); ?>
+-        <?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '05', 'title' => 'Evolve', 'copy' => 'We launch, learn and keep making the experience better.' ] ); ?>
+-      </div>
+-    </div>
+-  </section>
+-
+-  <?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
++	<?php echo neora_theme_render_component( 'child/home-hero', [] ); ?>
++
++	<section class="ns-section ns-work" id="work">
++		<div class="ns-container">
++			<div class="ns-section-head-row">
++				<?php
++				echo neora_theme_render_component(
++					'child/section-heading',
++					[
++						'eyebrow' => __( 'A FEW THINGS WE DO', 'neora-studio' ),
++						'title'   => __( 'Selected work.', 'neora-studio' ),
++						'copy'    => __( 'A collection of digital experiences and visual identities, made with clarity, character and care.', 'neora-studio' ),
++					]
++				);
++				?>
++				<a class="ns-text-link ns-section-more" href="<?php echo esc_url( $ns_portfolio_url ); ?>">
++					<?php esc_html_e( 'Explore all work', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++				</a>
++			</div>
++
++			<div class="ns-project-grid<?php echo $ns_home_portfolio_has_cpt ? ' ns-project-grid--balanced' : ''; ?>">
++				<?php foreach ( $ns_projects as $ns_project ) : ?>
++					<?php echo neora_theme_render_component( 'child/project-card', $ns_project ); ?>
++				<?php endforeach; ?>
++			</div>
++
++			<?php if ( 'studies' === $ns_p_source ) : ?>
++				<p class="ns-work-note">
++					<?php esc_html_e( 'A glimpse into the kind of work we love to create.', 'neora-studio' ); ?>
++					<span><?php esc_html_e( 'More stories coming soon.', 'neora-studio' ); ?></span>
++				</p>
++			<?php endif; ?>
++		</div>
++	</section>
++
++	<section class="ns-intro ns-section">
++		<div class="ns-container ns-intro__grid">
++			<div class="ns-intro__aside">
++				<span class="ns-vertical-label"><?php esc_html_e( 'THE STUDIO / 001', 'neora-studio' ); ?></span>
++				<div class="ns-intro__symbol">N<span>.</span></div>
++			</div>
++			<div class="ns-intro__content">
++				<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'SMALL STUDIO. BIG PICTURE.', 'neora-studio' ); ?></p>
++				<h2 class="ns-heading"><?php echo wp_kses( __( 'Good design gets attention.<br><em>Great experiences stay with you.</em>', 'neora-studio' ), [ 'em' => [], 'br' => [] ] ); ?></h2>
++				<p class="ns-intro__copy">
++					<?php esc_html_e( 'Neora is an independent creative studio bringing brand thinking, digital design and development together. We create thoughtful identities and websites that feel unmistakably yours — beautiful on the surface, considered all the way through.', 'neora-studio' ); ?>
++				</p>
++				<a class="ns-text-link" href="<?php echo esc_url( $ns_about_url ); ?>">
++					<?php esc_html_e( 'A little more about us', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++				</a>
++			</div>
++		</div>
++	</section>
++
++	<section class="ns-section ns-services" id="services">
++		<div class="ns-container">
++			<div class="ns-section-head-row">
++				<?php
++				echo neora_theme_render_component(
++					'child/section-heading',
++					[
++						'eyebrow' => __( 'WHAT WE BRING TO THE TABLE', 'neora-studio' ),
++						'title'   => __( 'From first thought<br>to <em>the finer details.</em>', 'neora-studio' ),
++						'copy'    => __( 'One connected team for the way your brand looks, feels and works.', 'neora-studio' ),
++					]
++				);
++				?>
++				<a class="ns-text-link ns-section-more" href="<?php echo esc_url( $ns_services_url ); ?>">
++					<?php esc_html_e( 'All services', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++				</a>
++			</div>
++
++			<div class="<?php echo 'wp_cpt' === $ns_s_source ? 'ns-services-cards-grid' : 'ns-services-grid'; ?>">
++				<?php foreach ( $ns_services as $ns_service ) : ?>
++					<?php echo neora_theme_render_component( 'child/service-card', $ns_service ); ?>
++				<?php endforeach; ?>
++			</div>
++		</div>
++	</section>
++
++	<section class="ns-philosophy ns-section">
++		<div class="ns-container">
++			<div class="ns-philosophy__head">
++				<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'THE NEORA POINT OF VIEW', 'neora-studio' ); ?></p>
++				<h2 class="ns-heading"><?php echo wp_kses( __( 'A little more thought.<br><em>A lot more meaning.</em>', 'neora-studio' ), [ 'em' => [], 'br' => [] ] ); ?></h2>
++			</div>
++			<div class="ns-feature-list">
++				<?php echo neora_theme_render_component( 'child/feature-item', [ 'number' => '01', 'title' => __( 'Purposeful by nature', 'neora-studio' ), 'copy' => __( 'Every choice has a reason. We bring clarity to the complex and make every detail earn its place.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/feature-item', [ 'number' => '02', 'title' => __( 'Precise by design', 'neora-studio' ), 'copy' => __( 'A beautiful idea deserves thoughtful execution. Design and technology move together, never in competition.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/feature-item', [ 'number' => '03', 'title' => __( 'Ready to evolve', 'neora-studio' ), 'copy' => __( 'We build with the future in mind — flexible foundations, lasting systems and room for what comes next.', 'neora-studio' ) ] ); ?>
++			</div>
++
++			<div class="ns-trust-grid" aria-label="<?php esc_attr_e( 'Studio engineering and collaboration standards', 'neora-studio' ); ?>">
++				<article class="ns-trust-card ns-glass-panel">
++					<span class="ns-trust-card__num">A / 01</span>
++					<h3><?php esc_html_e( 'Bilingual RTL & LTR architecture', 'neora-studio' ); ?></h3>
++					<p><?php esc_html_e( 'Every component, navigation drawer, and typography rule is engineered natively for Persian and English.', 'neora-studio' ); ?></p>
++				</article>
++				<article class="ns-trust-card ns-glass-panel">
++					<span class="ns-trust-card__num">A / 02</span>
++					<h3><?php esc_html_e( 'Clean, maintainable WordPress code', 'neora-studio' ); ?></h3>
++					<p><?php esc_html_e( 'Modular design tokens and lightweight templates free of bloated third-party page builders.', 'neora-studio' ); ?></p>
++				</article>
++				<article class="ns-trust-card ns-glass-panel">
++					<span class="ns-trust-card__num">A / 03</span>
++					<h3><?php esc_html_e( 'Direct senior collaboration', 'neora-studio' ); ?></h3>
++					<p><?php esc_html_e( 'You collaborate directly with the designers and engineers building your product from discovery to launch.', 'neora-studio' ); ?></p>
++				</article>
++			</div>
++		</div>
++	</section>
++
++	<section class="ns-process ns-section">
++		<div class="ns-container">
++			<?php
++			echo neora_theme_render_component(
++				'child/section-heading',
++				[
++					'eyebrow' => __( 'HOW WE GET THERE', 'neora-studio' ),
++					'title'   => __( 'A clear path.<br><em>Exceptional outcomes.</em>', 'neora-studio' ),
++					'copy'    => __( 'A collaborative process that keeps the big picture in focus and the details under control.', 'neora-studio' ),
++				]
++			);
++			?>
++			<div class="ns-process-grid">
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '01', 'title' => __( 'Discover', 'neora-studio' ), 'copy' => __( 'We listen, ask better questions and get to the heart of what you need.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '02', 'title' => __( 'Define', 'neora-studio' ), 'copy' => __( 'We shape the strategy, direction and structure before the pixels.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '03', 'title' => __( 'Design', 'neora-studio' ), 'copy' => __( 'We turn the direction into a distinctive, intuitive experience.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '04', 'title' => __( 'Develop', 'neora-studio' ), 'copy' => __( 'We bring it to life with care, precision and performance in mind.', 'neora-studio' ) ] ); ?>
++				<?php echo neora_theme_render_component( 'child/process-step', [ 'number' => '05', 'title' => __( 'Evolve', 'neora-studio' ), 'copy' => __( 'We launch, learn and keep making the experience better.', 'neora-studio' ) ] ); ?>
++			</div>
++		</div>
++	</section>
++
++	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
+ </main>
+-<?php get_footer(); ?>
++<?php
++get_footer();
+diff --git a/themes/neora-child-starter/page-templates/template-neora-portfolio.php b/themes/neora-child-starter/page-templates/template-neora-portfolio.php
+index e4a0c27..e169265 100644
+--- a/themes/neora-child-starter/page-templates/template-neora-portfolio.php
++++ b/themes/neora-child-starter/page-templates/template-neora-portfolio.php
+@@ -3,7 +3,8 @@
+  * Template Name: Neora Studio — Portfolio
+  * Template Post Type: page
+  *
+- * Project archive with interactive category filtering and reusable project cards.
++ * Delegates to the shared `child/portfolio-archive` component while
++ * preserving editable page content and excerpt.
+  *
+  * @package NeoraChildStarter
+  */
+@@ -16,114 +17,29 @@ if ( ! defined( 'ABSPATH' ) ) {
+ 
+ get_header();
+ 
+-$ns_has_page_copy = false;
+-$ns_page_excerpt  = '';
++$ns_page_excerpt = '';
++$ns_intro_html   = '';
+ if ( have_posts() ) {
+ 	the_post();
+-	$ns_raw           = (string) get_the_content();
+-	$ns_has_page_copy = '' !== trim( wp_strip_all_tags( $ns_raw ) );
+-	$ns_page_excerpt  = has_excerpt() ? (string) get_the_excerpt() : '';
+-}
+-
+-$ns_portfolio = neora_child_get_portfolio_items();
+-$ns_items     = $ns_portfolio['items'];
+-$ns_source    = $ns_portfolio['source'];
+-
+-// Build unique category filter pills from real items present.
+-$ns_filters = [
+-	'all' => __( 'All Work', 'neora-studio' ),
+-];
+-foreach ( $ns_items as $ns_item ) {
+-	$ns_fkey = sanitize_key( (string) ( $ns_item['filter_key'] ?? '' ) );
+-	$ns_flbl = (string) ( $ns_item['filter_label'] ?? '' );
+-	if ( '' !== $ns_fkey && '' !== $ns_flbl ) {
+-		$ns_filters[ $ns_fkey ] = $ns_flbl;
++	$ns_page_excerpt = has_excerpt() ? (string) get_the_excerpt() : '';
++	ob_start();
++	the_content();
++	$ns_content = (string) ob_get_clean();
++	if ( '' !== trim( wp_strip_all_tags( $ns_content ) ) ) {
++		$ns_intro_html = $ns_content;
+ 	}
+ }
+ 
+-// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+-$ns_active_filter = isset( $_GET['category'] ) && is_scalar( $_GET['category'] ) ? sanitize_key( (string) wp_unslash( $_GET['category'] ) ) : 'all';
+-if ( ! isset( $ns_filters[ $ns_active_filter ] ) ) {
+-	$ns_active_filter = 'all';
+-}
+-?>
+-<main id="primary" class="ns-home ns-subpage ns-page-portfolio" tabindex="-1">
+-	<?php
+-	echo neora_theme_render_component(
+-		'child/page-hero',
+-		[
+-			'eyebrow'    => __( 'PORTFOLIO', 'neora-studio' ),
+-			'title'      => __( 'Selected work &<br><em>creative directions.</em>', 'neora-studio' ),
+-			'copy'       => '' !== $ns_page_excerpt
+-				? $ns_page_excerpt
+-				: __( 'An evolving archive of digital platforms, brand systems, and studio direction studies.', 'neora-studio' ),
+-			'meta_label' => sprintf(
+-				/* translators: %d: project count. */
+-				__( '%02d ITEMS', 'neora-studio' ),
+-				count( $ns_items )
+-			),
+-		]
+-	);
+-	?>
+-
+-	<section class="ns-section ns-portfolio-archive">
+-		<div class="ns-container">
+-			<?php if ( count( $ns_filters ) > 1 ) : ?>
+-				<div class="ns-filter-bar" data-ns-filter-group="portfolio" role="group" aria-label="<?php esc_attr_e( 'Filter projects by category', 'neora-studio' ); ?>">
+-					<?php foreach ( $ns_filters as $ns_key => $ns_label ) : ?>
+-						<?php $ns_is_active = ( $ns_key === $ns_active_filter ); ?>
+-						<button
+-							type="button"
+-							class="ns-filter-btn<?php echo $ns_is_active ? ' is-active' : ''; ?>"
+-							data-ns-filter="<?php echo esc_attr( $ns_key ); ?>"
+-							aria-pressed="<?php echo $ns_is_active ? 'true' : 'false'; ?>"
+-						><?php echo esc_html( $ns_label ); ?></button>
+-					<?php endforeach; ?>
+-				</div>
+-				<p class="ns-sr-only" role="status" aria-live="polite" data-ns-filter-status="portfolio"></p>
+-			<?php endif; ?>
++echo neora_theme_render_component(
++	'child/portfolio-archive',
++	[
++		'eyebrow'    => __( 'PORTFOLIO', 'neora-studio' ),
++		'title'      => __( 'Selected work &<br><em>creative directions.</em>', 'neora-studio' ),
++		'copy'       => '' !== $ns_page_excerpt
++			? $ns_page_excerpt
++			: __( 'An evolving archive of digital platforms, brand systems, and studio direction studies.', 'neora-studio' ),
++		'intro_html' => $ns_intro_html,
++	]
++);
+ 
+-			<?php if ( $ns_has_page_copy ) : ?>
+-				<div class="ns-editorial-body ns-editorial-body--intro">
+-					<?php the_content(); ?>
+-				</div>
+-			<?php endif; ?>
+-
+-			<div class="ns-project-grid ns-portfolio-grid" data-ns-portfolio-grid="1">
+-				<?php foreach ( $ns_items as $ns_item ) : ?>
+-					<?php
+-					$ns_fkey     = sanitize_key( (string) ( $ns_item['filter_key'] ?? 'digital' ) );
+-					$ns_hidden   = ( 'all' !== $ns_active_filter && $ns_fkey !== $ns_active_filter );
+-					?>
+-					<div class="ns-portfolio-item" data-ns-filter-item="1" data-category="<?php echo esc_attr( $ns_fkey ); ?>"<?php echo $ns_hidden ? ' hidden' : ''; ?>>
+-						<?php
+-						echo neora_theme_render_component(
+-							'child/project-card',
+-							[
+-								'number'     => (string) ( $ns_item['number'] ?? '01' ),
+-								'title'      => (string) ( $ns_item['title'] ?? '' ),
+-								'category'   => (string) ( $ns_item['category'] ?? '' ),
+-								'visual'     => (string) ( $ns_item['visual'] ?? 'aurora' ),
+-								'image_url'  => (string) ( $ns_item['image_url'] ?? '' ),
+-								'filter_key' => $ns_fkey,
+-								'href'       => (string) ( $ns_item['href'] ?? '#' ),
+-							]
+-						);
+-						?>
+-					</div>
+-				<?php endforeach; ?>
+-			</div>
+-
+-			<?php if ( 'studies' === $ns_source ) : ?>
+-				<p class="ns-work-note">
+-					<?php esc_html_e( 'Currently displaying Neora Studio concept direction studies.', 'neora-studio' ); ?>
+-					<span><?php esc_html_e( 'Published WordPress case studies appear here automatically.', 'neora-studio' ); ?></span>
+-				</p>
+-			<?php endif; ?>
+-		</div>
+-	</section>
+-
+-	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
+-</main>
+-<?php
+ get_footer();
+diff --git a/themes/neora-child-starter/page-templates/template-neora-project.php b/themes/neora-child-starter/page-templates/template-neora-project.php
+index 97dcf29..da1db15 100644
+--- a/themes/neora-child-starter/page-templates/template-neora-project.php
++++ b/themes/neora-child-starter/page-templates/template-neora-project.php
+@@ -3,8 +3,7 @@
+  * Template Name: Neora Studio — Project Details
+  * Template Post Type: page
+  *
+- * Reusable case-study page template supporting WordPress Page Content,
+- * Featured Image, optional metadata fields, and `?study=` direction studies.
++ * Delegates to the shared `child/project-single` component.
+  *
+  * @package NeoraChildStarter
+  */
+@@ -18,165 +17,21 @@ if ( ! defined( 'ABSPATH' ) ) {
+ get_header();
+ 
+ $ns_post_id = 0;
++$ns_content = '';
+ if ( have_posts() ) {
+ 	the_post();
+ 	$ns_post_id = (int) get_the_ID();
++	ob_start();
++	the_content();
++	$ns_content = (string) ob_get_clean();
+ }
+ 
+-$ns_project        = neora_child_get_project_context( $ns_post_id );
+-$ns_portfolio_url  = neora_child_get_page_url_by_template( 'page-templates/template-neora-portfolio.php', '/portfolio/' );
+-$ns_all_portfolio  = neora_child_get_portfolio_items()['items'];
+-$ns_related        = array_values(
+-	array_filter(
+-		$ns_all_portfolio,
+-		static function ( array $item ) use ( $ns_project ): bool {
+-			if ( '' !== $ns_project['slug'] && isset( $item['slug'] ) ) {
+-				return $item['slug'] !== $ns_project['slug'];
+-			}
+-			return true;
+-		}
+-	)
++echo neora_theme_render_component(
++	'child/project-single',
++	[
++		'post_id'      => $ns_post_id,
++		'content_html' => $ns_content,
++	]
+ );
+-$ns_related = array_slice( $ns_related, 0, 2 );
+-?>
+-<main id="primary" class="ns-home ns-subpage ns-page-project" tabindex="-1">
+-	<?php
+-	echo neora_theme_render_component(
+-		'child/page-hero',
+-		[
+-			'eyebrow'    => sprintf(
+-				/* translators: %s: case study number. */
+-				__( '%s / CASE STUDY', 'neora-studio' ),
+-				(string) $ns_project['number']
+-			),
+-			'title'      => esc_html( (string) $ns_project['title'] ),
+-			'copy'       => (string) $ns_project['subtitle'],
+-			'back_label' => __( 'All Work', 'neora-studio' ),
+-			'back_href'  => $ns_portfolio_url,
+-			'meta_label' => (string) $ns_project['year'],
+-		]
+-	);
+-	?>
+ 
+-	<section class="ns-section ns-project-details">
+-		<div class="ns-container">
+-			<dl class="ns-project-specs">
+-				<div class="ns-project-specs__cell">
+-					<dt><?php esc_html_e( 'CONTEXT', 'neora-studio' ); ?></dt>
+-					<dd><?php echo esc_html( (string) $ns_project['client'] ); ?></dd>
+-				</div>
+-				<div class="ns-project-specs__cell">
+-					<dt><?php esc_html_e( 'DISCIPLINE', 'neora-studio' ); ?></dt>
+-					<dd><?php echo esc_html( (string) $ns_project['sector'] ); ?></dd>
+-				</div>
+-				<div class="ns-project-specs__cell">
+-					<dt><?php esc_html_e( 'SCOPE', 'neora-studio' ); ?></dt>
+-					<dd><?php echo esc_html( (string) $ns_project['scope'] ); ?></dd>
+-				</div>
+-				<div class="ns-project-specs__cell">
+-					<dt><?php esc_html_e( 'YEAR', 'neora-studio' ); ?></dt>
+-					<dd><?php echo esc_html( (string) $ns_project['year'] ); ?></dd>
+-				</div>
+-			</dl>
+-
+-			<div class="ns-project-showcase ns-project__visual ns-project__visual--<?php echo esc_attr( sanitize_html_class( (string) $ns_project['visual'] ) ); ?>">
+-				<?php if ( '' !== $ns_project['image_url'] ) : ?>
+-					<img class="ns-project-showcase__img" src="<?php echo esc_url( (string) $ns_project['image_url'] ); ?>" alt="<?php echo esc_attr( (string) $ns_project['title'] ); ?>" />
+-				<?php else : ?>
+-					<div class="ns-project-art" aria-hidden="true">
+-						<?php if ( 'atelier' === $ns_project['visual'] ) : ?>
+-							<div class="ns-art-atelier"><span>ATELIER</span><i></i><b>Objects<br>of meaning.</b></div>
+-						<?php elseif ( 'commerce' === $ns_project['visual'] ) : ?>
+-							<div class="ns-art-commerce"><span>FORM / FUNCTION</span><b>Less,<br>but better.</b><i></i><small>COLLECTION 01&nbsp; ↗</small></div>
+-						<?php else : ?>
+-							<div class="ns-art-aurora"><i></i><b>Beyond<br>the ordinary.</b><span>AN IMMERSIVE DIGITAL WORLD</span></div>
+-						<?php endif; ?>
+-					</div>
+-				<?php endif; ?>
+-			</div>
+-
+-			<div class="ns-project-story">
+-				<div class="ns-project-story__main">
+-					<?php if ( 'post' === $ns_project['mode'] && ! empty( $ns_project['has_content'] ) ) : ?>
+-						<div class="ns-editorial-body">
+-							<?php the_content(); ?>
+-						</div>
+-					<?php else : ?>
+-						<?php if ( '' !== $ns_project['challenge'] ) : ?>
+-							<div class="ns-story-block">
+-								<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( '01 / THE CHALLENGE', 'neora-studio' ); ?></p>
+-								<h2 class="ns-heading"><?php esc_html_e( 'Framing the problem.', 'neora-studio' ); ?></h2>
+-								<p class="ns-story-block__copy"><?php echo esc_html( (string) $ns_project['challenge'] ); ?></p>
+-							</div>
+-						<?php endif; ?>
+-
+-						<?php if ( '' !== $ns_project['solution'] ) : ?>
+-							<div class="ns-story-block">
+-								<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( '02 / APPROACH & CRAFT', 'neora-studio' ); ?></p>
+-								<h2 class="ns-heading"><?php esc_html_e( 'Designing the system.', 'neora-studio' ); ?></h2>
+-								<p class="ns-story-block__copy"><?php echo esc_html( (string) $ns_project['solution'] ); ?></p>
+-							</div>
+-						<?php endif; ?>
+-					<?php endif; ?>
+-				</div>
+-
+-				<aside class="ns-project-story__aside ns-glass-panel">
+-					<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'DELIVERABLES', 'neora-studio' ); ?></p>
+-					<?php if ( ! empty( $ns_project['deliverables'] ) ) : ?>
+-						<ul class="ns-deliverables-list">
+-							<?php foreach ( $ns_project['deliverables'] as $ns_deliv ) : ?>
+-								<li><?php echo esc_html( (string) $ns_deliv ); ?></li>
+-							<?php endforeach; ?>
+-						</ul>
+-					<?php endif; ?>
+-					<?php if ( '' !== $ns_project['live_url'] ) : ?>
+-						<a class="ns-button ns-button--dark ns-project-live-btn" href="<?php echo esc_url( (string) $ns_project['live_url'] ); ?>" target="_blank" rel="noopener noreferrer">
+-							<?php esc_html_e( 'Visit live project', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
+-						</a>
+-					<?php else : ?>
+-						<a class="ns-button ns-button--dark ns-project-live-btn" href="<?php echo esc_url( neora_child_get_page_url_by_template( 'page-templates/template-neora-contact.php', '/contact/' ) ); ?>">
+-							<?php esc_html_e( 'Discuss a similar project', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
+-						</a>
+-					<?php endif; ?>
+-				</aside>
+-			</div>
+-		</div>
+-	</section>
+-
+-	<?php if ( ! empty( $ns_related ) ) : ?>
+-		<section class="ns-section ns-related-work">
+-			<div class="ns-container">
+-				<?php
+-				echo neora_theme_render_component(
+-					'child/section-heading',
+-					[
+-						'eyebrow' => __( 'CONTINUE EXPLORING', 'neora-studio' ),
+-						'title'   => __( 'More selected work.', 'neora-studio' ),
+-					]
+-				);
+-				?>
+-				<div class="ns-related-grid">
+-					<?php foreach ( $ns_related as $ns_item ) : ?>
+-						<?php
+-						echo neora_theme_render_component(
+-							'child/project-card',
+-							[
+-								'number'    => (string) ( $ns_item['number'] ?? '01' ),
+-								'title'     => (string) ( $ns_item['title'] ?? '' ),
+-								'category'  => (string) ( $ns_item['category'] ?? '' ),
+-								'visual'    => (string) ( $ns_item['visual'] ?? 'aurora' ),
+-								'image_url' => (string) ( $ns_item['image_url'] ?? '' ),
+-								'href'      => (string) ( $ns_item['href'] ?? '#' ),
+-							]
+-						);
+-						?>
+-					<?php endforeach; ?>
+-				</div>
+-			</div>
+-		</section>
+-	<?php endif; ?>
+-
+-	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
+-</main>
+-<?php
+ get_footer();
+diff --git a/themes/neora-child-starter/page-templates/template-neora-services.php b/themes/neora-child-starter/page-templates/template-neora-services.php
+index 526b8bd..be4e118 100644
+--- a/themes/neora-child-starter/page-templates/template-neora-services.php
++++ b/themes/neora-child-starter/page-templates/template-neora-services.php
+@@ -3,7 +3,8 @@
+  * Template Name: Neora Studio — Services
+  * Template Post Type: page
+  *
+- * Detailed service categories and individual capabilities.
++ * Displays live Neora Core `service` CPT cards (with CoverImageHelper cover images)
++ * alongside detailed discipline specifications.
+  *
+  * @package NeoraChildStarter
+  */
+@@ -24,6 +25,12 @@ if ( have_posts() ) {
+ 	$ns_has_page_copy = '' !== trim( wp_strip_all_tags( $ns_raw ) );
+ 	$ns_page_excerpt  = has_excerpt() ? (string) get_the_excerpt() : '';
+ }
++
++$ns_services_data = function_exists( 'neora_child_get_services' )
++	? neora_child_get_services( 24 )
++	: [ 'source' => 'defaults', 'items' => [] ];
++$ns_services      = $ns_services_data['items'];
++$ns_s_source      = $ns_services_data['source'];
+ ?>
+ <main id="primary" class="ns-home ns-subpage ns-page-services" tabindex="-1">
+ 	<?php
+@@ -35,58 +42,21 @@ if ( have_posts() ) {
+ 			'copy'       => '' !== $ns_page_excerpt
+ 				? $ns_page_excerpt
+ 				: __( 'Three interconnected disciplines designed to shape how your brand looks, reads, and performs across every touchpoint.', 'neora-studio' ),
+-			'meta_label' => __( '03 DISCIPLINES', 'neora-studio' ),
++			'meta_label' => sprintf(
++				/* translators: %d: service count. */
++				__( '%02d SERVICES', 'neora-studio' ),
++				count( $ns_services )
++			),
+ 		]
+ 	);
+ 	?>
+ 
+ 	<section class="ns-section ns-services-overview">
+ 		<div class="ns-container">
+-			<div class="ns-services-grid">
+-				<?php
+-				echo neora_theme_render_component(
+-					'child/service-card',
+-					[
+-						'number' => '01',
+-						'title'  => __( 'Digital experiences', 'neora-studio' ),
+-						'copy'   => __( 'Distinctive websites built around your people, your purpose and your next chapter.', 'neora-studio' ),
+-						'items'  => [
+-							__( 'Custom website design & development', 'neora-studio' ),
+-							__( 'E-commerce experiences', 'neora-studio' ),
+-							__( 'Educational platforms & LMS', 'neora-studio' ),
+-							__( 'UI/UX design & redesign', 'neora-studio' ),
+-						],
+-					]
+-				);
+-				echo neora_theme_render_component(
+-					'child/service-card',
+-					[
+-						'number' => '02',
+-						'title'  => __( 'Brand identity', 'neora-studio' ),
+-						'copy'   => __( 'A visual language with a point of view — consistent, memorable and made to last.', 'neora-studio' ),
+-						'items'  => [
+-							__( 'Logo & visual identity', 'neora-studio' ),
+-							__( 'Art direction & brand systems', 'neora-studio' ),
+-							__( 'Packaging, labels & stationery', 'neora-studio' ),
+-							__( 'Print & editorial design', 'neora-studio' ),
+-						],
+-					]
+-				);
+-				echo neora_theme_render_component(
+-					'child/service-card',
+-					[
+-						'number' => '03',
+-						'title'  => __( 'Ongoing growth', 'neora-studio' ),
+-						'copy'   => __( 'A good launch is a beginning. We stay close and help your digital presence evolve.', 'neora-studio' ),
+-						'items'  => [
+-							__( 'Website care & maintenance', 'neora-studio' ),
+-							__( 'Performance optimization', 'neora-studio' ),
+-							__( 'Continuous improvements', 'neora-studio' ),
+-							__( 'Technical support', 'neora-studio' ),
+-						],
+-					]
+-				);
+-				?>
++			<div class="<?php echo 'wp_cpt' === $ns_s_source ? 'ns-services-cards-grid' : 'ns-services-grid'; ?>">
++				<?php foreach ( $ns_services as $ns_service ) : ?>
++					<?php echo neora_theme_render_component( 'child/service-card', $ns_service ); ?>
++				<?php endforeach; ?>
+ 			</div>
+ 
+ 			<nav class="ns-jump-links" aria-label="<?php esc_attr_e( 'Service disciplines', 'neora-studio' ); ?>">
+diff --git a/themes/neora-child-starter/single-neora_portfolio.php b/themes/neora-child-starter/single-neora_portfolio.php
+new file mode 100644
+index 0000000..a5df79f
+--- /dev/null
++++ b/themes/neora-child-starter/single-neora_portfolio.php
+@@ -0,0 +1,32 @@
++<?php
++/**
++ * Neora Studio — Single Portfolio Project Template (`neora_portfolio`).
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++
++if ( have_posts() ) {
++	the_post();
++	$ns_post_id = (int) get_the_ID();
++	ob_start();
++	the_content();
++	$ns_content = (string) ob_get_clean();
++
++	echo neora_theme_render_component(
++		'child/project-single',
++		[
++			'post_id'      => $ns_post_id,
++			'content_html' => $ns_content,
++		]
++	);
++}
++
++get_footer();
+diff --git a/themes/neora-child-starter/single-service.php b/themes/neora-child-starter/single-service.php
+new file mode 100644
+index 0000000..d477749
+--- /dev/null
++++ b/themes/neora-child-starter/single-service.php
+@@ -0,0 +1,345 @@
++<?php
++/**
++ * Neora Studio — Single Service Detail Template (`service`).
++ *
++ * Supports overview & detailed description, objectives, benefits, deliverables,
++ * implementation stages, CoverImageHelper visuals, gallery, related work, and inquiry CTA.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++
++$ns_services_url = function_exists( 'neora_child_get_services_archive_url' )
++	? neora_child_get_services_archive_url()
++	: home_url( '/services/' );
++$ns_contact_url = function_exists( 'neora_child_get_page_url_by_template' )
++	? neora_child_get_page_url_by_template( 'page-templates/template-neora-contact.php', '/contact/' )
++	: home_url( '/contact/' );
++?>
++<main id="primary" class="ns-home ns-subpage ns-page-service-single" tabindex="-1">
++	<?php
++	while ( have_posts() ) :
++		the_post();
++		$ns_pid     = (int) get_the_ID();
++		$ns_service = function_exists( 'neora_child_get_service_context' )
++			? neora_child_get_service_context( $ns_pid )
++			: [];
++
++		$ns_eyebrow = ! empty( $ns_service['categories'][0]['name'] )
++			? strtoupper( (string) $ns_service['categories'][0]['name'] )
++			: __( 'SERVICE DETAIL', 'neora-studio' );
++
++		$ns_meta_parts = array_filter(
++			[
++				(string) ( $ns_service['code'] ?? '' ),
++				(string) ( $ns_service['price'] ?? '' ),
++			]
++		);
++
++		echo neora_theme_render_component(
++			'child/page-hero',
++			[
++				'eyebrow'    => $ns_eyebrow,
++				'title'      => esc_html( (string) ( $ns_service['title'] ?? get_the_title() ) ),
++				'copy'       => (string) ( $ns_service['summary'] ?? '' ),
++				'back_label' => __( 'All Services', 'neora-studio' ),
++				'back_href'  => $ns_services_url,
++				'meta_label' => implode( ' · ', $ns_meta_parts ),
++			]
++		);
++
++		$ns_cover_id  = (int) ( $ns_service['cover_id'] ?? 0 );
++		$ns_image_url = (string) ( $ns_service['image_url'] ?? '' );
++		$ns_cover_fit = (string) ( $ns_service['cover_fit'] ?? 'auto' );
++		$ns_has_media = $ns_cover_id > 0 || '' !== $ns_image_url;
++
++		$ns_specs = [];
++		if ( ! empty( $ns_service['categories'][0]['name'] ) ) {
++			$ns_specs[] = [
++				'label' => __( 'DISCIPLINE', 'neora-studio' ),
++				'value' => (string) $ns_service['categories'][0]['name'],
++			];
++		}
++		if ( ! empty( $ns_service['code'] ) ) {
++			$ns_specs[] = [
++				'label' => __( 'SERVICE CODE', 'neora-studio' ),
++				'value' => (string) $ns_service['code'],
++			];
++		}
++		if ( ! empty( $ns_service['timeline'] ) ) {
++			$ns_specs[] = [
++				'label' => __( 'TIMELINE', 'neora-studio' ),
++				'value' => (string) $ns_service['timeline'],
++			];
++		}
++		if ( ! empty( $ns_service['price'] ) ) {
++			$ns_specs[] = [
++				'label' => __( 'STARTING INVESTMENT', 'neora-studio' ),
++				'value' => (string) $ns_service['price'],
++			];
++		}
++
++		$ns_inquiry_url = function_exists( 'add_query_arg' )
++			? (string) add_query_arg( 'service', (string) ( $ns_service['title'] ?? get_the_title() ), $ns_contact_url )
++			: $ns_contact_url;
++
++		$ns_stages = ! empty( $ns_service['stages'] ) && is_array( $ns_service['stages'] )
++			? $ns_service['stages']
++			: [
++				[
++					'title' => __( 'Discover', 'neora-studio' ),
++					'copy'  => __( 'We listen, ask better questions and get to the heart of what you need.', 'neora-studio' ),
++				],
++				[
++					'title' => __( 'Define', 'neora-studio' ),
++					'copy'  => __( 'We shape the strategy, direction and structure before the pixels.', 'neora-studio' ),
++				],
++				[
++					'title' => __( 'Design', 'neora-studio' ),
++					'copy'  => __( 'We turn the direction into a distinctive, intuitive experience.', 'neora-studio' ),
++				],
++				[
++					'title' => __( 'Develop', 'neora-studio' ),
++					'copy'  => __( 'We bring it to life with care, precision and performance in mind.', 'neora-studio' ),
++				],
++				[
++					'title' => __( 'Evolve', 'neora-studio' ),
++					'copy'  => __( 'We launch, learn and keep making the experience better.', 'neora-studio' ),
++				],
++			];
++
++		$ns_other_services = [];
++		if ( function_exists( 'neora_child_get_services' ) ) {
++			$ns_all_srv = neora_child_get_services( 6 );
++			if ( 'wp_cpt' === $ns_all_srv['source'] ) {
++				$ns_other_services = array_slice(
++					array_values(
++						array_filter(
++							$ns_all_srv['items'],
++							static fn( array $item ): bool => (int) ( $item['post_id'] ?? 0 ) !== $ns_pid
++						)
++					),
++					0,
++					3
++				);
++			}
++		}
++		?>
++
++		<section id="post-<?php the_ID(); ?>" <?php post_class( 'ns-section ns-service-single' ); ?>>
++			<div class="ns-container">
++				<?php if ( ! empty( $ns_specs ) ) : ?>
++					<dl class="ns-project-specs">
++						<?php foreach ( $ns_specs as $ns_spec ) : ?>
++							<div class="ns-project-specs__cell">
++								<dt><?php echo esc_html( $ns_spec['label'] ); ?></dt>
++								<dd><?php echo esc_html( $ns_spec['value'] ); ?></dd>
++							</div>
++						<?php endforeach; ?>
++					</dl>
++				<?php endif; ?>
++
++				<?php if ( $ns_has_media ) : ?>
++					<div class="ns-project-showcase ns-service-showcase ns-media-fit ns-media-fit--<?php echo esc_attr( $ns_cover_fit ); ?>">
++						<?php if ( $ns_cover_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
++							<?php
++							echo wp_get_attachment_image(
++								$ns_cover_id,
++								'full',
++								false,
++								[
++									'class'    => 'ns-project-showcase__img',
++									'loading'  => 'eager',
++									'decoding' => 'async',
++									'alt'      => (string) ( $ns_service['title'] ?? get_the_title() ),
++								]
++							);
++							?>
++						<?php else : ?>
++							<img class="ns-project-showcase__img" src="<?php echo esc_url( $ns_image_url ); ?>" alt="<?php echo esc_attr( (string) ( $ns_service['title'] ?? get_the_title() ) ); ?>" />
++						<?php endif; ?>
++					</div>
++				<?php endif; ?>
++
++				<div class="ns-project-story">
++					<div class="ns-project-story__main">
++						<?php if ( ! empty( $ns_service['has_content'] ) ) : ?>
++							<div class="ns-story-block ns-editorial-body">
++								<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'OVERVIEW & SCOPE', 'neora-studio' ); ?></p>
++								<?php the_content(); ?>
++							</div>
++						<?php elseif ( ! empty( $ns_service['summary'] ) ) : ?>
++							<div class="ns-story-block">
++								<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'OVERVIEW', 'neora-studio' ); ?></p>
++								<p class="ns-story-block__copy"><?php echo esc_html( (string) $ns_service['summary'] ); ?></p>
++							</div>
++						<?php endif; ?>
++
++						<?php if ( ! empty( $ns_service['objectives'] ) || ! empty( $ns_service['benefits'] ) ) : ?>
++							<div class="ns-story-block ns-service-pillars">
++								<?php if ( ! empty( $ns_service['objectives'] ) ) : ?>
++									<div class="ns-value-card ns-glass-panel">
++										<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'OBJECTIVES', 'neora-studio' ); ?></p>
++										<ul class="ns-structured-list">
++											<?php foreach ( $ns_service['objectives'] as $ns_obj ) : ?>
++												<li><?php echo esc_html( (string) $ns_obj ); ?></li>
++											<?php endforeach; ?>
++										</ul>
++									</div>
++								<?php endif; ?>
++
++								<?php if ( ! empty( $ns_service['benefits'] ) ) : ?>
++									<div class="ns-value-card ns-glass-panel">
++										<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'BENEFITS', 'neora-studio' ); ?></p>
++										<ul class="ns-structured-list">
++											<?php foreach ( $ns_service['benefits'] as $ns_ben ) : ?>
++												<li><?php echo esc_html( (string) $ns_ben ); ?></li>
++											<?php endforeach; ?>
++										</ul>
++									</div>
++								<?php endif; ?>
++							</div>
++						<?php endif; ?>
++
++						<?php if ( ! empty( $ns_service['gallery_ids'] ) && function_exists( 'wp_get_attachment_image' ) ) : ?>
++							<div class="ns-story-block">
++								<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'VISUAL PREVIEW', 'neora-studio' ); ?></p>
++								<div class="ns-project-gallery">
++									<?php foreach ( $ns_service['gallery_ids'] as $ns_img_id ) : ?>
++										<figure class="ns-project-gallery__item">
++											<?php
++											echo wp_get_attachment_image(
++												(int) $ns_img_id,
++												'large',
++												false,
++												[
++													'class'    => 'ns-project-gallery__img',
++													'loading'  => 'lazy',
++													'decoding' => 'async',
++												]
++											);
++											?>
++										</figure>
++									<?php endforeach; ?>
++								</div>
++							</div>
++						<?php endif; ?>
++					</div>
++
++					<aside class="ns-project-story__aside ns-glass-panel">
++						<?php if ( ! empty( $ns_service['deliverables'] ) ) : ?>
++							<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'KEY DELIVERABLES', 'neora-studio' ); ?></p>
++							<ul class="ns-deliverables-list">
++								<?php foreach ( $ns_service['deliverables'] as $ns_deliv ) : ?>
++									<li><?php echo esc_html( (string) $ns_deliv ); ?></li>
++								<?php endforeach; ?>
++							</ul>
++						<?php endif; ?>
++
++						<?php if ( ! empty( $ns_service['categories'] ) ) : ?>
++							<div class="ns-related-services">
++								<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'CATEGORIES', 'neora-studio' ); ?></p>
++								<ul class="ns-tag-list">
++									<?php foreach ( $ns_service['categories'] as $ns_cat ) : ?>
++										<li>
++											<?php if ( ! empty( $ns_cat['url'] ) ) : ?>
++												<a href="<?php echo esc_url( (string) $ns_cat['url'] ); ?>"><?php echo esc_html( (string) $ns_cat['name'] ); ?></a>
++											<?php else : ?>
++												<span><?php echo esc_html( (string) $ns_cat['name'] ); ?></span>
++											<?php endif; ?>
++										</li>
++									<?php endforeach; ?>
++								</ul>
++							</div>
++						<?php endif; ?>
++
++						<a class="ns-button ns-button--dark ns-project-live-btn" href="<?php echo esc_url( $ns_inquiry_url ); ?>">
++							<?php esc_html_e( 'Request this service', 'neora-studio' ); ?> <span aria-hidden="true">↗</span>
++						</a>
++					</aside>
++				</div>
++			</div>
++		</section>
++
++		<section class="ns-process ns-section ns-service-stages">
++			<div class="ns-container">
++				<?php
++				echo neora_theme_render_component(
++					'child/section-heading',
++					[
++						'eyebrow' => __( 'IMPLEMENTATION STAGES', 'neora-studio' ),
++						'title'   => __( 'How we move<br><em>from brief to launch.</em>', 'neora-studio' ),
++					]
++				);
++				?>
++				<div class="ns-process-grid">
++					<?php foreach ( $ns_stages as $ns_idx => $ns_stage ) : ?>
++						<?php
++						echo neora_theme_render_component(
++							'child/process-step',
++							[
++								'number' => sprintf( '%02d', $ns_idx + 1 ),
++								'title'  => (string) ( $ns_stage['title'] ?? '' ),
++								'copy'   => (string) ( $ns_stage['copy'] ?? '' ),
++							]
++						);
++						?>
++					<?php endforeach; ?>
++				</div>
++			</div>
++		</section>
++
++		<?php if ( ! empty( $ns_service['related_projects'] ) ) : ?>
++			<section class="ns-section ns-related-work">
++				<div class="ns-container">
++					<?php
++					echo neora_theme_render_component(
++						'child/section-heading',
++						[
++							'eyebrow' => __( 'RELATED WORK', 'neora-studio' ),
++							'title'   => __( 'Projects shaped by this discipline.', 'neora-studio' ),
++						]
++					);
++					?>
++					<div class="ns-related-grid">
++						<?php foreach ( $ns_service['related_projects'] as $ns_rel_proj ) : ?>
++							<?php echo neora_theme_render_component( 'child/project-card', $ns_rel_proj ); ?>
++						<?php endforeach; ?>
++					</div>
++				</div>
++			</section>
++		<?php endif; ?>
++
++		<?php if ( ! empty( $ns_other_services ) ) : ?>
++			<section class="ns-section ns-services">
++				<div class="ns-container">
++					<?php
++					echo neora_theme_render_component(
++						'child/section-heading',
++						[
++							'eyebrow' => __( 'MORE SERVICES', 'neora-studio' ),
++							'title'   => __( 'Explore related capabilities.', 'neora-studio' ),
++						]
++					);
++					?>
++					<div class="ns-services-cards-grid">
++						<?php foreach ( $ns_other_services as $ns_srv_item ) : ?>
++							<?php echo neora_theme_render_component( 'child/service-card', $ns_srv_item ); ?>
++						<?php endforeach; ?>
++					</div>
++				</div>
++			</section>
++		<?php endif; ?>
++	<?php endwhile; ?>
++
++	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
++</main>
++<?php
++get_footer();
+diff --git a/themes/neora-child-starter/src/styles/main.css b/themes/neora-child-starter/src/styles/main.css
+index 665da5e..39fb109 100644
+--- a/themes/neora-child-starter/src/styles/main.css
++++ b/themes/neora-child-starter/src/styles/main.css
+@@ -1,5 +1,6 @@
+ @import url("./dark-mode.css") layer(neora.overrides);
+ @import url("./navigation-account.css") layer(neora.overrides);
++@import url("./services-portfolio.css") layer(neora.overrides);
+ 
+ @layer neora.overrides {
+   :root {
+diff --git a/themes/neora-child-starter/src/styles/services-portfolio.css b/themes/neora-child-starter/src/styles/services-portfolio.css
+new file mode 100644
+index 0000000..8265cc5
+--- /dev/null
++++ b/themes/neora-child-starter/src/styles/services-portfolio.css
+@@ -0,0 +1,505 @@
++/* Neora Studio — Homepage, Services, Portfolio Cards, Archives & Detail Templates */
++
++.ns-section-head-row {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: flex-end;
++	justify-content: space-between;
++	gap: 1.5rem 2rem;
++	margin-block-end: 3.375rem;
++}
++
++.ns-section-head-row .ns-section-heading {
++	margin-block-end: 0;
++}
++
++.ns-section-more {
++	flex: none;
++	padding-block-end: 0.35rem;
++}
++
++/* Balanced homepage portfolio grid when 4+ live CPT projects are shown */
++.ns-project-grid--balanced {
++	grid-template-columns: repeat(2, minmax(0, 1fr));
++	gap: 3rem 1.75rem;
++}
++
++.ns-portfolio-grid .ns-project .ns-project__visual,
++.ns-related-grid .ns-project .ns-project__visual {
++	aspect-ratio: 4 / 3;
++	min-block-size: 0;
++}
++
++.ns-project-grid--balanced .ns-project:nth-child(2),
++.ns-project-grid--balanced .ns-project:nth-child(3) {
++	inline-size: 100%;
++	margin-block-start: 0;
++}
++
++.ns-project-grid--balanced .ns-project .ns-project__visual,
++.ns-project-grid--balanced .ns-project:nth-child(2) .ns-project__visual,
++.ns-project-grid--balanced .ns-project:nth-child(3) .ns-project__visual {
++	aspect-ratio: 4 / 3;
++	min-block-size: 0;
++}
++
++/* CoverImageHelper Fit Semantics (`auto`, `cover`, `contain`) */
++.ns-media-fit {
++	position: relative;
++	overflow: hidden;
++	background: var(--neora-color-surface-subtle, #edf5ff);
++}
++
++.ns-media-fit img,
++.ns-media-fit .ns-service__img,
++.ns-media-fit .ns-project__img,
++.ns-media-fit .ns-project-showcase__img {
++	display: block;
++	inline-size: 100%;
++	block-size: 100%;
++	object-fit: cover;
++	transition: transform 0.55s var(--neora-easing-standard, cubic-bezier(0.2, 0.75, 0.25, 1));
++}
++
++.ns-media-fit--contain {
++	display: grid;
++	place-items: center;
++	padding: 1.5rem;
++	background: linear-gradient(160deg, #f3f8ff 0%, #e7f0fc 100%);
++}
++
++.ns-media-fit--contain img,
++.ns-media-fit--contain .ns-service__img,
++.ns-media-fit--contain .ns-project__img,
++.ns-media-fit--contain .ns-project-showcase__img {
++	max-inline-size: 100%;
++	max-block-size: 100%;
++	object-fit: contain;
++}
++
++.ns-project:hover .ns-media-fit--cover .ns-project__img,
++.ns-project:hover .ns-media-fit--auto .ns-project__img,
++.ns-service--linked:hover .ns-media-fit--cover .ns-service__img,
++.ns-service--linked:hover .ns-media-fit--auto .ns-service__img {
++	transform: scale(1.03);
++}
++
++.ns-project:hover .ns-media-fit--contain .ns-project__img,
++.ns-service--linked:hover .ns-media-fit--contain .ns-service__img {
++	transform: scale(1.04);
++}
++
++/* Portfolio visual media & clean typographic fallback (real projects without covers) */
++.ns-project__visual--media .ns-project__number {
++	padding-block: 0.35rem;
++	padding-inline: 0.7rem;
++	border-radius: 999px;
++	background: rgb(20 36 59 / 68%);
++	color: #fff;
++	backdrop-filter: blur(8px);
++}
++
++.ns-project__visual--editorial {
++	background: linear-gradient(155deg, #f3f7fd 0%, #e5effc 56%, #d9e7fa 100%);
++	border: 1px solid #dce6f3;
++}
++
++.ns-project__visual--editorial .ns-project__number {
++	color: #5b6d85;
++}
++
++.ns-project__visual--editorial .ns-project__arrow {
++	border-color: rgb(20 36 59 / 22%);
++	color: #14243b;
++}
++
++.ns-project-monogram {
++	display: grid;
++	gap: 0.75rem;
++	align-content: center;
++	justify-items: start;
++	inline-size: 100%;
++	block-size: 100%;
++	padding-block: 2.5rem;
++	padding-inline: 2rem;
++}
++
++.ns-project-monogram__cat {
++	color: var(--neora-color-primary, #4f8df7);
++	font-size: 0.72rem;
++	font-weight: 700;
++	letter-spacing: 0.14em;
++	text-transform: uppercase;
++}
++
++.ns-project-monogram__title {
++	color: #14243b;
++	font-size: clamp(1.5rem, 2.8vi, 2.35rem);
++	font-weight: 500;
++	letter-spacing: -0.04em;
++	line-height: 1.12;
++}
++
++/* Service Cards Grid & Linked Cover Cards */
++.ns-services-cards-grid {
++	display: grid;
++	grid-template-columns: repeat(3, minmax(0, 1fr));
++	gap: 1.5rem;
++}
++
++.ns-service {
++	color: inherit;
++	text-decoration: none;
++}
++
++.ns-service--has-media,
++.ns-services-cards-grid .ns-service {
++	display: flex;
++	flex-direction: column;
++	overflow: hidden;
++	padding: 0;
++	border: 1px solid #dce6f3;
++	border-radius: 1.25rem;
++	background: #fff;
++	transition:
++		transform 0.3s var(--neora-easing-standard, ease),
++		border-color 0.3s var(--neora-easing-standard, ease),
++		box-shadow 0.3s var(--neora-easing-standard, ease);
++}
++
++.ns-services-cards-grid .ns-service + .ns-service {
++	padding-inline-start: 0;
++	border-inline-start: 1px solid #dce6f3;
++}
++
++.ns-services-cards-grid .ns-service:hover {
++	transform: translateY(-4px);
++	border-color: rgb(79 141 247 / 42%);
++	box-shadow: 0 20px 48px rgb(20 36 59 / 7%);
++}
++
++.ns-service__media {
++	aspect-ratio: 16 / 10;
++	border-block-end: 1px solid #e6edf5;
++}
++
++.ns-service__body {
++	display: flex;
++	flex: 1 1 auto;
++	flex-direction: column;
++}
++
++.ns-service--has-media .ns-service__body,
++.ns-services-cards-grid .ns-service__body {
++	padding-block: 1.5rem 1.75rem;
++	padding-inline: 1.5rem;
++}
++
++.ns-service__meta {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: center;
++	gap: 0.5rem 0.75rem;
++}
++
++.ns-service__cat {
++	color: var(--neora-color-primary, #4f8df7);
++	font-size: 0.7rem;
++	font-weight: 700;
++	letter-spacing: 0.1em;
++	text-transform: uppercase;
++}
++
++.ns-service__code {
++	padding-block: 0.15rem;
++	padding-inline: 0.5rem;
++	border: 1px solid #dce6f3;
++	border-radius: 6px;
++	color: #5c6e85;
++	font-size: 0.68rem;
++	font-weight: 600;
++	letter-spacing: 0.04em;
++}
++
++.ns-service--linked .ns-service__arrow {
++	transition: transform 0.25s var(--neora-easing-standard, ease);
++}
++
++.ns-service--linked:hover .ns-service__arrow {
++	transform: translate(2px, -2px);
++}
++
++.ns-service--has-media .ns-service__top,
++.ns-services-cards-grid .ns-service__top {
++	margin-block-end: 1.5rem;
++}
++
++.ns-service--has-media .ns-service__copy,
++.ns-services-cards-grid .ns-service__copy {
++	min-block-size: 0;
++	margin-block-end: 1.25rem;
++}
++
++.ns-service__list {
++	margin-block-end: 1.25rem;
++}
++
++.ns-service__foot {
++	display: flex;
++	flex-wrap: wrap;
++	align-items: center;
++	justify-content: space-between;
++	gap: 0.75rem;
++	margin-block-start: auto;
++	padding-block-start: 1rem;
++	border-block-start: 1px solid #e6edf5;
++}
++
++.ns-service__price {
++	color: #14243b;
++	font-size: 0.85rem;
++	font-weight: 700;
++}
++
++.ns-service__cta {
++	display: inline-flex;
++	align-items: center;
++	gap: 0.35rem;
++	margin-inline-start: auto;
++	color: #14243b;
++	font-size: 0.78rem;
++	font-weight: 600;
++}
++
++.ns-service--linked:focus-visible {
++	outline: 2px solid var(--neora-color-primary, #4f8df7);
++	outline-offset: 3px;
++}
++
++/* Homepage Trust & Engineering Standards Grid */
++.ns-trust-grid {
++	display: grid;
++	grid-template-columns: repeat(3, minmax(0, 1fr));
++	gap: 1.5rem;
++	margin-block-start: 3.5rem;
++}
++
++.ns-trust-card {
++	padding-block: clamp(1.4rem, 2.4vi, 2rem);
++	padding-inline: clamp(1.4rem, 2.4vi, 2rem);
++}
++
++.ns-trust-card__num {
++	display: inline-block;
++	margin-block-end: 1rem;
++	color: var(--neora-color-primary, #4f8df7);
++	font-size: 0.68rem;
++	font-weight: 700;
++	letter-spacing: 0.14em;
++}
++
++.ns-trust-card h3 {
++	margin-block: 0 0.65rem;
++	margin-inline: 0;
++	color: #14243b;
++	font-size: 1.15rem;
++	font-weight: 600;
++	letter-spacing: -0.025em;
++}
++
++.ns-trust-card p {
++	margin: 0;
++	color: #6b7a90;
++	font-size: 0.85rem;
++	line-height: 1.75;
++}
++
++/* Single Service & Single Portfolio Detail Extensions */
++.ns-services-archive,
++.ns-service-single {
++	background: #fff;
++}
++
++.ns-service-showcase {
++	margin-block-end: 3.25rem;
++}
++
++.ns-service-pillars {
++	display: grid;
++	grid-template-columns: repeat(2, minmax(0, 1fr));
++	gap: 1.5rem;
++}
++
++.ns-structured-list {
++	display: grid;
++	gap: 0.75rem;
++	margin: 0;
++	padding: 0;
++	list-style: none;
++}
++
++.ns-structured-list li {
++	position: relative;
++	padding-inline-start: 1.25rem;
++	color: #26364b;
++	font-size: 0.92rem;
++	line-height: 1.7;
++}
++
++.ns-structured-list li::before {
++	position: absolute;
++	inset-inline-start: 0;
++	color: var(--neora-color-primary, #4f8df7);
++	content: "—";
++}
++
++.ns-outcomes-box {
++	padding-block: clamp(1.5rem, 3vi, 2.25rem);
++	padding-inline: clamp(1.5rem, 3vi, 2.25rem);
++}
++
++.ns-project-gallery {
++	display: grid;
++	grid-template-columns: repeat(2, minmax(0, 1fr));
++	gap: 1.25rem;
++}
++
++.ns-project-gallery__item {
++	margin: 0;
++	overflow: hidden;
++	border: 1px solid #e6edf5;
++	border-radius: 0.85rem;
++	aspect-ratio: 16 / 10;
++	background: #f5f9ff;
++}
++
++.ns-project-gallery__img {
++	display: block;
++	inline-size: 100%;
++	block-size: 100%;
++	object-fit: cover;
++}
++
++.ns-related-services {
++	margin-block-end: 1.5rem;
++	padding-block-end: 1.5rem;
++	border-block-end: 1px solid #e6edf5;
++}
++
++.ns-button--outline {
++	margin-block-start: 0.75rem;
++	border-color: #cbd8ea;
++	background: transparent;
++	color: #14243b;
++}
++
++.ns-button--outline:hover {
++	border-color: var(--neora-color-primary, #4f8df7);
++	background: rgb(79 141 247 / 6%);
++}
++
++.ns-service-stages {
++	background: #f6f9fd;
++	border-block: 1px solid #e6edf5;
++}
++
++/* Responsive Breakpoints */
++@media (width <= 1024px) {
++	.ns-services-cards-grid,
++	.ns-trust-grid {
++		grid-template-columns: repeat(2, minmax(0, 1fr));
++	}
++}
++
++@media (width <= 640px) {
++	.ns-project-grid--balanced,
++	.ns-services-cards-grid,
++	.ns-trust-grid,
++	.ns-service-pillars,
++	.ns-project-gallery {
++		grid-template-columns: 1fr;
++	}
++
++	.ns-section-head-row {
++		margin-block-end: 2.25rem;
++	}
++}
++
++/* RTL Support */
++[dir="rtl"] .ns-service__cat,
++[dir="rtl"] .ns-project-monogram__cat,
++[dir="rtl"] .ns-trust-card__num {
++	letter-spacing: 0;
++}
++
++/* Dark Mode Variants */
++:root[data-neora-theme="dark"] .ns-media-fit {
++	background: var(--neora-studio-surface-elevated, #16243b);
++}
++
++:root[data-neora-theme="dark"] .ns-media-fit--contain {
++	background: linear-gradient(160deg, #16253d 0%, #101c30 100%);
++}
++
++:root[data-neora-theme="dark"] .ns-project__visual--editorial {
++	background: linear-gradient(155deg, #132138 0%, #0f1b2e 56%, #182946 100%);
++	border-color: var(--neora-studio-line, #1e304d);
++}
++
++:root[data-neora-theme="dark"] .ns-project__visual--editorial .ns-project__number,
++:root[data-neora-theme="dark"] .ns-service__code,
++:root[data-neora-theme="dark"] .ns-trust-card p {
++	color: var(--neora-studio-muted, #97abca);
++}
++
++:root[data-neora-theme="dark"] .ns-project__visual--editorial .ns-project__arrow {
++	border-color: rgb(237 243 252 / 24%);
++	color: var(--neora-studio-ink, #edf3fc);
++}
++
++:root[data-neora-theme="dark"] .ns-project-monogram__title,
++:root[data-neora-theme="dark"] .ns-service__price,
++:root[data-neora-theme="dark"] .ns-service__cta,
++:root[data-neora-theme="dark"] .ns-trust-card h3,
++:root[data-neora-theme="dark"] .ns-button--outline {
++	color: var(--neora-studio-ink, #edf3fc);
++}
++
++:root[data-neora-theme="dark"] .ns-service--has-media,
++:root[data-neora-theme="dark"] .ns-services-cards-grid .ns-service {
++	background: var(--neora-studio-surface, #101b2e);
++	border-color: var(--neora-studio-line, #1e304d);
++}
++
++:root[data-neora-theme="dark"] .ns-services-cards-grid .ns-service:hover {
++	border-color: rgb(106 163 255 / 45%);
++	box-shadow: 0 20px 48px rgb(0 0 0 / 35%);
++}
++
++:root[data-neora-theme="dark"] .ns-service__media,
++:root[data-neora-theme="dark"] .ns-service__foot,
++:root[data-neora-theme="dark"] .ns-service__code,
++:root[data-neora-theme="dark"] .ns-project-gallery__item,
++:root[data-neora-theme="dark"] .ns-related-services,
++:root[data-neora-theme="dark"] .ns-service-stages {
++	border-color: var(--neora-studio-line, #1e304d);
++}
++
++:root[data-neora-theme="dark"] .ns-structured-list li {
++	color: var(--neora-studio-text, #d7e2f2);
++}
++
++:root[data-neora-theme="dark"] .ns-services-archive,
++:root[data-neora-theme="dark"] .ns-service-single {
++	background: var(--neora-studio-bg, #0a111e);
++	color: var(--neora-studio-text, #d7e2f2);
++}
++
++:root[data-neora-theme="dark"] .ns-service-stages,
++:root[data-neora-theme="dark"] .ns-project-gallery__item {
++	background: var(--neora-studio-surface, #101b2e);
++}
++
++:root[data-neora-theme="dark"] .ns-button--outline {
++	border-color: var(--neora-studio-line, #1e304d);
++}
+diff --git a/themes/neora-child-starter/taxonomy-portfolio_category.php b/themes/neora-child-starter/taxonomy-portfolio_category.php
+new file mode 100644
+index 0000000..3d31adb
+--- /dev/null
++++ b/themes/neora-child-starter/taxonomy-portfolio_category.php
+@@ -0,0 +1,33 @@
++<?php
++/**
++ * Neora Studio — Portfolio Category Taxonomy Archive (`portfolio_category`).
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++
++$ns_term      = function_exists( 'get_queried_object' ) ? get_queried_object() : null;
++$ns_term_slug = ( is_object( $ns_term ) && isset( $ns_term->slug ) ) ? sanitize_key( (string) $ns_term->slug ) : '';
++$ns_term_name = ( is_object( $ns_term ) && isset( $ns_term->name ) ) ? (string) $ns_term->name : __( 'Portfolio', 'neora-studio' );
++$ns_term_desc = function_exists( 'term_description' ) ? wp_strip_all_tags( (string) term_description() ) : '';
++
++echo neora_theme_render_component(
++	'child/portfolio-archive',
++	[
++		'eyebrow'     => __( 'PORTFOLIO CATEGORY', 'neora-studio' ),
++		'title'       => esc_html( $ns_term_name ) . '<span class="ns-heading__period">.</span>',
++		'copy'        => '' !== $ns_term_desc
++			? $ns_term_desc
++			: __( 'Selected work and case studies within this discipline.', 'neora-studio' ),
++		'active_term' => $ns_term_slug,
++	]
++);
++
++get_footer();
+diff --git a/themes/neora-child-starter/taxonomy-service_category.php b/themes/neora-child-starter/taxonomy-service_category.php
+new file mode 100644
+index 0000000..85e2d79
+--- /dev/null
++++ b/themes/neora-child-starter/taxonomy-service_category.php
+@@ -0,0 +1,33 @@
++<?php
++/**
++ * Neora Studio — Service Category Taxonomy Archive (`service_category`).
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++
++$ns_term      = function_exists( 'get_queried_object' ) ? get_queried_object() : null;
++$ns_term_slug = ( is_object( $ns_term ) && isset( $ns_term->slug ) ) ? sanitize_key( (string) $ns_term->slug ) : '';
++$ns_term_name = ( is_object( $ns_term ) && isset( $ns_term->name ) ) ? (string) $ns_term->name : __( 'Services', 'neora-studio' );
++$ns_term_desc = function_exists( 'term_description' ) ? wp_strip_all_tags( (string) term_description() ) : '';
++
++echo neora_theme_render_component(
++	'child/services-archive',
++	[
++		'eyebrow'     => __( 'SERVICE CATEGORY', 'neora-studio' ),
++		'title'       => esc_html( $ns_term_name ) . '<span class="ns-heading__period">.</span>',
++		'copy'        => '' !== $ns_term_desc
++			? $ns_term_desc
++			: __( 'Focused capabilities tailored within this discipline.', 'neora-studio' ),
++		'active_term' => $ns_term_slug,
++	]
++);
++
++get_footer();
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index 0214ca0..dd63560 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -248,3 +248,50 @@ test('Phase 2 header navigation upgrade, un-trapped account shell, and Core draw
+   assert.equal(toggleFocused, true);
+ });
+ 
++test('Phase 3 Core Services & Portfolio CPT templates, CoverImageHelper wiring, and styles exist', () => {
++  for (const rel of [
++    'archive-service.php',
++    'taxonomy-service_category.php',
++    'single-service.php',
++    'archive-neora_portfolio.php',
++    'taxonomy-portfolio_category.php',
++    'single-neora_portfolio.php',
++    'components/child/services-archive.php',
++    'components/child/portfolio-archive.php',
++    'components/child/project-single.php',
++    'src/styles/services-portfolio.css',
++  ]) {
++    assert.equal(fs.existsSync(path.join(childRoot, rel)), true, `Missing ${rel}`);
++  }
++
++  const studioData = fs.readFileSync(path.join(childRoot, 'inc/studio-data.php'), 'utf8');
++  assert.match(studioData, /neora_child_get_services/);
++  assert.match(studioData, /neora_child_get_service_context/);
++  assert.match(studioData, /'neora_portfolio'/);
++  assert.match(studioData, /neora_get_service_cover_id/);
++  assert.match(studioData, /neora_get_portfolio_cover_id/);
++  assert.match(studioData, /neora_get_portfolio_meta/);
++  assert.match(studioData, /neora_get_service_formatted_price/);
++
++  const homePhp = fs.readFileSync(path.join(childRoot, 'page-templates/template-neora-home.php'), 'utf8');
++  assert.match(homePhp, /neora_child_get_portfolio_items/);
++  assert.match(homePhp, /neora_child_get_services/);
++  assert.match(homePhp, /ns-trust-grid/);
++
++  const srvCardPhp = fs.readFileSync(path.join(childRoot, 'components/child/service-card.php'), 'utf8');
++  assert.match(srvCardPhp, /ns-media-fit--/);
++  assert.match(srvCardPhp, /wp_get_attachment_image/);
++
++  const projCardPhp = fs.readFileSync(path.join(childRoot, 'components/child/project-card.php'), 'utf8');
++  assert.match(projCardPhp, /ns-media-fit--/);
++  assert.match(projCardPhp, /wp_get_attachment_image/);
++
++  const mainCss = fs.readFileSync(path.join(childRoot, 'src/styles/main.css'), 'utf8');
++  assert.match(mainCss, /@import\s+url\(["']\.\/services-portfolio\.css["']\)\s+layer\(neora\.overrides\);/);
++
++  const srvCss = fs.readFileSync(path.join(childRoot, 'src/styles/services-portfolio.css'), 'utf8');
++  assert.match(srvCss, /\.ns-media-fit--contain/);
++  assert.match(srvCss, /\.ns-services-cards-grid/);
++});
++
++
+-- 
+2.34.1
+

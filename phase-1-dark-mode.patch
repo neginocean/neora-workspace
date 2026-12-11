@@ -1,0 +1,1229 @@
+From 703979201765b980213337dc5ea32b4294575bd4 Mon Sep 17 00:00:00 2001
+From: Neora Studio Engineer <dev@neorastudio.ir>
+Date: Fri, 11 Dec 2026 13:26:46 +0000
+Subject: [PATCH] feat(phase-1): add light/dark design tokens, zero-flash
+ bootstrap, and theme switcher
+
+---
+ .../design-system/tokens.json                 |  23 ++
+ .../src/styles/dark-mode.css                  | 303 ++++++++++++++++++
+ .../neora-child-starter/src/styles/main.css   |   2 +
+ .../template-parts/site-header.php            |  30 ++
+ .../tests/js/smoke.test.mjs                   |  16 +
+ .../design-system/tokens.default.json         |  24 ++
+ themes/neora-theme/inc/Core/ThemeKernel.php   |  14 +-
+ .../inc/DesignSystem/ThemeMode.php            | 107 +++++++
+ .../inc/DesignSystem/TokenCompiler.php        |  13 +
+ themes/neora-theme/src/main.js                |   8 +
+ themes/neora-theme/src/modules/theme.js       | 222 +++++++++++++
+ .../src/styles/layers/components.css          |   6 +
+ .../neora-theme/src/styles/layers/shell.css   |  25 ++
+ .../neora-theme/src/styles/layers/tokens.css  |  48 +++
+ .../template-parts/site-header.php            |  31 +-
+ themes/neora-theme/tests/js/smoke.test.mjs    |  72 +++++
+ .../tests/php/Phase3DesignSystemTest.php      |  23 ++
+ 17 files changed, 957 insertions(+), 10 deletions(-)
+ create mode 100644 themes/neora-child-starter/src/styles/dark-mode.css
+ create mode 100644 themes/neora-theme/inc/DesignSystem/ThemeMode.php
+ create mode 100644 themes/neora-theme/src/modules/theme.js
+
+diff --git a/themes/neora-child-starter/design-system/tokens.json b/themes/neora-child-starter/design-system/tokens.json
+index 7ffe374..f2d156e 100644
+--- a/themes/neora-child-starter/design-system/tokens.json
++++ b/themes/neora-child-starter/design-system/tokens.json
+@@ -35,5 +35,28 @@
+     "rtl": {
+       "leading-normal": "1.9"
+     }
++  },
++  "themes": {
++    "dark": {
++      "color-surface": "#0a111e",
++      "color-surface-muted": "#101b2e",
++      "color-surface-elevated": "#16243b",
++      "color-text": "#d7e2f2",
++      "color-text-muted": "#97abca",
++      "color-primary": "#6aa3ff",
++      "color-primary-hover": "#92bdff",
++      "color-primary-contrast": "#09111e",
++      "color-border": "#1e304d",
++      "color-border-strong": "#2d456b",
++      "focus-ring-color": "#6aa3ff",
++      "header-bg": "#0a111e",
++      "header-border": "#1e304d",
++      "footer-bg": "#0d1626",
++      "footer-border": "#1e304d",
++      "card-bg": "#101b2e",
++      "card-border": "#1e304d",
++      "input-bg": "#0d1626",
++      "input-border": "#2d456b"
++    }
+   }
+ }
+diff --git a/themes/neora-child-starter/src/styles/dark-mode.css b/themes/neora-child-starter/src/styles/dark-mode.css
+new file mode 100644
+index 0000000..3fb8fe0
+--- /dev/null
++++ b/themes/neora-child-starter/src/styles/dark-mode.css
+@@ -0,0 +1,303 @@
++/* Neora Studio — Theme Toggle & Complete Dark Mode Surface System */
++
++.ns-theme-toggle {
++	display: inline-flex;
++	align-items: center;
++	justify-content: center;
++	gap: 0.45rem;
++	min-block-size: 2.5rem;
++	min-inline-size: 2.5rem;
++	padding-block: 0.4rem;
++	padding-inline: 0.65rem;
++	border: 1px solid var(--neora-color-border, #d7e4f3);
++	border-radius: 999px;
++	background: var(--neora-color-surface, #fff);
++	color: var(--neora-color-text, #14243b);
++	font: inherit;
++	font-size: 0.75rem;
++	font-weight: 600;
++	white-space: nowrap;
++	cursor: pointer;
++	transition:
++		border-color 0.2s var(--neora-easing-standard, ease),
++		background-color 0.2s var(--neora-easing-standard, ease),
++		color 0.2s var(--neora-easing-standard, ease);
++}
++
++.ns-theme-toggle:hover {
++	border-color: var(--neora-color-primary, #4f8df7);
++	color: var(--neora-color-primary, #4f8df7);
++}
++
++.ns-theme-toggle__icon {
++	display: inline-flex;
++	align-items: center;
++	justify-content: center;
++}
++
++.ns-theme-toggle__icon--sun {
++	display: none;
++}
++
++:root[data-neora-theme="dark"] .ns-theme-toggle__icon--moon {
++	display: none;
++}
++
++:root[data-neora-theme="dark"] .ns-theme-toggle__icon--sun {
++	display: inline-flex;
++}
++
++@media (prefers-color-scheme: dark) {
++	:root:not([data-neora-theme="light"]) .ns-theme-toggle__icon--moon {
++		display: none;
++	}
++
++	:root:not([data-neora-theme="light"]) .ns-theme-toggle__icon--sun {
++		display: inline-flex;
++	}
++}
++
++:root[data-neora-theme="dark"] {
++	--neora-studio-bg: #0a111e;
++	--neora-studio-surface: #101b2e;
++	--neora-studio-surface-elevated: #16243b;
++	--neora-studio-ink: #edf3fc;
++	--neora-studio-text: #d7e2f2;
++	--neora-studio-muted: #97abca;
++	--neora-studio-blue: #6aa3ff;
++	--neora-studio-ice: #13223a;
++	--neora-studio-line: #1e304d;
++}
++
++:root[data-neora-theme="dark"] body,
++:root[data-neora-theme="dark"] .ns-home,
++:root[data-neora-theme="dark"] .ns-work,
++:root[data-neora-theme="dark"] .ns-services,
++:root[data-neora-theme="dark"] .ns-process,
++:root[data-neora-theme="dark"] .ns-values,
++:root[data-neora-theme="dark"] .ns-services-overview,
++:root[data-neora-theme="dark"] .ns-portfolio-archive,
++:root[data-neora-theme="dark"] .ns-project-details,
++:root[data-neora-theme="dark"] .ns-contact-section,
++:root[data-neora-theme="dark"] .ns-insights-archive,
++:root[data-neora-theme="dark"] .ns-article-wrap,
++:root[data-neora-theme="dark"] .ns-service-details-stack .ns-service-detail:nth-child(even) {
++	background-color: var(--neora-studio-bg);
++	color: var(--neora-studio-text);
++}
++
++:root[data-neora-theme="dark"] .ns-intro,
++:root[data-neora-theme="dark"] .ns-philosophy,
++:root[data-neora-theme="dark"] .ns-related-work,
++:root[data-neora-theme="dark"] .ns-service-details-stack .ns-service-detail:nth-child(odd),
++:root[data-neora-theme="dark"] .neora-site-footer.ns-footer {
++	background-color: var(--neora-studio-surface);
++	color: var(--neora-studio-text);
++}
++
++:root[data-neora-theme="dark"] .ns-hero {
++	background: radial-gradient(ellipse at 72% 43%, #172b4d 0%, #0e182b 34%, #0a111e 72%);
++}
++
++:root[data-neora-theme="dark"] .ns-hero__grid {
++	opacity: 0.25;
++	background-image: linear-gradient(rgb(106 163 255 / 16%) 1px, transparent 1px), linear-gradient(90deg, rgb(106 163 255 / 16%) 1px, transparent 1px);
++}
++
++:root[data-neora-theme="dark"] .ns-page-hero {
++	background: radial-gradient(ellipse at 76% 24%, #172b4d 0%, #0f1a2d 38%, #0a111e 74%);
++	border-block-end-color: var(--neora-studio-line);
++}
++
++:root[data-neora-theme="dark"] .ns-account-band {
++	background: linear-gradient(180deg, #0e1729 0%, #0a111e 48%);
++}
++
++:root[data-neora-theme="dark"] .ns-orb {
++	box-shadow: inset -28px -30px 70px rgb(10 22 45 / 55%), inset 20px 16px 45px rgb(180 212 255 / 45%), 0 35px 100px rgb(42 98 184 / 32%);
++}
++
++:root[data-neora-theme="dark"] .ns-display,
++:root[data-neora-theme="dark"] .ns-heading,
++:root[data-neora-theme="dark"] .ns-project__meta h3,
++:root[data-neora-theme="dark"] .ns-service h3,
++:root[data-neora-theme="dark"] .ns-feature-item h3,
++:root[data-neora-theme="dark"] .ns-process-step h3,
++:root[data-neora-theme="dark"] .ns-value-card h3,
++:root[data-neora-theme="dark"] .ns-service-item h3,
++:root[data-neora-theme="dark"] .ns-article-card__title,
++:root[data-neora-theme="dark"] .ns-article-author strong,
++:root[data-neora-theme="dark"] .ns-article-nav a,
++:root[data-neora-theme="dark"] .ns-project-specs__cell dd,
++:root[data-neora-theme="dark"] .ns-deliverables-list li,
++:root[data-neora-theme="dark"] .ns-form-field label,
++:root[data-neora-theme="dark"] .ns-contact-info__value,
++:root[data-neora-theme="dark"] .ns-editorial-body h2,
++:root[data-neora-theme="dark"] .ns-editorial-body h3,
++:root[data-neora-theme="dark"] .ns-editorial-body blockquote,
++:root[data-neora-theme="dark"] .ns-text-link,
++:root[data-neora-theme="dark"] .ns-brand__link,
++:root[data-neora-theme="dark"] .ns-header__account,
++:root[data-neora-theme="dark"] .ns-footer__list a,
++:root[data-neora-theme="dark"] .ns-footer__top {
++	color: var(--neora-studio-ink);
++	letter-spacing: -0.025em;
++}
++
++:root[data-neora-theme="dark"] .ns-eyebrow,
++:root[data-neora-theme="dark"] .ns-section-heading__copy,
++:root[data-neora-theme="dark"] .ns-hero__copy,
++:root[data-neora-theme="dark"] .ns-intro__copy,
++:root[data-neora-theme="dark"] .ns-project__meta p,
++:root[data-neora-theme="dark"] .ns-project__view,
++:root[data-neora-theme="dark"] .ns-work-note,
++:root[data-neora-theme="dark"] .ns-work-note span,
++:root[data-neora-theme="dark"] .ns-service p,
++:root[data-neora-theme="dark"] .ns-service li,
++:root[data-neora-theme="dark"] .ns-feature-item p,
++:root[data-neora-theme="dark"] .ns-process-step p,
++:root[data-neora-theme="dark"] .ns-page-hero__copy,
++:root[data-neora-theme="dark"] .ns-page-hero__meta,
++:root[data-neora-theme="dark"] .ns-back-link,
++:root[data-neora-theme="dark"] .ns-value-card p,
++:root[data-neora-theme="dark"] .ns-service-detail__summary,
++:root[data-neora-theme="dark"] .ns-service-item p,
++:root[data-neora-theme="dark"] .ns-story-block__copy,
++:root[data-neora-theme="dark"] .ns-contact-form__promise,
++:root[data-neora-theme="dark"] .ns-contact-info__text,
++:root[data-neora-theme="dark"] .ns-article-card__excerpt,
++:root[data-neora-theme="dark"] .ns-footer__summary,
++:root[data-neora-theme="dark"] .ns-footer__meta,
++:root[data-neora-theme="dark"] .ns-footer__copy {
++	color: var(--neora-studio-muted);
++}
++
++:root[data-neora-theme="dark"] .ns-editorial-body {
++	color: var(--neora-studio-text);
++}
++
++:root[data-neora-theme="dark"] .ns-glass-panel {
++	background: linear-gradient(180deg, rgb(22 36 59 / 88%) 0%, rgb(16 27 46 / 82%) 100%);
++	border-color: rgb(106 163 255 / 22%);
++	box-shadow: 0 24px 64px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 6%);
++}
++
++:root[data-neora-theme="dark"] .neora-site-header.ns-header {
++	background: rgb(10 17 30 / 86%);
++	border-block-end-color: var(--neora-studio-line);
++}
++
++:root[data-neora-theme="dark"] .ns-tag-list li,
++:root[data-neora-theme="dark"] .ns-tag-list a,
++:root[data-neora-theme="dark"] .ns-filter-btn,
++:root[data-neora-theme="dark"] .ns-pagination .page-numbers {
++	background: var(--neora-studio-surface);
++	border-color: var(--neora-studio-line);
++	color: var(--neora-studio-text);
++}
++
++:root[data-neora-theme="dark"] .ns-filter-btn.is-active,
++:root[data-neora-theme="dark"] .ns-pagination .page-numbers.current {
++	background: var(--neora-studio-blue);
++	border-color: var(--neora-studio-blue);
++	color: #081221;
++}
++
++:root[data-neora-theme="dark"] .ns-nav__list a {
++	color: var(--neora-studio-muted);
++}
++
++:root[data-neora-theme="dark"] .ns-nav__list a:hover,
++:root[data-neora-theme="dark"] .ns-nav__list .current-menu-item > a,
++:root[data-neora-theme="dark"] .ns-nav__list .current_page_item > a {
++	color: var(--neora-studio-ink);
++}
++
++:root[data-neora-theme="dark"] .ns-nav-toggle,
++:root[data-neora-theme="dark"] .ns-theme-toggle {
++	background: var(--neora-studio-surface-elevated);
++	border-color: var(--neora-studio-line);
++	color: var(--neora-studio-ink);
++}
++
++:root[data-neora-theme="dark"] .ns-nav-toggle__lines {
++	background: var(--neora-studio-ink);
++	box-shadow: 0 -4px 0 var(--neora-studio-ink), 0 4px 0 var(--neora-studio-ink);
++}
++
++:root[data-neora-theme="dark"] .ns-button--dark,
++:root[data-neora-theme="dark"] .ns-wp-login-wrap .button-primary {
++	background: var(--neora-studio-blue);
++	color: #081221;
++	box-shadow: 0 12px 28px rgb(59 130 246 / 24%);
++}
++
++:root[data-neora-theme="dark"] .ns-button--dark:hover,
++:root[data-neora-theme="dark"] .ns-wp-login-wrap .button-primary:hover {
++	background: #8ab8ff;
++	color: #081221;
++}
++
++:root[data-neora-theme="dark"] .ns-services-grid,
++:root[data-neora-theme="dark"] .ns-service + .ns-service,
++:root[data-neora-theme="dark"] .ns-feature-list,
++:root[data-neora-theme="dark"] .ns-feature-item,
++:root[data-neora-theme="dark"] .ns-process-grid,
++:root[data-neora-theme="dark"] .ns-process-step + .ns-process-step,
++:root[data-neora-theme="dark"] .ns-project-specs,
++:root[data-neora-theme="dark"] .ns-story-block + .ns-story-block,
++:root[data-neora-theme="dark"] .ns-deliverables-list li,
++:root[data-neora-theme="dark"] .ns-service-detail__list,
++:root[data-neora-theme="dark"] .ns-service-item,
++:root[data-neora-theme="dark"] .ns-contact-info-block,
++:root[data-neora-theme="dark"] .ns-article-card,
++:root[data-neora-theme="dark"] .ns-article-footer,
++:root[data-neora-theme="dark"] .ns-article-comments,
++:root[data-neora-theme="dark"] .neora-site-footer.ns-footer,
++:root[data-neora-theme="dark"] .ns-footer__grid {
++	border-color: var(--neora-studio-line);
++}
++
++:root[data-neora-theme="dark"] .ns-process-step__number {
++	border-color: var(--neora-studio-line);
++	color: var(--neora-studio-blue);
++}
++
++:root[data-neora-theme="dark"] .ns-form-field input,
++:root[data-neora-theme="dark"] .ns-form-field select,
++:root[data-neora-theme="dark"] .ns-form-field textarea,
++:root[data-neora-theme="dark"] .ns-wp-login-wrap input[type="text"],
++:root[data-neora-theme="dark"] .ns-wp-login-wrap input[type="password"] {
++	background: var(--neora-studio-surface);
++	border-color: #2d456b;
++	color: var(--neora-studio-ink);
++}
++
++:root[data-neora-theme="dark"] .ns-form-notice {
++	background: rgb(26 48 84 / 72%);
++	border-color: rgb(106 163 255 / 35%);
++	color: var(--neora-studio-ink);
++}
++
++:root[data-neora-theme="dark"] .ns-form-notice.is-error {
++	background: rgb(127 29 29 / 35%);
++	border-color: #f87171;
++	color: #fecaca;
++}
++
++:root[data-neora-theme="dark"] .ns-article-card__media,
++:root[data-neora-theme="dark"] .ns-article-cover {
++	background: var(--neora-studio-surface-elevated);
++}
++
++@media (width <= 960px) {
++	:root[data-neora-theme="dark"] .ns-nav {
++		background: rgb(10 17 30 / 97%);
++		border-block-end-color: var(--neora-studio-line);
++		box-shadow: 0 24px 48px rgb(0 0 0 / 45%);
++	}
++
++	:root[data-neora-theme="dark"] .ns-nav__list a {
++		border-block-end-color: var(--neora-studio-line);
++	}
++}
+diff --git a/themes/neora-child-starter/src/styles/main.css b/themes/neora-child-starter/src/styles/main.css
+index 3b71e12..0957b45 100644
+--- a/themes/neora-child-starter/src/styles/main.css
++++ b/themes/neora-child-starter/src/styles/main.css
+@@ -1,3 +1,5 @@
++@import url("./dark-mode.css") layer(neora.overrides);
++
+ @layer neora.overrides {
+   :root {
+     --ns-ink: #14243b;
+diff --git a/themes/neora-child-starter/template-parts/site-header.php b/themes/neora-child-starter/template-parts/site-header.php
+index 671a61f..dfc66a3 100644
+--- a/themes/neora-child-starter/template-parts/site-header.php
++++ b/themes/neora-child-starter/template-parts/site-header.php
+@@ -107,6 +107,21 @@ $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in()
+ 			?>
+ 
+ 			<div class="ns-nav__mobile-actions">
++				<button
++					type="button"
++					class="ns-theme-toggle"
++					data-neora-theme-toggle="1"
++					aria-pressed="false"
++					aria-label="<?php esc_attr_e( 'Switch to dark mode', 'neora-studio' ); ?>"
++				>
++					<span class="ns-theme-toggle__icon ns-theme-toggle__icon--moon" aria-hidden="true">
++						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
++					</span>
++					<span class="ns-theme-toggle__icon ns-theme-toggle__icon--sun" aria-hidden="true">
++						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
++					</span>
++					<span class="ns-theme-toggle__label" data-neora-theme-label="1"><?php esc_html_e( 'Dark', 'neora-studio' ); ?></span>
++				</button>
+ 				<a class="ns-header__account" href="<?php echo esc_url( $ns_account_url ); ?>">
+ 					<?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?>
+ 				</a>
+@@ -118,6 +133,21 @@ $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in()
+ 		</nav>
+ 
+ 		<div class="ns-header__actions">
++			<button
++				type="button"
++				class="ns-theme-toggle"
++				data-neora-theme-toggle="1"
++				aria-pressed="false"
++				aria-label="<?php esc_attr_e( 'Switch to dark mode', 'neora-studio' ); ?>"
++			>
++				<span class="ns-theme-toggle__icon ns-theme-toggle__icon--moon" aria-hidden="true">
++					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
++				</span>
++				<span class="ns-theme-toggle__icon ns-theme-toggle__icon--sun" aria-hidden="true">
++					<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
++				</span>
++				<span class="ns-theme-toggle__label ns-sr-only" data-neora-theme-label="1"><?php esc_html_e( 'Dark', 'neora-studio' ); ?></span>
++			</button>
+ 			<a class="ns-header__account" href="<?php echo esc_url( $ns_account_url ); ?>">
+ 				<?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?>
+ 			</a>
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index 96ba3bf..7148f12 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -163,3 +163,19 @@ test('Neora Studio custom site header, footer, and logo size constraints exist',
+   assert.match(css, /max-block-size:\s*34px/);
+   assert.match(css, /\.ns-footer__grid/);
+ });
++
++test('Phase 1 child starter defines dark theme tokens, stylesheet layer, and header theme toggle', () => {
++  const tokens = JSON.parse(fs.readFileSync(path.join(childRoot, 'design-system/tokens.json'), 'utf8'));
++  assert.equal(typeof tokens.themes?.dark, 'object');
++  assert.equal(tokens.themes.dark['color-surface'], '#0a111e');
++
++  assert.equal(fs.existsSync(path.join(childRoot, 'src/styles/dark-mode.css')), true);
++  const darkCss = fs.readFileSync(path.join(childRoot, 'src/styles/dark-mode.css'), 'utf8');
++  assert.match(darkCss, /:root\[data-neora-theme="dark"\]/);
++
++  const mainCss = fs.readFileSync(path.join(childRoot, 'src/styles/main.css'), 'utf8');
++  assert.match(mainCss, /@import\s+url\(["']\.\/dark-mode\.css["']\)\s+layer\(neora\.overrides\);/);
++
++  const headerPhp = fs.readFileSync(path.join(childRoot, 'template-parts/site-header.php'), 'utf8');
++  assert.match(headerPhp, /data-neora-theme-toggle="1"/);
++});
+diff --git a/themes/neora-theme/design-system/tokens.default.json b/themes/neora-theme/design-system/tokens.default.json
+index dfe120f..65dabca 100644
+--- a/themes/neora-theme/design-system/tokens.default.json
++++ b/themes/neora-theme/design-system/tokens.default.json
+@@ -113,5 +113,29 @@
+     "rtl": {
+       "leading-normal": "1.75"
+     }
++  },
++  "themes": {
++    "dark": {
++      "color-surface": "#0b1220",
++      "color-surface-muted": "#111b2e",
++      "color-surface-elevated": "#162238",
++      "color-text": "#eef4ff",
++      "color-text-muted": "#a1b2cb",
++      "color-text-inverse": "#0b1220",
++      "color-primary": "#60a5fa",
++      "color-primary-hover": "#93c5fd",
++      "color-primary-contrast": "#09111e",
++      "color-border": "#22324d",
++      "color-border-strong": "#33496d",
++      "focus-ring-color": "#60a5fa",
++      "header-bg": "#0b1220",
++      "header-border": "#22324d",
++      "footer-bg": "#0f182a",
++      "footer-border": "#22324d",
++      "card-bg": "#111b2e",
++      "card-border": "#22324d",
++      "input-bg": "#0e1728",
++      "input-border": "#33496d"
++    }
+   }
+ }
+diff --git a/themes/neora-theme/inc/Core/ThemeKernel.php b/themes/neora-theme/inc/Core/ThemeKernel.php
+index abd85bf..18455b1 100644
+--- a/themes/neora-theme/inc/Core/ThemeKernel.php
++++ b/themes/neora-theme/inc/Core/ThemeKernel.php
+@@ -21,6 +21,7 @@ use NeoraTheme\Composition\ShortcodeRegistry;
+ use NeoraTheme\Compat\LocaleContext;
+ use NeoraTheme\Compat\SeoCompat;
+ use NeoraTheme\DesignSystem\DesignSystemEngine;
++use NeoraTheme\DesignSystem\ThemeMode;
+ use NeoraTheme\Integration\CorePresentationAdapter;
+ use NeoraTheme\Integration\CoreSurfaceRenderer;
+ use NeoraTheme\Templates\TemplateLocator;
+@@ -46,6 +47,8 @@ final class ThemeKernel {
+ 
+ 	private CoreSurfaceRenderer $core_renderer;
+ 
++	private ThemeMode $theme_mode;
++
+ 	private bool $booted = false;
+ 
+ 	private bool $tokens_injected = false;
+@@ -59,7 +62,8 @@ final class ThemeKernel {
+ 		?ComponentRegistry $components = null,
+ 		?PageComposer $composer = null,
+ 		?ShortcodeRegistry $shortcodes = null,
+-		?CoreSurfaceRenderer $core_renderer = null
++		?CoreSurfaceRenderer $core_renderer = null,
++		?ThemeMode $theme_mode = null
+ 	) {
+ 		$this->i18n          = $i18n ?? new LocaleContext();
+ 		$this->seo           = $seo ?? new SeoCompat();
+@@ -70,6 +74,7 @@ final class ThemeKernel {
+ 		$this->composer      = $composer ?? new PageComposer( $this->components, $this->templates );
+ 		$this->shortcodes    = $shortcodes ?? new ShortcodeRegistry( $this->components );
+ 		$this->core_renderer = $core_renderer ?? new CoreSurfaceRenderer( $this->templates, $this->assets );
++		$this->theme_mode    = $theme_mode ?? new ThemeMode();
+ 	}
+ 
+ 	/**
+@@ -113,6 +118,7 @@ final class ThemeKernel {
+ 			add_action( 'neora_core_register_presentation_adapter', [ $this, 'register_core_presentation_adapter' ], 10 );
+ 			add_action( 'widgets_init', [ $this, 'register_sidebars' ], 10 );
+ 			add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ], 20 );
++			add_action( 'wp_head', [ $this->theme_mode, 'render_head_bootstrap' ], 0 );
+ 			add_action( 'wp_head', [ $this->seo, 'render_meta_description' ], 1 );
+ 			add_action( 'wp_head', [ $this->assets, 'render_module_preloads' ], 2 );
+ 		}
+@@ -121,6 +127,8 @@ final class ThemeKernel {
+ 			add_filter( 'script_loader_tag', [ $this->assets, 'filter_script_loader_tag' ], 10, 3 );
+ 			add_filter( 'language_attributes', [ $this->i18n, 'filter_language_attributes' ], 20 );
+ 			add_filter( 'body_class', [ $this, 'filter_body_class' ], 20 );
++			add_filter( 'neora_core_frontend_theme', [ $this->theme_mode, 'filter_core_frontend_theme' ], 10 );
++			add_filter( 'neora_theme_frontend_config', [ $this->theme_mode, 'filter_frontend_config' ], 10 );
+ 		}
+ 
+ 		if ( function_exists( 'do_action' ) ) {
+@@ -268,6 +276,10 @@ final class ThemeKernel {
+ 		return $this->core_renderer;
+ 	}
+ 
++	public function theme_mode(): ThemeMode {
++		return $this->theme_mode;
++	}
++
+ 	/**
+ 	 * Register Neora Theme's adapter when Neora Core discovers presentation adapters.
+ 	 */
+diff --git a/themes/neora-theme/inc/DesignSystem/ThemeMode.php b/themes/neora-theme/inc/DesignSystem/ThemeMode.php
+new file mode 100644
+index 0000000..cbf784b
+--- /dev/null
++++ b/themes/neora-theme/inc/DesignSystem/ThemeMode.php
+@@ -0,0 +1,107 @@
++<?php
++/**
++ * Neora Theme — Zero-Flash Light/Dark Theme Preference Manager.
++ *
++ * Emits a synchronous pre-paint head script resolving stored browser preference,
++ * signed-in Neora Core user theme metadata, and OS prefers-color-scheme, while
++ * exposing frontend sync configuration and filtering Core surfaces.
++ *
++ * @package NeoraTheme\DesignSystem
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\DesignSystem;
++
++final class ThemeMode {
++	public const STORAGE_KEY = 'neora-theme-preference';
++	public const META_KEY    = '_neora_theme_preference';
++
++	/**
++	 * Resolve initial theme mode ('auto', 'light', or 'dark') for the current user.
++	 */
++	public function get_initial_mode(): string {
++		$mode = 'auto';
++
++		if ( function_exists( 'is_user_logged_in' ) && is_user_logged_in() && function_exists( 'get_current_user_id' ) && function_exists( 'get_user_meta' ) ) {
++			$user_id = (int) get_current_user_id();
++			if ( $user_id > 0 ) {
++				$raw = get_user_meta( $user_id, self::META_KEY, true );
++				if ( is_string( $raw ) && in_array( $raw, [ 'auto', 'light', 'dark' ], true ) ) {
++					$mode = $raw;
++				}
++			}
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_initial_mode', $mode );
++			if ( is_string( $filtered ) && in_array( $filtered, [ 'auto', 'light', 'dark' ], true ) ) {
++				$mode = $filtered;
++			}
++		}
++
++		return $mode;
++	}
++
++	/**
++	 * Filter Neora Core's initial surface theme variant to stay aligned with user preference.
++	 */
++	public function filter_core_frontend_theme( string $theme ): string {
++		$mode = $this->get_initial_mode();
++		if ( in_array( $mode, [ 'light', 'dark' ], true ) ) {
++			return $mode;
++		}
++		return in_array( $theme, [ 'light', 'dark' ], true ) ? $theme : 'light';
++	}
++
++	/**
++	 * Build inline zero-flash theme initialization JavaScript for <head>.
++	 */
++	public function get_inline_bootstrap_js(): string {
++		$storage_key  = self::STORAGE_KEY;
++		$initial_mode = $this->get_initial_mode();
++		$is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in() ? 'true' : 'false';
++
++		$key_json  = function_exists( 'wp_json_encode' ) ? (string) wp_json_encode( $storage_key ) : json_encode( $storage_key );
++		$mode_json = function_exists( 'wp_json_encode' ) ? (string) wp_json_encode( $initial_mode ) : json_encode( $initial_mode );
++
++		return "(function(){try{var k={$key_json},s={$mode_json},auth={$is_logged_in},m=null;try{m=window.localStorage.getItem(k);}catch(e){}if(auth&&(s==='light'||s==='dark'||s==='auto')){if(m!=='light'&&m!=='dark'&&m!=='auto'){m=s;}}if(m!=='light'&&m!=='dark'&&m!=='auto'){m=s||'auto';}var d=m==='dark'||(m==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);var t=d?'dark':'light';var r=document.documentElement;r.setAttribute('data-neora-theme',t);r.setAttribute('data-neora-theme-mode',m);r.style.colorScheme=t;}catch(e){}})();";
++	}
++
++	/**
++	 * Output the zero-flash inline script in <head> before stylesheets paint.
++	 */
++	public function render_head_bootstrap(): void {
++		echo '<script id="neora-theme-bootstrap">' . $this->get_inline_bootstrap_js() . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Values JSON-encoded via wp_json_encode.
++	}
++
++	/**
++	 * Append theme configuration into NeoraThemeConfig for frontend JS controllers.
++	 *
++	 * @param array<string, mixed> $config Existing frontend JS config.
++	 * @return array<string, mixed>
++	 */
++	public function filter_frontend_config( array $config ): array {
++		$logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
++
++		$config['theme'] = [
++			'storageKey'         => self::STORAGE_KEY,
++			'initialMode'        => $this->get_initial_mode(),
++			'isLoggedIn'         => $logged_in,
++			'accountSettingsUrl' => ( $logged_in && function_exists( 'rest_url' ) )
++				? (string) rest_url( 'neora/v1/account/settings' )
++				: '',
++			'restNonce'          => ( $logged_in && function_exists( 'wp_create_nonce' ) )
++				? (string) wp_create_nonce( 'wp_rest' )
++				: '',
++			'labels'             => [
++				'switchToDark'  => function_exists( '__' ) ? __( 'Switch to dark mode', 'neora-theme' ) : 'Switch to dark mode',
++				'switchToLight' => function_exists( '__' ) ? __( 'Switch to light mode', 'neora-theme' ) : 'Switch to light mode',
++				'darkLabel'     => function_exists( '__' ) ? __( 'Dark', 'neora-theme' ) : 'Dark',
++				'lightLabel'    => function_exists( '__' ) ? __( 'Light', 'neora-theme' ) : 'Light',
++			],
++		];
++
++		return $config;
++	}
++}
+diff --git a/themes/neora-theme/inc/DesignSystem/TokenCompiler.php b/themes/neora-theme/inc/DesignSystem/TokenCompiler.php
+index 733090a..d4221b6 100644
+--- a/themes/neora-theme/inc/DesignSystem/TokenCompiler.php
++++ b/themes/neora-theme/inc/DesignSystem/TokenCompiler.php
+@@ -53,6 +53,19 @@ final class TokenCompiler {
+ 			}
+ 		}
+ 
++		$themes = isset( $tokens['themes'] ) && is_array( $tokens['themes'] )
++			? $tokens['themes']
++			: [];
++
++		if ( ! empty( $themes['dark'] ) && is_array( $themes['dark'] ) ) {
++			$dark_vars = TokenSanitizer::flatten_token_map( $themes['dark'] );
++			if ( ! empty( $dark_vars ) ) {
++				$blocks[]      = $this->format_rule_block( ':root[data-neora-theme="dark"]', $dark_vars, "	" );
++				$media_inner   = $this->format_rule_block( ':root:not([data-neora-theme="light"])', $dark_vars, "		" );
++				$blocks[]      = "	@media (prefers-color-scheme: dark) {\n" . $media_inner . "\n	}";
++			}
++		}
++
+ 		$breakpoints = $this->resolve_breakpoints( $tokens );
+ 		$responsive  = isset( $tokens['responsive'] ) && is_array( $tokens['responsive'] )
+ 			? $tokens['responsive']
+diff --git a/themes/neora-theme/src/main.js b/themes/neora-theme/src/main.js
+index f83f582..36ecc27 100644
+--- a/themes/neora-theme/src/main.js
++++ b/themes/neora-theme/src/main.js
+@@ -3,6 +3,7 @@
+  */
+ 
+ import { initNavigation } from './modules/navigation.js';
++import { initThemeMode } from './modules/theme.js';
+ 
+ export const NEORA_THEME_VERSION = '0.1.0';
+ 
+@@ -22,6 +23,13 @@ export function bootNeoraTheme(root = document) {
+ 	root.documentElement.setAttribute('data-neora-theme-ready', '1');
+ 	root.documentElement.setAttribute('data-neora-motion', resolveMotionPreference(root));
+ 	initNavigation(root);
++	const themeController = initThemeMode(root);
++	if (typeof globalThis !== 'undefined' && themeController) {
++		globalThis.NeoraTheme = {
++			...(globalThis.NeoraTheme || {}),
++			theme: themeController,
++		};
++	}
+ 
+ 	return true;
+ }
+diff --git a/themes/neora-theme/src/modules/theme.js b/themes/neora-theme/src/modules/theme.js
+new file mode 100644
+index 0000000..1858d77
+--- /dev/null
++++ b/themes/neora-theme/src/modules/theme.js
+@@ -0,0 +1,222 @@
++/**
++ * Neora Theme — Accessible Light/Dark Theme Controller.
++ *
++ * Manages persisted user theme preference, OS color-scheme sync when set to auto,
++ * header toggle controls, and Neora Core surface/account preference synchronization.
++ */
++
++const VALID_MODES = new Set(['auto', 'light', 'dark']);
++const DEFAULT_STORAGE_KEY = 'neora-theme-preference';
++
++function resolveSystemDark(root) {
++	const view = (root && root.defaultView) || (typeof window !== 'undefined' ? window : null);
++	if (!view || typeof view.matchMedia !== 'function') {
++		return false;
++	}
++	return Boolean(view.matchMedia('(prefers-color-scheme: dark)').matches);
++}
++
++function getStorage(root) {
++	const view = (root && root.defaultView) || (typeof window !== 'undefined' ? window : null);
++	try {
++		return view && view.localStorage ? view.localStorage : null;
++	} catch {
++		return null;
++	}
++}
++
++export function resolveEffectiveTheme(mode, root = typeof document !== 'undefined' ? document : null) {
++	if (mode === 'dark') return 'dark';
++	if (mode === 'light') return 'light';
++	return resolveSystemDark(root) ? 'dark' : 'light';
++}
++
++export function initThemeMode(root = document, options = {}) {
++	if (!root || !root.documentElement) {
++		return null;
++	}
++
++	const globalConfig = (typeof globalThis !== 'undefined' && globalThis.NeoraThemeConfig && globalThis.NeoraThemeConfig.theme) || {};
++	const storageKey = options.storageKey || globalConfig.storageKey || DEFAULT_STORAGE_KEY;
++	const initialMode = VALID_MODES.has(options.initialMode)
++		? options.initialMode
++		: (VALID_MODES.has(globalConfig.initialMode) ? globalConfig.initialMode : 'auto');
++	const labels = {
++		switchToDark: 'Switch to dark mode',
++		switchToLight: 'Switch to light mode',
++		darkLabel: 'Dark',
++		lightLabel: 'Light',
++		...(globalConfig.labels || {}),
++		...(options.labels || {}),
++	};
++
++	const storage = options.storage || getStorage(root);
++	const view = (root && root.defaultView) || (typeof window !== 'undefined' ? window : null);
++
++	let currentMode = initialMode;
++	if (storage && typeof storage.getItem === 'function') {
++		try {
++			const saved = storage.getItem(storageKey);
++			if (VALID_MODES.has(saved)) {
++				currentMode = saved;
++			}
++		} catch {
++			// Ignore storage restrictions.
++		}
++	}
++
++	const toggles = typeof root.querySelectorAll === 'function'
++		? Array.from(root.querySelectorAll('[data-neora-theme-toggle]'))
++		: [];
++
++	const syncCoreSurfaces = (effective) => {
++		if (typeof root.querySelectorAll !== 'function') return;
++		const surfaces = root.querySelectorAll('[data-neora-surface][data-neora-theme], [data-neora-promoted-modal="1"]');
++		for (const el of surfaces) {
++			if (el.getAttribute('data-neora-theme') !== effective) {
++				el.setAttribute('data-neora-theme', effective);
++			}
++		}
++	};
++
++	const syncToggleControls = (effective, mode) => {
++		const isDark = effective === 'dark';
++		for (const btn of toggles) {
++			btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
++			btn.setAttribute('data-neora-theme-state', effective);
++			btn.setAttribute('data-neora-theme-mode', mode);
++			btn.setAttribute('aria-label', isDark ? labels.switchToLight : labels.switchToDark);
++			const textTarget = typeof btn.querySelector === 'function'
++				? btn.querySelector('[data-neora-theme-label]')
++				: null;
++			if (textTarget) {
++				textTarget.textContent = isDark ? labels.lightLabel : labels.darkLabel;
++			}
++		}
++	};
++
++	const apply = (mode) => {
++		currentMode = VALID_MODES.has(mode) ? mode : 'auto';
++		const effective = resolveEffectiveTheme(currentMode, root);
++		root.documentElement.setAttribute('data-neora-theme', effective);
++		root.documentElement.setAttribute('data-neora-theme-mode', currentMode);
++		if (root.documentElement.style) {
++			root.documentElement.style.colorScheme = effective;
++		}
++		syncCoreSurfaces(effective);
++		syncToggleControls(effective, currentMode);
++		return effective;
++	};
++
++	const persistRemote = (mode) => {
++		const settingsUrl = options.accountSettingsUrl || globalConfig.accountSettingsUrl || '';
++		const nonce = options.restNonce || globalConfig.restNonce || '';
++		const fetcher = options.fetchImpl || (typeof fetch === 'function' ? fetch : null);
++		if (!settingsUrl || !nonce || !fetcher) return;
++
++		try {
++			const payload = { theme: mode };
++			fetcher(settingsUrl, {
++				method: 'POST',
++				credentials: 'same-origin',
++				keepalive: true,
++				headers: {
++					'Content-Type': 'application/json',
++					'X-WP-Nonce': nonce,
++				},
++				body: JSON.stringify(payload),
++			}).catch(() => {});
++		} catch {
++			// Ignore background sync failures.
++		}
++	};
++
++	const setMode = (nextMode, { persist = true, syncRemote = false } = {}) => {
++		const normalized = VALID_MODES.has(nextMode) ? nextMode : 'auto';
++		if (persist && storage && typeof storage.setItem === 'function') {
++			try {
++				storage.setItem(storageKey, normalized);
++			} catch {
++				// Ignore storage errors.
++			}
++		}
++		const effective = apply(normalized);
++		if (syncRemote) {
++			persistRemote(normalized);
++		}
++		if (typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
++			root.dispatchEvent(new CustomEvent('neora:theme-changed', {
++				detail: { mode: normalized, theme: effective },
++			}));
++		}
++		return effective;
++	};
++
++	const toggle = () => {
++		const currentEffective = resolveEffectiveTheme(currentMode, root);
++		const nextMode = currentEffective === 'dark' ? 'light' : 'dark';
++		return setMode(nextMode, { persist: true, syncRemote: true });
++	};
++
++	const cleanups = [];
++	for (const btn of toggles) {
++		if (typeof btn.getAttribute === 'function' && btn.getAttribute('data-neora-theme-bound') === '1') {
++			continue;
++		}
++		btn.setAttribute('data-neora-theme-bound', '1');
++		const onClick = () => {
++			toggle();
++		};
++		btn.addEventListener?.('click', onClick);
++		cleanups.push(() => {
++			btn.removeAttribute?.('data-neora-theme-bound');
++			btn.removeEventListener?.('click', onClick);
++		});
++	}
++
++	let mediaQuery = null;
++	const onMediaChange = () => {
++		if (currentMode === 'auto') {
++			apply('auto');
++		}
++	};
++	if (view && typeof view.matchMedia === 'function') {
++		mediaQuery = view.matchMedia('(prefers-color-scheme: dark)');
++		if (mediaQuery && typeof mediaQuery.addEventListener === 'function') {
++			mediaQuery.addEventListener('change', onMediaChange);
++			cleanups.push(() => mediaQuery.removeEventListener('change', onMediaChange));
++		}
++	}
++
++	let observer = null;
++	if (typeof MutationObserver === 'function' && typeof root.querySelector === 'function') {
++		const accountWrap = root.querySelector('[data-neora-surface="account"][data-neora-theme]');
++		if (accountWrap) {
++			observer = new MutationObserver(() => {
++				const panelTheme = accountWrap.getAttribute('data-neora-theme');
++				if (panelTheme === 'light' || panelTheme === 'dark') {
++					const activeTheme = root.documentElement.getAttribute('data-neora-theme');
++					if (panelTheme !== activeTheme) {
++						setMode(panelTheme, { persist: true, syncRemote: false });
++					}
++				}
++			});
++			observer.observe(accountWrap, { attributes: true, attributeFilter: ['data-neora-theme'] });
++			cleanups.push(() => observer.disconnect());
++		}
++	}
++
++	apply(currentMode);
++
++	return {
++		getMode: () => currentMode,
++		getTheme: () => resolveEffectiveTheme(currentMode, root),
++		setMode,
++		toggle,
++		destroy: () => {
++			for (const cleanup of cleanups) {
++				cleanup();
++			}
++		},
++	};
++}
+diff --git a/themes/neora-theme/src/styles/layers/components.css b/themes/neora-theme/src/styles/layers/components.css
+index 2c271b1..9de2c17 100644
+--- a/themes/neora-theme/src/styles/layers/components.css
++++ b/themes/neora-theme/src/styles/layers/components.css
+@@ -233,3 +233,9 @@
+ 	color: #991b1b;
+ 	background-color: #fef2f2;
+ }
++
++:root[data-neora-theme="dark"] .neora-auth-card__status[data-neora-status-type="error"] {
++	border-color: #f87171;
++	color: #fecaca;
++	background-color: rgb(127 29 29 / 36%);
++}
+diff --git a/themes/neora-theme/src/styles/layers/shell.css b/themes/neora-theme/src/styles/layers/shell.css
+index 01df408..0df56cc 100644
+--- a/themes/neora-theme/src/styles/layers/shell.css
++++ b/themes/neora-theme/src/styles/layers/shell.css
+@@ -61,10 +61,35 @@
+ 	color: inherit;
+ }
+ 
++.neora-site-header__tools {
++	display: inline-flex;
++	align-items: center;
++	gap: var(--neora-space-xs, 0.5rem);
++}
++
++.neora-theme-toggle {
++	display: inline-flex;
++	align-items: center;
++	gap: var(--neora-space-2xs, 0.25rem);
++	min-block-size: 2.5rem;
++	padding-block: var(--neora-space-xs, 0.5rem);
++	padding-inline: var(--neora-space-sm, 0.75rem);
++	border: 1px solid var(--neora-color-border-strong, var(--neora-color-border, #d1d5db));
++	border-radius: var(--neora-button-radius, var(--neora-radius-sm, 0.25rem));
++	background-color: var(--neora-color-surface, transparent);
++	color: var(--neora-color-text, inherit);
++	font-size: var(--neora-text-xs, 0.75rem);
++	font-weight: 600;
++	white-space: nowrap;
++	cursor: pointer;
++	transition: border-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease), background-color var(--neora-motion-duration, 240ms) var(--neora-motion-easing, ease);
++}
++
+ .neora-nav-toggle {
+ 	display: inline-flex;
+ 	align-items: center;
+ 	gap: var(--neora-space-xs, 0.5rem);
++	min-block-size: 2.5rem;
+ 	padding-block: var(--neora-space-xs, 0.5rem);
+ 	padding-inline: var(--neora-space-sm, 0.75rem);
+ 	border: 1px solid var(--neora-color-border-strong, var(--neora-color-border, #d1d5db));
+diff --git a/themes/neora-theme/src/styles/layers/tokens.css b/themes/neora-theme/src/styles/layers/tokens.css
+index c3881ac..7208642 100644
+--- a/themes/neora-theme/src/styles/layers/tokens.css
++++ b/themes/neora-theme/src/styles/layers/tokens.css
+@@ -71,4 +71,52 @@
+ 	--neora-button-bg-hover: var(--neora-color-primary-hover);
+ 	--neora-button-text: var(--neora-color-primary-contrast);
+ 	--neora-button-radius: var(--neora-radius-sm);
++	--neora-input-bg: var(--neora-color-surface);
++	--neora-input-border: var(--neora-color-border-strong);
++}
++
++:root[data-neora-theme="dark"] {
++	--neora-color-surface: #0b1220;
++	--neora-color-surface-muted: #111b2e;
++	--neora-color-surface-elevated: #162238;
++	--neora-color-text: #eef4ff;
++	--neora-color-text-muted: #a1b2cb;
++	--neora-color-primary: #60a5fa;
++	--neora-color-primary-hover: #93c5fd;
++	--neora-color-primary-contrast: #09111e;
++	--neora-color-border: #22324d;
++	--neora-color-border-strong: #33496d;
++	--neora-focus-ring-color: #60a5fa;
++	--neora-header-bg: #0b1220;
++	--neora-header-border: #22324d;
++	--neora-footer-bg: #0f182a;
++	--neora-footer-border: #22324d;
++	--neora-card-bg: #111b2e;
++	--neora-card-border: #22324d;
++	--neora-input-bg: #0e1728;
++	--neora-input-border: #33496d;
++}
++
++@media (prefers-color-scheme: dark) {
++	:root:not([data-neora-theme="light"]) {
++		--neora-color-surface: #0b1220;
++		--neora-color-surface-muted: #111b2e;
++		--neora-color-surface-elevated: #162238;
++		--neora-color-text: #eef4ff;
++		--neora-color-text-muted: #a1b2cb;
++		--neora-color-primary: #60a5fa;
++		--neora-color-primary-hover: #93c5fd;
++		--neora-color-primary-contrast: #09111e;
++		--neora-color-border: #22324d;
++		--neora-color-border-strong: #33496d;
++		--neora-focus-ring-color: #60a5fa;
++		--neora-header-bg: #0b1220;
++		--neora-header-border: #22324d;
++		--neora-footer-bg: #0f182a;
++		--neora-footer-border: #22324d;
++		--neora-card-bg: #111b2e;
++		--neora-card-border: #22324d;
++		--neora-input-bg: #0e1728;
++		--neora-input-border: #33496d;
++	}
+ }
+diff --git a/themes/neora-theme/template-parts/site-header.php b/themes/neora-theme/template-parts/site-header.php
+index 156dec5..3708a11 100644
+--- a/themes/neora-theme/template-parts/site-header.php
++++ b/themes/neora-theme/template-parts/site-header.php
+@@ -25,15 +25,28 @@ $neora_site_name = (string) get_bloginfo( 'name', 'display' );
+ 			<?php endif; ?>
+ 		</div>
+ 
+-		<button
+-			type="button"
+-			class="neora-nav-toggle"
+-			data-neora-nav-toggle="1"
+-			aria-expanded="false"
+-			aria-controls="neora-primary-nav"
+-		>
+-			<span class="neora-nav-toggle__label"><?php esc_html_e( 'Menu', 'neora-theme' ); ?></span>
+-		</button>
++		<div class="neora-site-header__tools">
++			<button
++				type="button"
++				class="neora-theme-toggle"
++				data-neora-theme-toggle="1"
++				aria-pressed="false"
++				aria-label="<?php esc_attr_e( 'Switch to dark mode', 'neora-theme' ); ?>"
++			>
++				<span class="neora-theme-toggle__icon" aria-hidden="true">◐</span>
++				<span class="neora-theme-toggle__label" data-neora-theme-label="1"><?php esc_html_e( 'Dark', 'neora-theme' ); ?></span>
++			</button>
++
++			<button
++				type="button"
++				class="neora-nav-toggle"
++				data-neora-nav-toggle="1"
++				aria-expanded="false"
++				aria-controls="neora-primary-nav"
++			>
++				<span class="neora-nav-toggle__label"><?php esc_html_e( 'Menu', 'neora-theme' ); ?></span>
++			</button>
++		</div>
+ 
+ 		<nav
+ 			id="neora-primary-nav"
+diff --git a/themes/neora-theme/tests/js/smoke.test.mjs b/themes/neora-theme/tests/js/smoke.test.mjs
+index 5269d17..81a7516 100644
+--- a/themes/neora-theme/tests/js/smoke.test.mjs
++++ b/themes/neora-theme/tests/js/smoke.test.mjs
+@@ -5,6 +5,7 @@ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ import { NEORA_THEME_VERSION, bootNeoraTheme } from '../../src/main.js';
+ import { initNavigation } from '../../src/modules/navigation.js';
++import { initThemeMode, resolveEffectiveTheme } from '../../src/modules/theme.js';
+ import { initModals } from '../../src/components/modal.js';
+ import { initCoreAuthSurfaces, setAuthStatus } from '../../src/components/core-auth.js';
+ 
+@@ -331,3 +332,74 @@ test('Core auth JS bridge forwards country on OTP request and emits auth success
+ 	assert.equal(emitted[0].name, 'neora:auth-success');
+ 	ctrl.destroy();
+ });
++
++test('Phase 1 dark mode tokens exist and initThemeMode toggles, persists, and syncs Core surfaces', () => {
++	const schema = JSON.parse(
++		fs.readFileSync(path.join(themeRoot, 'design-system/tokens.default.json'), 'utf8')
++	);
++	assert.equal(typeof schema.themes?.dark, 'object');
++	assert.equal(schema.themes.dark['color-surface'], '#0b1220');
++
++	const docAttrs = new Map();
++	const docStyle = { colorScheme: '' };
++	const btnAttrs = new Map();
++	const btnListeners = new Map();
++	const labelEl = { textContent: 'Dark' };
++	const toggleBtn = {
++		setAttribute: (k, v) => btnAttrs.set(k, v),
++		getAttribute: (k) => btnAttrs.get(k) ?? null,
++		removeAttribute: (k) => btnAttrs.delete(k),
++		querySelector: (sel) => (sel === '[data-neora-theme-label]' ? labelEl : null),
++		addEventListener: (t, fn) => btnListeners.set(t, fn),
++		removeEventListener: (t) => btnListeners.delete(t),
++	};
++	const coreAttrs = new Map([['data-neora-theme', 'light']]);
++	const coreSurface = {
++		getAttribute: (k) => coreAttrs.get(k) ?? null,
++		setAttribute: (k, v) => coreAttrs.set(k, v),
++	};
++
++	const store = new Map();
++	const storage = {
++		getItem: (k) => (store.has(k) ? store.get(k) : null),
++		setItem: (k, v) => store.set(k, v),
++	};
++
++	const fakeDoc = {
++		documentElement: {
++			style: docStyle,
++			setAttribute: (k, v) => docAttrs.set(k, v),
++			getAttribute: (k) => docAttrs.get(k) ?? null,
++		},
++		defaultView: {
++			matchMedia: (q) => ({
++				matches: q.includes('prefers-color-scheme: dark'),
++				addEventListener: () => {},
++				removeEventListener: () => {},
++			}),
++		},
++		querySelectorAll: (sel) => {
++			if (sel === '[data-neora-theme-toggle]') return [toggleBtn];
++			if (sel.includes('[data-neora-surface]')) return [coreSurface];
++			return [];
++		},
++		querySelector: () => null,
++	};
++
++	assert.equal(resolveEffectiveTheme('auto', fakeDoc), 'dark');
++
++	const ctrl = initThemeMode(fakeDoc, { storage, initialMode: 'light' });
++	assert.ok(ctrl);
++	assert.equal(docAttrs.get('data-neora-theme'), 'light');
++	assert.equal(docStyle.colorScheme, 'light');
++
++	btnListeners.get('click')();
++	assert.equal(docAttrs.get('data-neora-theme'), 'dark');
++	assert.equal(docStyle.colorScheme, 'dark');
++	assert.equal(store.get('neora-theme-preference'), 'dark');
++	assert.equal(btnAttrs.get('aria-pressed'), 'true');
++	assert.equal(labelEl.textContent, 'Light');
++	assert.equal(coreAttrs.get('data-neora-theme'), 'dark');
++
++	ctrl.destroy();
++});
+diff --git a/themes/neora-theme/tests/php/Phase3DesignSystemTest.php b/themes/neora-theme/tests/php/Phase3DesignSystemTest.php
+index e98c3fd..ccbfb9e 100644
+--- a/themes/neora-theme/tests/php/Phase3DesignSystemTest.php
++++ b/themes/neora-theme/tests/php/Phase3DesignSystemTest.php
+@@ -18,6 +18,7 @@ use NeoraTheme\Compat\LocaleContext;
+ use NeoraTheme\Compat\SeoCompat;
+ use NeoraTheme\Core\ThemeKernel;
+ use NeoraTheme\DesignSystem\DesignSystemEngine;
++use NeoraTheme\DesignSystem\ThemeMode;
+ use NeoraTheme\DesignSystem\TokenCompiler;
+ use NeoraTheme\DesignSystem\TokenSanitizer;
+ use NeoraTheme\Templates\TemplateLocator;
+@@ -226,6 +227,28 @@ final class Phase3DesignSystemTest extends TestCase {
+ 		$this->assertStringContainsString( '--neora-color-brand-600: #be123c;', $css );
+ 	}
+ 
++	public function test_token_compiler_emits_dark_theme_and_theme_mode_generates_bootstrap(): void {
++		$compiler = new TokenCompiler();
++		$css      = $compiler->compile(
++			[
++				'primitive' => [ 'color-white' => '#fff' ],
++				'themes'    => [
++					'dark' => [ 'color-surface' => '#0b1220' ],
++				],
++			]
++		);
++
++		$this->assertStringContainsString( ':root[data-neora-theme="dark"]', $css );
++		$this->assertStringContainsString( ':root:not([data-neora-theme="light"])', $css );
++		$this->assertStringContainsString( '--neora-color-surface: #0b1220;', $css );
++
++		Functions\when( 'is_user_logged_in' )->justReturn( false );
++		$theme_mode = new ThemeMode();
++		$bootstrap  = $theme_mode->get_inline_bootstrap_js();
++		$this->assertStringContainsString( 'data-neora-theme', $bootstrap );
++		$this->assertStringContainsString( 'neora-theme-preference', $bootstrap );
++	}
++
+ 	private function remove_dir( string $dir ): void {
+ 		if ( '' === $dir || ! is_dir( $dir ) ) {
+ 			return;
+-- 
+2.34.1
+

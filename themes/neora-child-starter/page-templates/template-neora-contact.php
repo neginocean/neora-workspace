@@ -85,7 +85,7 @@ if ( 'sent' === $ns_status || 'mail_notice' === $ns_status ) {
 						</div>
 						<div class="ns-form-field">
 							<label for="ns-email"><?php esc_html_e( 'Email address', 'neora-studio' ); ?> <span aria-hidden="true">*</span></label>
-							<input id="ns-email" name="ns_email" type="email" autocomplete="email" required placeholder="you@company.com" />
+							<input id="ns-email" name="ns_email" type="email" dir="ltr" autocomplete="email" required placeholder="you@company.com" />
 						</div>
 					</div>
 
@@ -96,12 +96,38 @@ if ( 'sent' === $ns_status || 'mail_notice' === $ns_status ) {
 						</div>
 						<div class="ns-form-field">
 							<label for="ns-service"><?php esc_html_e( 'How can we help?', 'neora-studio' ); ?></label>
+							<?php
+							// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+							$ns_requested_service = isset( $_GET['service'] ) && is_scalar( $_GET['service'] ) ? sanitize_text_field( (string) wp_unslash( $_GET['service'] ) ) : '';
+							$ns_service_options   = [
+								__( 'Digital Experiences & Website', 'neora-studio' ),
+								__( 'Brand Identity & Art Direction', 'neora-studio' ),
+								__( 'E-commerce / LMS Platform', 'neora-studio' ),
+								__( 'Ongoing Care & Optimization', 'neora-studio' ),
+								__( 'General Inquiry', 'neora-studio' ),
+							];
+							if ( function_exists( 'neora_child_get_services' ) ) {
+								$ns_srv_lookup = neora_child_get_services( 24 );
+								if ( 'wp_cpt' === $ns_srv_lookup['source'] && ! empty( $ns_srv_lookup['items'] ) ) {
+									$ns_cpt_titles = [];
+									foreach ( $ns_srv_lookup['items'] as $ns_srv_entry ) {
+										if ( ! empty( $ns_srv_entry['title'] ) ) {
+											$ns_cpt_titles[] = (string) $ns_srv_entry['title'];
+										}
+									}
+									if ( ! empty( $ns_cpt_titles ) ) {
+										$ns_cpt_titles[]    = __( 'General Inquiry', 'neora-studio' );
+										$ns_service_options = array_values( array_unique( $ns_cpt_titles ) );
+									}
+								}
+							}
+							?>
 							<select id="ns-service" name="ns_service">
-								<option value="Digital Experiences & Website"><?php esc_html_e( 'Digital Experiences & Website', 'neora-studio' ); ?></option>
-								<option value="Brand Identity & Art Direction"><?php esc_html_e( 'Brand Identity & Art Direction', 'neora-studio' ); ?></option>
-								<option value="E-commerce / LMS Platform"><?php esc_html_e( 'E-commerce / LMS Platform', 'neora-studio' ); ?></option>
-								<option value="Ongoing Care & Optimization"><?php esc_html_e( 'Ongoing Care & Optimization', 'neora-studio' ); ?></option>
-								<option value="General Inquiry"><?php esc_html_e( 'General Inquiry', 'neora-studio' ); ?></option>
+								<?php foreach ( $ns_service_options as $ns_opt_label ) : ?>
+									<option value="<?php echo esc_attr( $ns_opt_label ); ?>"<?php echo selected( $ns_requested_service, $ns_opt_label, false ); ?>>
+										<?php echo esc_html( $ns_opt_label ); ?>
+									</option>
+								<?php endforeach; ?>
 							</select>
 						</div>
 					</div>
@@ -109,9 +135,16 @@ if ( 'sent' === $ns_status || 'mail_notice' === $ns_status ) {
 					<div class="ns-form-field">
 						<label for="ns-timeline"><?php esc_html_e( 'Target timeline', 'neora-studio' ); ?></label>
 						<select id="ns-timeline" name="ns_timeline">
-							<option value="Flexible / Exploring"><?php esc_html_e( 'Flexible / Exploring', 'neora-studio' ); ?></option>
-							<option value="Within 1–2 months"><?php esc_html_e( 'Within 1–2 months', 'neora-studio' ); ?></option>
-							<option value="This quarter"><?php esc_html_e( 'This quarter', 'neora-studio' ); ?></option>
+							<?php
+							$ns_timelines = [
+								__( 'Flexible / Exploring', 'neora-studio' ),
+								__( 'Within 1–2 months', 'neora-studio' ),
+								__( 'This quarter', 'neora-studio' ),
+							];
+							foreach ( $ns_timelines as $ns_timeline_opt ) :
+								?>
+								<option value="<?php echo esc_attr( $ns_timeline_opt ); ?>"><?php echo esc_html( $ns_timeline_opt ); ?></option>
+							<?php endforeach; ?>
 						</select>
 					</div>
 

@@ -111,7 +111,34 @@
   "directions": {
     "ltr": {},
     "rtl": {
+      "font-sans": "\"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "font-heading": "\"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "leading-tight": "1.45",
       "leading-normal": "1.75"
+    }
+  },
+  "themes": {
+    "dark": {
+      "color-surface": "#0b1220",
+      "color-surface-muted": "#111b2e",
+      "color-surface-elevated": "#162238",
+      "color-text": "#eef4ff",
+      "color-text-muted": "#a1b2cb",
+      "color-text-inverse": "#0b1220",
+      "color-primary": "#60a5fa",
+      "color-primary-hover": "#93c5fd",
+      "color-primary-contrast": "#09111e",
+      "color-border": "#22324d",
+      "color-border-strong": "#33496d",
+      "focus-ring-color": "#60a5fa",
+      "header-bg": "#0b1220",
+      "header-border": "#22324d",
+      "footer-bg": "#0f182a",
+      "footer-border": "#22324d",
+      "card-bg": "#111b2e",
+      "card-border": "#22324d",
+      "input-bg": "#0e1728",
+      "input-border": "#33496d"
     }
   }
 }

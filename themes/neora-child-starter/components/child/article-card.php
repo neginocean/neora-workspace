@@ -48,7 +48,7 @@ $image_alt   = (string) ( $neora_args['image_alt'] ?? $title );
 					echo esc_html(
 						sprintf(
 							/* translators: %d: reading time in minutes. */
-							__( '%d min read', 'neora-studio' ),
+							_n( '%d min read', '%d min read', $read_time, 'neora-studio' ),
 							$read_time
 						)
 					);

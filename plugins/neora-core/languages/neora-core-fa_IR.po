@@ -2340,3 +2340,1279 @@ msgstr "خلاصه مالی"
 
 msgid "Contact"
 msgstr "اطلاعات تماس"
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:180
+msgid "Loading tickets..."
+msgstr "در حال بارگذاری تیکت‌ها..."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:181
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:311
+msgid "No support tickets match the selected filters."
+msgstr "تیکت پشتیبانی‌ای با فیلترهای انتخاب‌شده یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:182
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:108
+msgid "Select a ticket from the queue to view full details, attachments, messaging thread, and audit history."
+msgstr "یک تیکت را از فهرست انتخاب کنید تا جزئیات کامل، پیوست‌ها، گفت‌وگو و تاریخچه تغییرات آن نمایش داده شود."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:183
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:304
+msgid "Customer"
+msgstr "مشتری"
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:187
+msgid "Save Ticket Meta"
+msgstr "ذخیره اطلاعات تیکت"
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:188
+msgid "Ticket metadata updated."
+msgstr "اطلاعات تیکت به‌روزرسانی شد."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:189
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:312
+msgid "Original Message"
+msgstr "پیام اولیه"
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:190
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:294
+msgid "Attachments"
+msgstr "فایل‌های پیوست"
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:192
+msgid "Write your response to the customer..."
+msgstr "پاسخ خود را برای مشتری بنویسید..."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:194
+msgid "Send Reply & Close"
+msgstr "ارسال پاسخ و بستن تیکت"
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:196
+msgid "This ticket is closed. Reopen it to send another reply."
+msgstr "این تیکت بسته شده است. برای ارسال پاسخ جدید، ابتدا آن را بازگشایی کنید."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:197
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:500
+msgid "Historical Audit Log"
+msgstr "گزارش تاریخچه تغییرات"
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:198
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:310
+msgid "No historical events recorded yet."
+msgstr "هنوز رویدادی در تاریخچه ثبت نشده است."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:199
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:297
+msgid "You can attach up to 3 files per message."
+msgstr "در هر پیام می‌توانید حداکثر ۳ فایل پیوست کنید."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:200
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1785
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:298
+msgid "Each attached file must be 5 MB or smaller."
+msgstr "حجم هر فایل پیوست باید ۵ مگابایت یا کمتر باشد."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:201
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1799
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1807
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:299
+msgid "Allowed attachment types: JPG, PNG, WebP, GIF, PDF, TXT, CSV, and ZIP."
+msgstr "فرمت‌های مجاز پیوست: JPG، PNG، WebP، GIF، PDF، TXT، CSV و ZIP."
+
+#: neora-workspace/plugins/neora-core/src/Admin/AdminMenu.php:203
+msgid "Staff"
+msgstr "کارشناس پشتیبانی"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:26
+msgid "Authentication"
+msgstr "احراز هویت"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:30
+msgid "Configure Email, Mobile OTP, Passkeys (WebAuthn), white-label Google Sign-In, passwordless login, and risk-based step-up."
+msgstr "پیکربندی ورود با ایمیل، کد پیامکی موبایل، کلیدهای عبور (WebAuthn)، ورود با گوگل اختصاصی برند، ورود بدون رمز و احراز هویت تطبیقی."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:46
+msgid "Sign-In Methods & Security"
+msgstr "روش‌های ورود و امنیت"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:52
+msgid "Allow users to sign in or register using mobile SMS OTP."
+msgstr "اجازه به کاربران برای ورود یا ثبت‌نام با کد یک‌بارمصرف پیامکی."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:52
+msgid "Mobile OTP Login"
+msgstr "ورود با کد پیامکی موبایل"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:53
+msgid "Allow users to choose Email as their primary identifier."
+msgstr "اجازه به کاربران برای استفاده از ایمیل به‌عنوان شناسه اصلی."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:53
+msgid "Email Authentication"
+msgstr "احراز هویت با ایمیل"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:54
+msgid "Allow one-time 6-digit email verification codes and signed login links."
+msgstr "فعال‌سازی کد تایید ۶ رقمی ایمیلی و لینک ورود یک‌بارمصرف."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:54
+msgid "Passwordless Email Code & Magic Link"
+msgstr "کد ایمیلی و لینک جادویی بدون رمز عبور"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:55
+msgid "Allow users who set a password to sign in with email or mobile + password."
+msgstr "اجازه به کاربرانی که رمز عبور تعیین کرده‌اند برای ورود با ایمیل یا موبایل و رمز عبور."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:55
+msgid "Optional Password Login"
+msgstr "ورود اختیاری با رمز عبور"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:56
+msgid "Enable phishing-resistant biometric and hardware passkey sign-in."
+msgstr "فعال‌سازی ورود مقاوم در برابر فیشینگ با کلید عبور بیومتریک و سخت‌افزاری."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:56
+msgid "Passkeys (WebAuthn / FIDO2)"
+msgstr "کلیدهای عبور (Passkey / WebAuthn)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:57
+msgid "Require User Verification for Passkeys"
+msgstr "الزام تایید کاربر برای کلیدهای عبور"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:57
+msgid "Require device PIN or biometric verification during passkey ceremonies."
+msgstr "درخواست پین دستگاه یا تایید بیومتریک هنگام استفاده از کلید عبور."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:58
+msgid "Prompt for secondary channel verification on unrecognized devices or suspicious activity."
+msgstr "درخواست تایید دومرحله‌ای در دستگاه‌های ناشناس یا فعالیت‌های مشکوک."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:58
+msgid "Risk-Based Additional Verification"
+msgstr "احراز هویت تکمیلی مبتنی بر ریسک"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:59
+msgid "Allow Self-Registration"
+msgstr "امکان ثبت‌نام خودکار"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:59
+msgid "Automatically create subscriber accounts for new verified identifiers."
+msgstr "ایجاد خودکار حساب مشترک برای شماره‌ها و ایمیل‌های تاییدشده جدید."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:78
+msgid "White-Label Google Sign-In (Your Own Brand & Credentials)"
+msgstr "ورود اختصاصی با گوگل (با نام و کلیدهای برند شما)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:85
+msgid "Enable Google Sign-In"
+msgstr "فعال‌سازی ورود با گوگل"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:91
+msgid "Display Google Sign-In on your login and registration forms."
+msgstr "نمایش دکمه ورود با گوگل در فرم‌های ورود و ثبت‌نام."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:97
+msgid "Authentication Flow Mode"
+msgstr "حالت جریان احراز هویت"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:104
+msgid "Auto (OAuth 2.0 PKCE Redirect when Secret is set, else Popup)"
+msgstr "خودکار (ریدایرکت OAuth 2.0 PKCE در صورت تنظیم Secret، در غیر این صورت پنجره بازشو)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:105
+msgid "OAuth 2.0 Redirect + PKCE (Recommended for HTTPS, WebViews & Ad-blockers)"
+msgstr "ریدایرکت OAuth 2.0 + PKCE (توصیه‌شده برای HTTPS، وب‌ویو و مسدودکننده‌های تبلیغ)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:106
+msgid "Google Identity Services Button / One-Tap (Client ID only)"
+msgstr "دکمه Google Identity Services / One-Tap (فقط با Client ID)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:108
+msgid "OAuth 2.0 Redirect + PKCE works reliably across reverse proxies, Polylang languages, strict browsers, and mobile WebViews without CORS/COOP conflicts."
+msgstr "روش ریدایرکت OAuth 2.0 + PKCE بدون خطای CORS/COOP در تمام زبان‌های Polylang، مرورگرهای سخت‌گیر و وب‌ویوهای موبایل به‌خوبی کار می‌کند."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:114
+msgid "Google OAuth Client ID"
+msgstr "شناسه کلاینت گوگل (Client ID)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:121
+msgid "From your own Google Cloud Console OAuth 2.0 Client (or define NEORA_GOOGLE_CLIENT_ID in wp-config.php)."
+msgstr "از کنسول Google Cloud پروژه خود (یا تعریف ثابت NEORA_GOOGLE_CLIENT_ID در wp-config.php)."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:127
+msgid "Google OAuth Client Secret"
+msgstr "کلید محرمانه کلاینت گوگل (Client Secret)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:132
+msgid "Required for OAuth 2.0 PKCE redirect mode. Stored encrypted at rest (or define NEORA_GOOGLE_CLIENT_SECRET in wp-config.php). Leave blank to keep existing."
+msgstr "برای حالت ریدایرکت OAuth 2.0 PKCE الزامی است و به‌صورت رمزنگاری‌شده ذخیره می‌شود. برای حفظ مقدار فعلی، خالی بگذارید."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:138
+msgid "Sign-In Button Label"
+msgstr "متن دکمه ورود"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:144
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:381
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:606
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:779
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSettings.php:38
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:203
+msgid "Continue with Google"
+msgstr "ادامه با گوگل"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:145
+msgid "Customizable white-label button text (also translatable via Polylang Strings)."
+msgstr "متن قابل سفارشی‌سازی دکمه (همچنین قابل ترجمه در بخش رشته‌های Polylang)."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:151
+msgid "Privileged Account Policy"
+msgstr "سیاست حساب‌های دارای دسترسی بالا"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:157
+msgid "Allow administrators/managers to sign in with Google (disabled by default for security)."
+msgstr "اجازه ورود مدیران کل و مدیران فروشگاه با گوگل (به‌طور پیش‌فرض برای امنیت بیشتر غیرفعال است)."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:171
+msgid "Google Cloud Console Setup (White-Label Site Configuration)"
+msgstr "راهنمای تنظیم Google Cloud Console (پیکربندی اختصاصی سایت)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:173
+msgid "Create an OAuth 2.0 Web Application credential in your own Google Cloud Project so visitors see your own brand name and logo on the Google consent screen. Copy these exact URLs for this site:"
+msgstr "یک شناسه OAuth 2.0 Web Application در پروژه Google Cloud خود بسازید تا کاربران نام و لوگوی برند شما را ببینند. نشانی‌های دقیق زیر را کپی کنید:"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:177
+msgid "Authorized JavaScript Origin"
+msgstr "نشانی مبدأ مجاز جاوااسکریپت (JavaScript Origin)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:180
+msgid "Required if using Google Identity Services (Popup / One-Tap)."
+msgstr "در صورت استفاده از روش پنجره بازشو یا One-Tap الزامی است."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:184
+msgid "Authorized Redirect URI"
+msgstr "نشانی بازگشت مجاز (Redirect URI)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:187
+msgid "Required for OAuth 2.0 Redirect + PKCE mode (works across all Polylang languages with a single URI)."
+msgstr "برای حالت ریدایرکت OAuth 2.0 + PKCE الزامی است (با همین یک نشانی در تمام زبان‌های Polylang کار می‌کند)."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:191
+msgid "Environment Readiness"
+msgstr "آمادگی محیط سرور"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:193
+msgid "HTTP (Use HTTPS in production)"
+msgstr "HTTP (در محیط عملیاتی حتماً از HTTPS استفاده کنید)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:193
+msgid "HTTPS Active"
+msgstr "HTTPS فعال است"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:195
+msgid "OpenSSL Missing"
+msgstr "افزونه OpenSSL یافت نشد"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:195
+msgid "OpenSSL RS256 Ready"
+msgstr "OpenSSL RS256 آماده است"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:197
+msgid "Client ID Missing"
+msgstr "Client ID تنظیم نشده است"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:197
+msgid "Client ID Set"
+msgstr "Client ID تنظیم شده است"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:199
+msgid "Client Secret Encrypted/Set"
+msgstr "Client Secret رمزنگاری و ذخیره شده است"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:199
+msgid "Client Secret Not Set (Popup mode only)"
+msgstr "Client Secret تنظیم نشده (فقط حالت پنجره بازشو)"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:212
+msgid "Save Authentication Settings"
+msgstr "ذخیره تنظیمات احراز هویت"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:233
+msgid "Control available authentication channels, Passkeys, and adaptive step-up security."
+msgstr "مدیریت کانال‌های ورود، کلیدهای عبور و امنیت تطبیقی ورود."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:237
+msgid "Each independent installation uses its own Google OAuth credentials so your site name and domain appear on Google Sign-In."
+msgstr "هر وب‌سایت از کلیدهای اختصاصی Google OAuth خود استفاده می‌کند تا نام و دامنه شما در صفحه ورود گوگل نمایش داده شود."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:324
+msgid "Defined via NEORA_GOOGLE_CLIENT_SECRET in wp-config.php."
+msgstr "از طریق ثابت NEORA_GOOGLE_CLIENT_SECRET در فایل wp-config.php تعریف شده است."
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:334
+msgid "Saved"
+msgstr "ذخیره شد"
+
+#: neora-workspace/plugins/neora-core/src/Admin/Settings/AuthSettingsTab.php:342
+msgid "Clear saved client secret"
+msgstr "پاک کردن کلید محرمانه ذخیره‌شده"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/AccountService.php:877
+msgid "New password must not exceed 128 characters."
+msgstr "رمز عبور جدید نباید بیشتر از ۱۲۸ کاراکتر باشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/AccountService.php:1997
+#: neora-workspace/plugins/neora-core/src/Modules/Account/AccountService.php:2440
+msgid "Please enter your current password to confirm account deletion."
+msgstr "لطفاً برای تایید حذف حساب کاربری، رمز عبور فعلی خود را وارد کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/AccountService.php:2484
+msgid "Please verify your identity before submitting an account deletion request."
+msgstr "لطفاً پیش از ارسال درخواست حذف حساب، هویت خود را تایید کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/CommerceAccountService.php:571
+msgid "Please select a valid 2-letter country code."
+msgstr "لطفاً یک کد دوحرفی معتبر کشور انتخاب کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:300
+msgid "Support staff replied to the ticket"
+msgstr "پشتیبانی به تیکت پاسخ داد"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:301
+msgid "Customer replied to the ticket"
+msgstr "مشتری به تیکت پاسخ داد"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:331
+msgid "Last Reply"
+msgstr "آخرین پاسخ"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:386
+msgid "Support Conversation, Attachments & History"
+msgstr "گفت‌وگوی پشتیبانی، پیوست‌ها و تاریخچه"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:419
+msgid "Open in Neora Support Desk"
+msgstr "باز کردن در میز پشتیبانی نئورا"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:456
+msgid "Conversation & Attachments"
+msgstr "گفت‌وگو و فایل‌های پیوست"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:494
+msgid "Write a reply (and optionally attach up to 3 files) to send to the customer. Saving the ticket will post this reply and update the ticket status."
+msgstr "پاسخی بنویسید (و در صورت نیاز تا ۳ فایل پیوست کنید) تا برای مشتری ارسال شود. با ذخیره تیکت، پاسخ ثبت و وضعیت به‌روزرسانی می‌شود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:825
+msgid "You do not have permission to view all support tickets."
+msgstr "شما مجوز مشاهده تمامی تیکت‌های پشتیبانی را ندارید."
+
+#. translators: 1: department label, 2: priority label
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1023
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1587
+#, php-format
+msgid "Ticket opened in %1$s (%2$s priority)"
+msgstr "تیکت در بخش %1$s (با اولویت %2$s) ثبت شد"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1085
+msgid "This support ticket is closed. Reopen it before sending a reply."
+msgstr "این تیکت پشتیبانی بسته شده است. پیش از ارسال پاسخ آن را بازگشایی کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1175
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1604
+msgid "Support staff sent a reply"
+msgstr "کارشناس پشتیبانی پاسخ ارسال کرد"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1176
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1605
+msgid "Customer sent a reply"
+msgstr "مشتری پاسخ ارسال کرد"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1245
+msgid "Only support staff can reassign ticket departments."
+msgstr "فقط کارشناسان پشتیبانی می‌توانند دپارتمان تیکت را تغییر دهند."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1254
+msgid "Invalid support ticket department."
+msgstr "دپارتمان تیکت پشتیبانی معتبر نیست."
+
+#. translators: 1: previous department, 2: new department
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1269
+#, php-format
+msgid "Department changed from %1$s to %2$s"
+msgstr "دپارتمان از %1$s به %2$s تغییر یافت"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1285
+msgid "Only support staff can change ticket priority."
+msgstr "فقط کارشناسان پشتیبانی می‌توانند اولویت تیکت را تغییر دهند."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1294
+msgid "Invalid support ticket priority."
+msgstr "اولویت تیکت پشتیبانی معتبر نیست."
+
+#. translators: 1: previous priority, 2: new priority
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1309
+#, php-format
+msgid "Priority changed from %1$s to %2$s"
+msgstr "اولویت از %1$s به %2$s تغییر یافت"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1338
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1347
+msgid "Ticket attachment not found."
+msgstr "فایل پیوست تیکت یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1356
+msgid "Attachment file could not be read."
+msgstr "خواندن فایل پیوست امکان‌پذیر نبود."
+
+#. translators: 1: previous status, 2: new status
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1655
+#, php-format
+msgid "Status changed from %1$s to %2$s"
+msgstr "وضعیت از %1$s به %2$s تغییر یافت"
+
+#. translators: %d: maximum attachments allowed
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1761
+#, php-format
+msgid "You can attach up to %d files per message."
+msgstr "در هر پیام می‌توانید حداکثر %d فایل پیوست کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1776
+msgid "An error occurred while uploading one of the attached files."
+msgstr "هنگام بارگذاری یکی از فایل‌های پیوست خطایی رخ داد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1838
+msgid "Uploaded image attachment is invalid or corrupted."
+msgstr "تصویر پیوست‌شده معتبر نیست یا آسیب دیده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1847
+msgid "Uploaded PDF attachment is invalid."
+msgstr "فایل PDF پیوست‌شده معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1941
+#: neora-workspace/plugins/neora-core/src/Modules/Account/SupportTicketService.php:1970
+msgid "Failed to save ticket attachment."
+msgstr "ذخیره فایل پیوست تیکت با خطا مواجه شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:254
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/orders.php:164
+msgid "Confirm Action"
+msgstr "تایید عملیات"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:255
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/orders.php:157
+msgid "Cancel"
+msgstr "انصراف"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:287
+msgid "This ticket is closed. Reopen it above to send a new reply."
+msgstr "این تیکت بسته شده است. برای ارسال پاسخ جدید از بخش بالا آن را باز کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:288
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:105
+msgid "Load More Tickets"
+msgstr "بارگذاری تیکت‌های بیشتر"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:289
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:34
+msgid "My Tickets"
+msgstr "تیکت‌های من"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:290
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:35
+msgid "Support Desk (All Tickets)"
+msgstr "میز پشتیبانی (همه تیکت‌ها)"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:292
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:78
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:60
+msgid "All Departments"
+msgstr "همه دپارتمان‌ها"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:293
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:65
+msgid "Search tickets..."
+msgstr "جست‌وجوی تیکت‌ها..."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:295
+msgid "Attach files (optional)"
+msgstr "پیوست فایل (اختیاری)"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:296
+msgid "Up to 3 files (JPG, PNG, WebP, GIF, PDF, TXT, CSV, ZIP · max 5 MB each)."
+msgstr "حداکثر ۳ فایل (JPG، PNG، WebP، GIF، PDF، TXT، CSV، ZIP · هر کدام تا ۵ مگابایت)."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:300
+msgid "Ticket History & Audit Log"
+msgstr "تاریخچه تغییرات تیکت"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:305
+msgid "Update Ticket"
+msgstr "به‌روزرسانی تیکت"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:306
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:1583
+msgid "Ticket updated successfully."
+msgstr "تیکت با موفقیت به‌روزرسانی شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:307
+msgid "Reply & Close"
+msgstr "پاسخ و بستن"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:314
+msgid "Passkey registered successfully."
+msgstr "کلید عبور با موفقیت ثبت شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:315
+msgid "Passkey removed."
+msgstr "کلید عبور حذف شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:316
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:89
+msgid "No passkeys registered yet."
+msgstr "هنوز هیچ کلید عبوری ثبت نشده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:317
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:159
+msgid "No trusted devices recorded yet."
+msgstr "هنوز دستگاه معتبری ثبت نشده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:1531
+msgid "Replied to a support ticket"
+msgstr "به یک تیکت پشتیبانی پاسخ داد"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:1578
+msgid "Updated a support ticket"
+msgstr "یک تیکت پشتیبانی را به‌روزرسانی کرد"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2507
+msgid "Iran"
+msgstr "ایران"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2508
+msgid "United Arab Emirates"
+msgstr "امارات متحده عربی"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2509
+msgid "Turkey"
+msgstr "ترکیه"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2510
+msgid "Germany"
+msgstr "آلمان"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2511
+msgid "United Kingdom"
+msgstr "بریتانیا"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2512
+msgid "United States"
+msgstr "ایالات متحده"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2513
+msgid "Canada"
+msgstr "کانادا"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2554
+msgid "You do not have permission to access support tickets."
+msgstr "شما اجازه دسترسی به تیکت‌های پشتیبانی را ندارید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Account/UserPanelModule.php:2559
+msgid "Support Desk & Ticket Messaging"
+msgstr "میز پشتیبانی و تیکت‌ها"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:419
+msgid "Google sign-in was cancelled."
+msgstr "ورود با گوگل لغو شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:420
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:126
+msgid "Your Google sign-in session expired. Please try again."
+msgstr "نشست ورود با گوگل منقضی شد. لطفاً دوباره تلاش کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:421
+msgid "Google sign-in could not be completed. Please try again."
+msgstr "ورود با گوگل کامل نشد. لطفاً دوباره تلاش کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:422
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:522
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:537
+msgid "Google Sign-In is not permitted for this account role."
+msgstr "ورود با گوگل برای نقش این حساب کاربری مجاز نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:423
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:533
+msgid "This email is already linked to a different Google account."
+msgstr "این ایمیل پیش‌تر به یک حساب گوگل دیگر متصل شده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:425
+msgid "Additional verification is required, but no secondary channel is available."
+msgstr "تایید دومرحله‌ای لازم است، اما کانال جایگزینی در دسترس نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:426
+msgid "Too many sign-in attempts. Please wait a moment and try again."
+msgstr "تلاش‌های ورود بیش از حد مجاز بوده است. لطفاً کمی صبر کنید و دوباره امتحان کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:427
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:295
+msgid "Unusual sign-in detected. Please enter the verification code sent to your secondary contact."
+msgstr "ورود غیرمعمول شناسایی شد. لطفاً کد تایید ارسال‌شده به راه ارتباطی دوم خود را وارد کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:577
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:722
+msgid "Choose Mobile OTP, Email, Passkey, or Google to sign in securely."
+msgstr "برای ورود ایمن یکی از روش‌های پیامک موبایل، ایمیل، کلید عبور یا گوگل را انتخاب کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:797
+msgid "Sign-in methods"
+msgstr "روش‌های ورود"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:799
+msgid "Mobile"
+msgstr "موبایل"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:802
+msgid "Email / Password"
+msgstr "ایمیل / رمز عبور"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:805
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:211
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:399
+msgid "Passkey"
+msgstr "کلید عبور"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:819
+msgid "or"
+msgstr "یا"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:891
+msgid "Email Address or Mobile Number"
+msgstr "نشانی ایمیل یا شماره موبایل"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:895
+msgid "Password"
+msgstr "رمز عبور"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:899
+msgid "Use Password Instead"
+msgstr "ورود با رمز عبور"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:900
+msgid "Recover Account"
+msgstr "بازیابی حساب کاربری"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:904
+msgid "Continue with Email"
+msgstr "ادامه با ایمیل"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:914
+msgid "Edit"
+msgstr "ویرایش"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:915
+msgid "6-Digit Verification Code"
+msgstr "کد تایید ۶ رقمی"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:927
+msgid "Sign in instantly using your device biometrics, security key, or synced passkey."
+msgstr "ورود آنی با حسگر اثر انگشت/چهره، کلید امنیتی یا کلید عبور همگام‌سازی‌شده دستگاه."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:928
+msgid "Email or Mobile (optional)"
+msgstr "ایمیل یا موبایل (اختیاری)"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:932
+msgid "Sign In with Passkey"
+msgstr "ورود با کلید عبور"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:941
+msgid "Verified Email or Mobile Number"
+msgstr "ایمیل یا شماره موبایل تاییدشده"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:944
+msgid "Recovery Code"
+msgstr "کد بازیابی"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:951
+msgid "Send Recovery Code"
+msgstr "ارسال کد بازیابی"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:961
+msgid "Security Verification Code"
+msgstr "کد تایید امنیتی"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:965
+msgid "Confirm Sign-In"
+msgstr "تایید ورود"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthModule.php:1821
+msgid "Unable to create user account."
+msgstr "ایجاد حساب کاربری امکان‌پذیر نبود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:246
+msgid "Additional verification is required, but no secondary verification channel is configured."
+msgstr "تایید امنیتی اضافه لازم است، اما راه ارتباطی دومی برای شما ثبت نشده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:267
+msgid "Verify your sign-in attempt"
+msgstr "ورود خود را تایید کنید"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:307
+msgid "Verification challenge is invalid or expired."
+msgstr "درخواست تایید معتبر نیست یا منقضی شده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:313
+msgid "Verification challenge has expired. Please sign in again."
+msgstr "مهلت تایید به پایان رسید. لطفاً دوباره وارد شوید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:334
+msgid "Too many failed verification attempts."
+msgstr "تعداد تلاش‌های ناموفق برای تایید بیش از حد مجاز بود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:341
+msgid "The verification code is incorrect."
+msgstr "کد تایید واردشده صحیح نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:398
+msgid "Account recovery verification code"
+msgstr "کد تایید بازیابی حساب کاربری"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:399
+msgid "Your sign-in verification code"
+msgstr "کد تایید ورود به حساب کاربری"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:449
+msgid "Please enter the 6-digit verification code."
+msgstr "لطفاً کد تایید ۶ رقمی را وارد کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:461
+msgid "Verification code has expired or does not exist."
+msgstr "کد تایید منقضی شده یا وجود ندارد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:467
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:476
+msgid "Too many failed attempts. Please request a new code."
+msgstr "تعداد تلاش‌های ناموفق زیاد بود. لطفاً کد جدید دریافت کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:492
+msgid "Invalid or expired sign-in link."
+msgstr "لینک ورود نامعتبر است یا منقضی شده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:502
+msgid "This sign-in link has expired or already been used."
+msgstr "این لینک ورود منقضی شده یا پیش‌تر استفاده شده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:598
+msgid "Passwordless email login is not permitted for this account role."
+msgstr "ورود بدون رمز با ایمیل برای این نقش کاربری مجاز نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:674
+msgid "Unknown Browser"
+msgstr "مرورگر ناشناس"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:708
+msgid "New device sign-in"
+msgstr "ورود با دستگاه جدید"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:709
+#, php-format
+msgid "Your account was signed in from a new device (%s)."
+msgstr "ورود جدید به حساب کاربری شما از یک دستگاه جدید (%s) ثبت شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:795
+msgid "Too many attempts. Please wait a few minutes and try again."
+msgstr "تعداد تلاش‌ها بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره امتحان کنید."
+
+#. translators: 1: 6-digit code, 2: expiry minutes
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:888
+#, php-format
+msgid "Your verification code is: %1$s\n\nThis code expires in %2$d minutes."
+msgstr "کد تایید شما: %1$s\n\nاین کد تا %2$d دقیقه معتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:894
+msgid "Or open this one-time sign-in link:"
+msgstr "یا این لینک ورود یک‌بارمصرف را باز کنید:"
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSecurityService.php:900
+msgid "Unable to send verification email right now."
+msgstr "در حال حاضر امکان ارسال ایمیل تایید وجود ندارد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/AuthSettings.php:394
+msgid "Could not encrypt Google Client Secret because OpenSSL is unavailable. Define NEORA_GOOGLE_CLIENT_SECRET in wp-config.php."
+msgstr "رمزنگاری Client Secret گوگل به دلیل نبود افزونه OpenSSL ممکن نیست. آن را از طریق NEORA_GOOGLE_CLIENT_SECRET در wp-config.php تعریف کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:38
+msgid "Google Sign-In is not configured for this site."
+msgstr "ورود با گوگل برای این سایت پیکربندی نشده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:48
+msgid "Invalid Google sign-in token."
+msgstr "توکن ورود گوگل معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:61
+msgid "Invalid Google sign-in token encoding."
+msgstr "قالب توکن ورود گوگل معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:72
+msgid "Invalid Google sign-in token payload."
+msgstr "داده‌های توکن ورود گوگل نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:80
+msgid "Unsupported Google token signature algorithm."
+msgstr "الگوریتم امضای توکن گوگل پشتیبانی نمی‌شود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:94
+msgid "OpenSSL extension is required to verify Google Sign-In tokens."
+msgstr "برای بررسی توکن‌های ورود گوگل، افزونه OpenSSL مورد نیاز است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:103
+msgid "Unable to parse Google verification key."
+msgstr "پردازش کلید تایید گوگل امکان‌پذیر نبود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:112
+msgid "Google sign-in signature verification failed."
+msgstr "تایید امضای ورود گوگل ناموفق بود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:124
+msgid "Google sign-in session has expired. Please try again."
+msgstr "نشست ورود گوگل منقضی شده است. لطفاً دوباره تلاش کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:132
+msgid "Google sign-in token timestamp is invalid."
+msgstr "زمان توکن ورود گوگل معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:141
+msgid "Invalid Google token issuer."
+msgstr "صادرکننده توکن گوگل نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:150
+msgid "Google token audience mismatch."
+msgstr "عدم تطابق مخاطب توکن گوگل (Audience)."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:159
+msgid "Google token authorized party mismatch."
+msgstr "عدم تطابق بخش مجاز توکن گوگل."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:170
+msgid "Google authentication nonce verification failed."
+msgstr "بررسی امنیتی nonce در ورود گوگل ناموفق بود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:183
+msgid "A verified Google email address is required."
+msgstr "نشانی ایمیل تاییدشده گوگل الزامی است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:196
+msgid "This Google sign-in token has already been used. Please sign in again."
+msgstr "این توکن ورود گوگل قبلاً استفاده شده است. لطفاً دوباره وارد شوید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:239
+msgid "Google signing key could not be matched."
+msgstr "کلید امضای گوگل تطابق داده نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:303
+msgid "HTTP client unavailable for Google verification."
+msgstr "کلاینت HTTP برای تایید ورود گوگل در دسترس نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleIdTokenVerifier.php:384
+msgid "Unable to reach Google authentication servers from this website. Check server outbound HTTPS/DNS/proxy settings."
+msgstr "اتصال به سرورهای احراز هویت گوگل از این سرور برقرار نشد. تنظیمات HTTPS، DNS یا پروکسی خروجی سرور را بررسی کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:44
+msgid "Google OAuth redirect sign-in requires both Client ID and Client Secret."
+msgstr "ورود ریدایرکت Google OAuth نیازمند هر دو مقدار Client ID و Client Secret است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:112
+msgid "Invalid or missing sign-in state."
+msgstr "وضعیت ورود نامعتبر است یا یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:136
+msgid "Google authorization code is missing."
+msgstr "کد مجوز گوگل یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:146
+msgid "Google OAuth credentials are incomplete."
+msgstr "اطلاعات Google OAuth کامل نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:169
+msgid "Google did not return an identity token."
+msgstr "گوگل توکن هویت بازنگرداند."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:230
+msgid "HTTP client unavailable."
+msgstr "کلاینت HTTP در دسترس نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:260
+msgid "Unable to communicate with Google authentication servers from this website."
+msgstr "امکان برقراری ارتباط با سرورهای گوگل از این وب‌سایت وجود ندارد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/GoogleOAuthService.php:268
+msgid "Google rejected the authorization code."
+msgstr "گوگل کد مجوز را نپذیرفت."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:214
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:237
+msgid "Passwordless email sign-in is disabled."
+msgstr "ورود بدون رمز با ایمیل غیرفعال است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:226
+msgid "A 6-digit verification code and sign-in link have been sent to your email."
+msgstr "کد تایید ۶ رقمی و لینک ورود به ایمیل شما ارسال شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:272
+msgid "Password sign-in is currently disabled."
+msgstr "ورود با رمز عبور در حال حاضر غیرفعال است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:280
+msgid "Please enter your email or mobile number and password."
+msgstr "لطفاً ایمیل یا شماره موبایل و رمز عبور خود را وارد کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:306
+msgid "Invalid credentials. Please check your details and try again."
+msgstr "اطلاعات ورود صحیح نیست. لطفاً مشخصات خود را بررسی و دوباره تلاش کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:314
+msgid "This account has not created a password yet. Sign in with a one-time code or set a password via account recovery."
+msgstr "برای این حساب هنوز رمز عبور تعریف نشده است. با کد یک‌بارمصرف وارد شوید یا از طریق بازیابی حساب رمز تعیین کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:326
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:366
+msgid "Google Sign-In is not enabled."
+msgstr "ورود با گوگل فعال نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:338
+msgid "Google sign-in credential is required."
+msgstr "اطلاعات ورود گوگل الزامی است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:371
+msgid "Google OAuth Client Secret is not configured for server redirect flow."
+msgstr "کلید محرمانه Google OAuth برای جریان ریدایرکت سرور تنظیم نشده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:520
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:538
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:558
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:568
+msgid "Passkeys are disabled."
+msgstr "کلیدهای عبور غیرفعال هستند."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:544
+msgid "Invalid passkey assertion payload."
+msgstr "داده‌های تصدیق کلید عبور نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:576
+msgid "Invalid passkey credential payload."
+msgstr "اطلاعات کلید عبور نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:633
+msgid "If an account matches that contact, a recovery verification code has been sent."
+msgstr "در صورت وجود حساب کاربری با این مشخصات، کد تایید بازیابی ارسال شد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:645
+msgid "New password must be between 8 and 128 characters."
+msgstr "رمز عبور جدید باید بین ۸ تا ۱۲۸ کاراکتر باشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:657
+msgid "Invalid recovery details or verification code."
+msgstr "مشخصات بازیابی یا کد تایید معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:667
+msgid "Invalid mobile number."
+msgstr "شماره موبایل معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/ModernAuthController.php:715
+msgid "Trusted device not found."
+msgstr "دستگاه معتبر یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:74
+msgid "User account not found."
+msgstr "حساب کاربری یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:157
+msgid "Malformed passkey registration payload."
+msgstr "ساختار درخواست ثبت کلید عبور نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:168
+msgid "Invalid passkey attestation data."
+msgstr "داده‌های گواهی کلید عبور نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:172
+msgid "Missing authenticator data in passkey attestation."
+msgstr "داده‌های احراز هویت‌کننده در ثبت کلید عبور موجود نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:181
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:324
+msgid "Passkey relying party mismatch."
+msgstr "عدم تطابق دامنه (Relying Party) کلید عبور."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:186
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:329
+msgid "User presence verification failed."
+msgstr "تایید حضور کاربر ناموفق بود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:189
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:332
+msgid "Biometric or PIN verification is required."
+msgstr "تایید بیومتریک یا پین دستگاه الزامی است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:310
+msgid "Malformed passkey login payload."
+msgstr "ساختار درخواست ورود با کلید عبور نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:337
+msgid "Passkey is not recognized."
+msgstr "کلید عبور شناسایی نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:342
+msgid "Passkey does not belong to this account."
+msgstr "این کلید عبور متعلق به این حساب کاربری نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:350
+msgid "Passkey signature verification failed."
+msgstr "تایید امضای کلید عبور ناموفق بود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:356
+msgid "Passkey counter anomaly detected. Please sign in with another method."
+msgstr "ناهماهنگی شمارنده امنیتی کلید عبور تشخیص داده شد. لطفاً با روش دیگری وارد شوید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:411
+msgid "Unable to remove passkey."
+msgstr "حذف کلید عبور امکان‌پذیر نبود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:425
+msgid "Passkey not found."
+msgstr "کلید عبور یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:438
+msgid "Authenticator data is truncated."
+msgstr "داده‌های احراز هویت‌کننده ناقص است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:457
+msgid "Attested credential data is missing."
+msgstr "اطلاعات گواهی کلید یافت نشد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:474
+msgid "Invalid credential ID length."
+msgstr "طول شناسه کلید نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:483
+msgid "Invalid COSE public key payload."
+msgstr "داده‌های کلید عمومی COSE نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:487
+msgid "COSE public key must be a map."
+msgstr "ساختار کلید عمومی COSE معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:513
+msgid "Unsupported EC curve or coordinates."
+msgstr "منحنی یا مختصات رمزنگاری پشتیبانی نمی‌شود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:533
+msgid "Invalid RSA COSE key parameters."
+msgstr "پارامترهای کلید RSA نامعتبر است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:552
+msgid "Ed25519 passkeys require libsodium."
+msgstr "کلیدهای عبور Ed25519 نیازمند libsodium هستند."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:561
+msgid "Unsupported passkey cryptographic algorithm."
+msgstr "الگوریتم رمزنگاری کلید عبور پشتیبانی نمی‌شود."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:599
+msgid "Invalid clientDataJSON."
+msgstr "مقدار clientDataJSON معتبر نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:603
+msgid "Unexpected passkey ceremony type."
+msgstr "نوع درخواست کلید عبور غیرمنتظره است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:608
+msgid "Passkey challenge mismatch or expired."
+msgstr "چالش کلید عبور منقضی شده یا تطابق ندارد."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:614
+msgid "Passkey origin mismatch."
+msgstr "عدم تطابق مبدأ دامنه کلید عبور."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:636
+msgid "Passkey challenge expired or missing."
+msgstr "چالش کلید عبور یافت نشد یا منقضی شده است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:646
+msgid "Passkey challenge has expired. Please try again."
+msgstr "مهلت چالش کلید عبور به پایان رسید. لطفاً دوباره تلاش کنید."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:650
+msgid "Passkey challenge belongs to another session."
+msgstr "چالش کلید عبور متعلق به نشست دیگری است."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:662
+msgid "Passkey storage is unavailable."
+msgstr "ذخیره‌سازی کلید عبور در دسترس نیست."
+
+#: neora-workspace/plugins/neora-core/src/Modules/Auth/WebAuthnService.php:685
+msgid "Unable to store passkey credential."
+msgstr "ذخیره اطلاعات کلید عبور امکان‌پذیر نبود."
+
+#: neora-workspace/plugins/neora-core/src/Services/Frontend/UiComponents.php:345
+msgid "Choose File"
+msgstr "انتخاب فایل"
+
+#: neora-workspace/plugins/neora-core/src/Services/Frontend/UiComponents.php:346
+msgid "No file selected"
+msgstr "فایلی انتخاب نشده است"
+
+#: neora-workspace/plugins/neora-core/views/admin/dashboard.php:178
+msgid "Support Desk"
+msgstr "میز پشتیبانی"
+
+#. translators: 1: open tickets count, 2: total tickets count
+#: neora-workspace/plugins/neora-core/views/admin/dashboard.php:185
+#, php-format
+msgid "%1$d open · %2$d total"
+msgstr "%1$d باز · %2$d کل"
+
+#. translators: 1: answered count, 2: closed count
+#: neora-workspace/plugins/neora-core/views/admin/dashboard.php:197
+#, php-format
+msgid "%1$d answered · %2$d closed"
+msgstr "%1$d پاسخ‌داده‌شده · %2$d بسته"
+
+#: neora-workspace/plugins/neora-core/views/admin/dashboard.php:205
+msgid "Open Ticket Inbox"
+msgstr "ورود به صندوق تیکت‌ها"
+
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:25
+msgid "View full user tickets, inspect attachments, reply directly, and review complete audit logs."
+msgstr "مشاهده کامل تیکت‌های کاربران، بررسی فایل‌های پیوست، پاسخ مستقیم و مرور گزارش تغییرات."
+
+#. translators: %d: open tickets count
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:33
+#, php-format
+msgid "%d Open"
+msgstr "%d تیکت باز"
+
+#. translators: %d: total tickets count
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:41
+#, php-format
+msgid "%d Total"
+msgstr "%d مجموع تیکت‌ها"
+
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:48
+msgid "Back to Dashboard"
+msgstr "بازگشت به داشبورد"
+
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:85
+msgid "All Priorities"
+msgstr "همه اولویت‌ها"
+
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:91
+msgid "Search subject, #ID, customer..."
+msgstr "جست‌وجوی موضوع، شماره تیکت، مشتری..."
+
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:91
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:65
+msgid "Search tickets"
+msgstr "جست‌وجوی تیکت‌ها"
+
+#: neora-workspace/plugins/neora-core/views/admin/tickets.php:101
+msgid "Load More"
+msgstr "نمایش بیشتر"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/partials/mobile-topbar.php:27
+msgid "Open navigation menu"
+msgstr "باز کردن منوی ناوبری"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/partials/navigation.php:21
+msgid "Orders & Purchases"
+msgstr "سفارش‌ها و خریدها"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/partials/navigation.php:23
+msgid "Preferences & Help"
+msgstr "تنظیمات و راهنما"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/partials/navigation.php:24
+msgid "More"
+msgstr "بیشتر"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/shell.php:37
+msgid "Close navigation menu"
+msgstr "بستن منوی ناوبری"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/addresses.php:63
+msgid "Select country…"
+msgstr "انتخاب کشور…"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/orders.php:158
+msgid "Confirm"
+msgstr "تایید"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/profile.php:68
+msgid "Choose Image"
+msgstr "انتخاب تصویر"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/profile.php:69
+msgid "JPG, PNG, or WebP (max 2 MB)"
+msgstr "فرمت‌های JPG، PNG یا WebP (حداکثر ۲ مگابایت)"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:79
+msgid "Passkeys (WebAuthn / Biometrics)"
+msgstr "کلیدهای عبور (اثر انگشت / چهره)"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:80
+msgid "Use Face ID, Touch ID, Windows Hello, or a hardware key for phishing-resistant passwordless sign-in."
+msgstr "از Face ID، Touch ID، Windows Hello یا کلید سخت‌افزاری برای ورود ایمن و بدون رمز استفاده کنید."
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:83
+msgid "Add Passkey"
+msgstr "افزودن کلید عبور"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:153
+msgid "Trusted Devices"
+msgstr "دستگاه‌های مورد اعتماد"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:154
+msgid "Devices recognized by adaptive risk protection."
+msgstr "دستگاه‌هایی که توسط سامانه امنیتی تایید شده‌اند."
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:164
+msgid "Browser Device"
+msgstr "مرورگر دستگاه"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/security.php:167
+msgid "Untrust"
+msgstr "لغو اعتماد"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:40
+msgid "New Ticket"
+msgstr "تیکت جدید"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:46
+msgid "Ticket status"
+msgstr "وضعیت تیکت"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:59
+msgid "Filter by department"
+msgstr "فیلتر بر اساس دپارتمان"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:74
+msgid "Need help? Submit a ticket below and our support team will respond."
+msgstr "نیاز به راهنمایی دارید؟ تیکت خود را ثبت کنید تا تیم پشتیبانی پاسخ دهد."
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:85
+#, php-format
+msgid "%d file(s)"
+msgstr "%d فایل"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:145
+msgid "Attach Files (Optional)"
+msgstr "پیوست فایل (اختیاری)"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:146
+msgid "Attach Files"
+msgstr "پیوست فایل‌ها"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:147
+msgid "No files selected"
+msgstr "فایلی انتخاب نشده است"
+
+#: neora-workspace/plugins/neora-core/views/frontend/account/tabs/support.php:150
+msgid "Up to 3 files (JPG, PNG, WebP, GIF, PDF, TXT, CSV, ZIP · max 5 MB each) to help explain your issue."
+msgstr "حداکثر ۳ فایل (JPG، PNG، WebP، GIF، PDF، TXT، CSV، ZIP · هر کدام تا ۵ مگابایت) برای توضیح بهتر درخواست خود ضمیمه کنید."
+

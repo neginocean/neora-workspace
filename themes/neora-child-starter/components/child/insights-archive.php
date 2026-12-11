@@ -116,13 +116,16 @@ $ns_post_count = $ns_query instanceof WP_Query ? (int) $ns_query->found_posts : 
 					?>
 					<nav class="ns-pagination" aria-label="<?php esc_attr_e( 'Article pagination', 'neora-studio' ); ?>">
 						<?php
+						$ns_is_rtl    = function_exists( 'is_rtl' ) && is_rtl();
+						$ns_prev_icon = $ns_is_rtl ? '→' : '←';
+						$ns_next_icon = $ns_is_rtl ? '←' : '→';
 						echo wp_kses_post(
 							(string) paginate_links(
 								[
 									'total'     => $ns_total_pages,
 									'current'   => $ns_paged,
-									'prev_text' => '← ' . __( 'Previous', 'neora-studio' ),
-									'next_text' => __( 'Next', 'neora-studio' ) . ' →',
+									'prev_text' => $ns_prev_icon . ' ' . __( 'Previous', 'neora-studio' ),
+									'next_text' => __( 'Next', 'neora-studio' ) . ' ' . $ns_next_icon,
 								]
 							)
 						);

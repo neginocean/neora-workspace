@@ -396,6 +396,13 @@ final class AssetManager {
 			'homeUrl'      => function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/',
 			'isChildTheme' => $this->get_child_dir() !== $this->get_parent_dir(),
 			'hasCore'      => function_exists( 'neora_adapter_registry' ),
+			'auth'         => [
+				'labels' => [
+					'verificationSent' => function_exists( '__' ) ? __( 'Verification code sent.', 'neora-theme' ) : 'Verification code sent.',
+					'signedInSuccess'  => function_exists( '__' ) ? __( 'Signed in successfully.', 'neora-theme' ) : 'Signed in successfully.',
+					'authFailed'       => function_exists( '__' ) ? __( 'Authentication request failed.', 'neora-theme' ) : 'Authentication request failed.',
+				],
+			],
 		];
 
 		if ( function_exists( 'apply_filters' ) ) {

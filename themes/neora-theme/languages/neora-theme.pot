@@ -1,0 +1,200 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Neora Theme package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Neora Theme\n"
+"Report-Msgid-Bugs-To: https://neorastudio.ir\n"
+"POT-Creation-Date: 2026-12-11 14:16+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: neora-theme\n"
+
+#: neora-workspace/themes/neora-theme/archive.php:41
+#: neora-workspace/themes/neora-theme/index.php:53
+msgid "Previous"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/archive.php:42
+#: neora-workspace/themes/neora-theme/index.php:54
+msgid "Next"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account-tab.php:29
+msgid "Display name"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account-tab.php:33
+msgid "Email address"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account-tab.php:37
+msgid "Save profile"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account-tab.php:55
+msgid "Welcome to your account workspace."
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account.php:26
+msgid "Sign in required"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account.php:27
+msgid "Please sign in to access your account dashboard."
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account.php:42
+msgid "Account Navigation"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/account.php:78
+#: neora-workspace/themes/neora-theme/components/core/auth.php:80
+msgid "Log out"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:21
+#: neora-workspace/themes/neora-theme/components/core/auth.php:23
+msgid "Sign in"
+msgstr ""
+
+#. translators: %s: user display name.
+#: neora-workspace/themes/neora-theme/components/core/auth.php:55
+#, php-format
+msgid "Signed in as %s"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:67
+msgid "My Account"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:98
+msgid "Mobile number"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:111
+msgid "Send verification code"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:124
+#, php-format
+msgid "Digit %d"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:130
+msgid "Verify & Sign in"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:139
+msgid "Username or email"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:145
+msgid "Password"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:150
+msgid "Sign in with password"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:157
+msgid "Continue with Google"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/core/auth.php:163
+msgid "Sign in with Passkey"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/ui/modal.php:21
+msgid "Close dialog"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/components/ui/tabs.php:18
+msgid "Content sections"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/header.php:23
+msgid "Skip to content"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/Assets/AssetManager.php:401
+msgid "Verification code sent."
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/Assets/AssetManager.php:402
+msgid "Signed in successfully."
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/Assets/AssetManager.php:403
+msgid "Authentication request failed."
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/Core/ThemeKernel.php:214
+#: neora-workspace/themes/neora-theme/template-parts/site-header.php:55
+msgid "Primary Navigation"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/Core/ThemeKernel.php:215
+#: neora-workspace/themes/neora-theme/template-parts/site-footer.php:19
+msgid "Footer Navigation"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/Core/ThemeKernel.php:216
+msgid "Account Quick Links"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/DesignSystem/ThemeMode.php:98
+#: neora-workspace/themes/neora-theme/template-parts/site-header.php:34
+msgid "Switch to dark mode"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/DesignSystem/ThemeMode.php:99
+msgid "Switch to light mode"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/DesignSystem/ThemeMode.php:100
+#: neora-workspace/themes/neora-theme/template-parts/site-header.php:37
+msgid "Dark"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/inc/DesignSystem/ThemeMode.php:101
+msgid "Light"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/page.php:37
+msgid "Page sections"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/single.php:42
+msgid "Previous article"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/single.php:43
+msgid "Next article"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/template-parts/content-none.php:16
+msgid "Nothing found"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/template-parts/content-none.php:19
+msgid "It seems we cannot find what you are looking for. Try another search."
+msgstr ""
+
+#. translators: 1: current year, 2: site name.
+#: neora-workspace/themes/neora-theme/template-parts/site-footer.php:38
+#, php-format
+msgid "© %1$s %2$s"
+msgstr ""
+
+#: neora-workspace/themes/neora-theme/template-parts/site-header.php:47
+msgid "Menu"
+msgstr ""

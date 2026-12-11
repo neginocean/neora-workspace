@@ -24,21 +24,36 @@ if ( ! function_exists( 'neora_child_setup_textdomain' ) ) {
 	}
 }
 
+if ( ! function_exists( 'neora_child_sync_polylang_textdomain' ) ) {
+	function neora_child_sync_polylang_textdomain(): void {
+		if ( ! function_exists( 'did_action' ) || did_action( 'after_setup_theme' ) <= 0 ) {
+			return;
+		}
+		if ( function_exists( 'unload_textdomain' ) ) {
+			unload_textdomain( 'neora-studio' );
+		}
+		neora_child_setup_textdomain();
+	}
+}
+
 if ( ! function_exists( 'neora_child_register_components' ) ) {
 	function neora_child_register_components( object $registry ): void {
 		if ( ! method_exists( $registry, 'register' ) ) { return; }
 		$components = [
-			'child/home-hero'       => 'home-hero',
-			'child/page-hero'       => 'page-hero',
-			'child/section-heading' => 'section-heading',
-			'child/project-card'    => 'project-card',
-			'child/service-card'    => 'service-card',
-			'child/service-detail'  => 'service-detail',
-			'child/article-card'    => 'article-card',
-			'child/feature-item'    => 'feature-item',
-			'child/process-step'    => 'process-step',
-			'child/final-cta'       => 'final-cta',
-			'child/cta-banner'      => 'cta-banner',
+			'child/home-hero'         => 'home-hero',
+			'child/page-hero'         => 'page-hero',
+			'child/section-heading'   => 'section-heading',
+			'child/project-card'      => 'project-card',
+			'child/service-card'      => 'service-card',
+			'child/service-detail'    => 'service-detail',
+			'child/services-archive'  => 'services-archive',
+			'child/portfolio-archive' => 'portfolio-archive',
+			'child/project-single'    => 'project-single',
+			'child/article-card'      => 'article-card',
+			'child/feature-item'      => 'feature-item',
+			'child/process-step'      => 'process-step',
+			'child/final-cta'         => 'final-cta',
+			'child/cta-banner'        => 'cta-banner',
 		];
 		foreach ( $components as $slug => $file ) {
 			$registry->register(
@@ -61,6 +76,9 @@ if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
 			'child/project-card',
 			'child/service-card',
 			'child/service-detail',
+			'child/services-archive',
+			'child/portfolio-archive',
+			'child/project-single',
 			'child/article-card',
 			'child/feature-item',
 			'child/process-step',
@@ -112,11 +130,28 @@ if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
 				is_readable( $path ) ? (string) filemtime( $path ) : NEORA_CHILD_VERSION,
 				true
 			);
+			if ( function_exists( 'wp_localize_script' ) ) {
+				wp_localize_script(
+					'neora-child-main',
+					'NeoraChildConfig',
+					[
+						'isRtl' => function_exists( 'is_rtl' ) ? is_rtl() : false,
+						'i18n'  => [
+							/* translators: %d: number of visible portfolio items. */
+							'itemsShown'             => __( '%d items shown', 'neora-studio' ),
+							/* translators: %d: single visible portfolio item. */
+							'singleItemShown'        => __( '%d item shown', 'neora-studio' ),
+							'contactValidationError' => __( 'Please complete your name, a valid email address, and your message.', 'neora-studio' ),
+						],
+					]
+				);
+			}
 		}
 	}
 }
 
 add_action( 'after_setup_theme', 'neora_child_setup_textdomain', 12 );
+add_action( 'pll_language_defined', 'neora_child_sync_polylang_textdomain', 10 );
 add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
 add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_shortcodes', 10 );
 add_action( 'wp_enqueue_scripts', 'neora_child_enqueue_assets', 30 );

@@ -53,6 +53,19 @@ final class TokenCompiler {
 			}
 		}
 
+		$themes = isset( $tokens['themes'] ) && is_array( $tokens['themes'] )
+			? $tokens['themes']
+			: [];
+
+		if ( ! empty( $themes['dark'] ) && is_array( $themes['dark'] ) ) {
+			$dark_vars = TokenSanitizer::flatten_token_map( $themes['dark'] );
+			if ( ! empty( $dark_vars ) ) {
+				$blocks[]      = $this->format_rule_block( ':root[data-neora-theme="dark"]', $dark_vars, "	" );
+				$media_inner   = $this->format_rule_block( ':root:not([data-neora-theme="light"])', $dark_vars, "		" );
+				$blocks[]      = "	@media (prefers-color-scheme: dark) {\n" . $media_inner . "\n	}";
+			}
+		}
+
 		$breakpoints = $this->resolve_breakpoints( $tokens );
 		$responsive  = isset( $tokens['responsive'] ) && is_array( $tokens['responsive'] )
 			? $tokens['responsive']

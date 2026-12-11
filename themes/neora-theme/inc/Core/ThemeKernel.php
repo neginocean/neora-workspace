@@ -21,6 +21,7 @@ use NeoraTheme\Composition\ShortcodeRegistry;
 use NeoraTheme\Compat\LocaleContext;
 use NeoraTheme\Compat\SeoCompat;
 use NeoraTheme\DesignSystem\DesignSystemEngine;
+use NeoraTheme\DesignSystem\ThemeMode;
 use NeoraTheme\Integration\CorePresentationAdapter;
 use NeoraTheme\Integration\CoreSurfaceRenderer;
 use NeoraTheme\Templates\TemplateLocator;
@@ -46,6 +47,8 @@ final class ThemeKernel {
 
 	private CoreSurfaceRenderer $core_renderer;
 
+	private ThemeMode $theme_mode;
+
 	private bool $booted = false;
 
 	private bool $tokens_injected = false;
@@ -59,7 +62,8 @@ final class ThemeKernel {
 		?ComponentRegistry $components = null,
 		?PageComposer $composer = null,
 		?ShortcodeRegistry $shortcodes = null,
-		?CoreSurfaceRenderer $core_renderer = null
+		?CoreSurfaceRenderer $core_renderer = null,
+		?ThemeMode $theme_mode = null
 	) {
 		$this->i18n          = $i18n ?? new LocaleContext();
 		$this->seo           = $seo ?? new SeoCompat();
@@ -70,6 +74,7 @@ final class ThemeKernel {
 		$this->composer      = $composer ?? new PageComposer( $this->components, $this->templates );
 		$this->shortcodes    = $shortcodes ?? new ShortcodeRegistry( $this->components );
 		$this->core_renderer = $core_renderer ?? new CoreSurfaceRenderer( $this->templates, $this->assets );
+		$this->theme_mode    = $theme_mode ?? new ThemeMode();
 	}
 
 	/**
@@ -108,11 +113,13 @@ final class ThemeKernel {
 
 		if ( function_exists( 'add_action' ) ) {
 			add_action( 'after_setup_theme', [ $this, 'setup_theme' ], 10 );
+			add_action( 'pll_language_defined', [ $this, 'reload_textdomain' ], 10 );
 			add_action( 'init', [ $this->shortcodes, 'register' ], 10 );
 			add_action( 'init', [ $this, 'register_core_shortcode_compat_aliases' ], 20 );
 			add_action( 'neora_core_register_presentation_adapter', [ $this, 'register_core_presentation_adapter' ], 10 );
 			add_action( 'widgets_init', [ $this, 'register_sidebars' ], 10 );
 			add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ], 20 );
+			add_action( 'wp_head', [ $this->theme_mode, 'render_head_bootstrap' ], 0 );
 			add_action( 'wp_head', [ $this->seo, 'render_meta_description' ], 1 );
 			add_action( 'wp_head', [ $this->assets, 'render_module_preloads' ], 2 );
 		}
@@ -121,6 +128,8 @@ final class ThemeKernel {
 			add_filter( 'script_loader_tag', [ $this->assets, 'filter_script_loader_tag' ], 10, 3 );
 			add_filter( 'language_attributes', [ $this->i18n, 'filter_language_attributes' ], 20 );
 			add_filter( 'body_class', [ $this, 'filter_body_class' ], 20 );
+			add_filter( 'neora_core_frontend_theme', [ $this->theme_mode, 'filter_core_frontend_theme' ], 10 );
+			add_filter( 'neora_theme_frontend_config', [ $this->theme_mode, 'filter_frontend_config' ], 10 );
 		}
 
 		if ( function_exists( 'do_action' ) ) {
@@ -141,6 +150,22 @@ final class ThemeKernel {
 		}
 
 		$this->assets->enqueue_frontend();
+	}
+
+	/**
+	 * Reload theme translations when Polylang defines or switches the active language.
+	 */
+	public function reload_textdomain(): void {
+		if ( function_exists( 'did_action' ) && did_action( 'after_setup_theme' ) <= 0 ) {
+			return;
+		}
+		if ( function_exists( 'unload_textdomain' ) ) {
+			unload_textdomain( 'neora-theme' );
+		}
+		$lang_dir = ( defined( 'NEORA_THEME_DIR' ) ? NEORA_THEME_DIR : dirname( __DIR__, 2 ) ) . '/languages';
+		if ( function_exists( 'load_theme_textdomain' ) ) {
+			load_theme_textdomain( 'neora-theme', $lang_dir );
+		}
 	}
 
 	/**
@@ -266,6 +291,10 @@ final class ThemeKernel {
 
 	public function core_renderer(): CoreSurfaceRenderer {
 		return $this->core_renderer;
+	}
+
+	public function theme_mode(): ThemeMode {
+		return $this->theme_mode;
 	}
 
 	/**

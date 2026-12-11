@@ -23,6 +23,7 @@
 
 	var overlayStack = [];
 	var previousFocusMap = typeof window.WeakMap === 'function' ? new window.WeakMap() : null;
+	var drawerRestoreMap = typeof window.WeakMap === 'function' ? new window.WeakMap() : null;
 
 	function normalizeDigits(value) {
 		var out = String(value == null ? '' : value);
@@ -304,28 +305,33 @@
 		}
 	}
 
+	function copyNeoraContext(sourceRoot, target) {
+		if (!sourceRoot || !target || sourceRoot === target) {
+			return;
+		}
+		var computed = window.getComputedStyle(sourceRoot);
+		for (var i = 0; i < computed.length; i++) {
+			var property = computed[i];
+			if (property.indexOf('--neora-') === 0) {
+				target.style.setProperty(property, computed.getPropertyValue(property));
+			}
+		}
+		var direction = sourceRoot.getAttribute('dir');
+		if (direction) {
+			target.setAttribute('dir', direction);
+		}
+		var theme = sourceRoot.getAttribute('data-neora-theme');
+		if (theme) {
+			target.setAttribute('data-neora-theme', theme);
+		}
+	}
+
 	function promoteModal(modal) {
 		if (!modal) {
 			return;
 		}
 		var sourceRoot = modal.closest('.neora-ui');
-		if (sourceRoot && sourceRoot !== modal) {
-			var computed = window.getComputedStyle(sourceRoot);
-			for (var i = 0; i < computed.length; i++) {
-				var property = computed[i];
-				if (property.indexOf('--neora-') === 0) {
-					modal.style.setProperty(property, computed.getPropertyValue(property));
-				}
-			}
-			var direction = sourceRoot.getAttribute('dir');
-			if (direction) {
-				modal.setAttribute('dir', direction);
-			}
-			var theme = sourceRoot.getAttribute('data-neora-theme');
-			if (theme) {
-				modal.setAttribute('data-neora-theme', theme);
-			}
-		}
+		copyNeoraContext(sourceRoot, modal);
 		modal.classList.add('neora-ui');
 		modal.setAttribute('data-neora-promoted-modal', '1');
 		if (modal.parentNode !== document.body && document.body) {
@@ -365,8 +371,85 @@
 		if (!drawer) {
 			return null;
 		}
+		if (drawerRestoreMap && drawerRestoreMap.has(drawer)) {
+			var saved = drawerRestoreMap.get(drawer);
+			if (saved && saved.backdrop) {
+				return saved.backdrop;
+			}
+		}
 		var scope = drawer.closest('.neora-ui') || drawer.parentNode || document;
 		return scope.querySelector('[data-neora-drawer-backdrop]') || document.querySelector('[data-neora-drawer-backdrop]');
+	}
+
+	function promoteDrawer(drawer, backdrop) {
+		if (!drawer || !document.body) {
+			return;
+		}
+		var state = drawerRestoreMap && drawerRestoreMap.has(drawer) ? drawerRestoreMap.get(drawer) : null;
+		if (state && state.restoreTimer) {
+			window.clearTimeout(state.restoreTimer);
+			state.restoreTimer = null;
+		}
+		var existingPortal = drawer.closest('[data-neora-promoted-drawer="1"]');
+		if (existingPortal) {
+			if (state && state.sourceRoot) {
+				copyNeoraContext(state.sourceRoot, existingPortal);
+			}
+			return;
+		}
+		var parent = drawer.parentNode;
+		if (!parent) {
+			return;
+		}
+		var sourceRoot = drawer.closest('.neora-ui');
+		var anchor = document.createComment('neora-drawer-anchor');
+		parent.insertBefore(anchor, drawer);
+
+		var portal = document.createElement('div');
+		portal.className = 'neora-ui neora-ui-drawer-portal';
+		portal.setAttribute('data-neora-promoted-drawer', '1');
+		copyNeoraContext(sourceRoot, portal);
+
+		if (backdrop) {
+			portal.appendChild(backdrop);
+		}
+		portal.appendChild(drawer);
+		document.body.appendChild(portal);
+
+		if (drawerRestoreMap) {
+			drawerRestoreMap.set(drawer, {
+				anchor: anchor,
+				parent: parent,
+				backdrop: backdrop || null,
+				sourceRoot: sourceRoot || null,
+				portal: portal,
+				restoreTimer: null
+			});
+		}
+
+		void drawer.offsetWidth;
+	}
+
+	function restoreDrawer(drawer) {
+		if (!drawer || !drawerRestoreMap || !drawerRestoreMap.has(drawer)) {
+			return;
+		}
+		var state = drawerRestoreMap.get(drawer);
+		if (!state || !state.parent || !state.anchor || state.anchor.parentNode !== state.parent) {
+			return;
+		}
+		if (drawer.classList.contains('is-open')) {
+			return;
+		}
+		if (state.backdrop) {
+			state.parent.insertBefore(state.backdrop, state.anchor);
+		}
+		state.parent.insertBefore(drawer, state.anchor);
+		state.parent.removeChild(state.anchor);
+		if (state.portal && state.portal.parentNode) {
+			state.portal.parentNode.removeChild(state.portal);
+		}
+		drawerRestoreMap.delete(drawer);
 	}
 
 	function syncDrawerTriggers(drawer, expanded) {
@@ -390,6 +473,7 @@
 			return;
 		}
 		var backdrop = resolveDrawerBackdrop(drawer);
+		promoteDrawer(drawer, backdrop);
 		if (backdrop) {
 			backdrop.removeAttribute('hidden');
 		}
@@ -411,10 +495,11 @@
 		}
 		var wasOpen = drawer.classList.contains('is-open');
 		drawer.classList.remove('is-open');
-		if (window.matchMedia && window.matchMedia('(max-width: 899px)').matches) {
-			drawer.setAttribute('aria-hidden', 'true');
-		} else {
+		var isDesktop = Boolean(window.matchMedia && window.matchMedia('(min-width: 900px)').matches);
+		if (isDesktop) {
 			drawer.removeAttribute('aria-hidden');
+		} else {
+			drawer.setAttribute('aria-hidden', 'true');
 		}
 		var backdrop = resolveDrawerBackdrop(drawer);
 		if (backdrop) {
@@ -423,6 +508,18 @@
 		syncDrawerTriggers(drawer, false);
 		if (wasOpen) {
 			popOverlay(drawer);
+		}
+		if (drawerRestoreMap && drawerRestoreMap.has(drawer)) {
+			var state = drawerRestoreMap.get(drawer);
+			var reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+			if (isDesktop || reducedMotion || !wasOpen) {
+				restoreDrawer(drawer);
+			} else if (state) {
+				state.restoreTimer = window.setTimeout(function () {
+					state.restoreTimer = null;
+					restoreDrawer(drawer);
+				}, 210);
+			}
 		}
 	}
 
@@ -621,6 +718,7 @@
 		promoteModal: promoteModal,
 		openDrawer: openDrawer,
 		closeDrawer: closeDrawer,
+		promoteDrawer: promoteDrawer,
 		toggleDrawer: toggleDrawer,
 		confirm: confirm
 	};

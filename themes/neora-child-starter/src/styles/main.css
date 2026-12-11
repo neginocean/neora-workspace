@@ -1,3 +1,8 @@
+@import url("./dark-mode.css") layer(neora.overrides);
+@import url("./navigation-account.css") layer(neora.overrides);
+@import url("./services-portfolio.css") layer(neora.overrides);
+@import url("./rtl-i18n.css") layer(neora.overrides);
+
 @layer neora.overrides {
   :root {
     --ns-ink: #14243b;
@@ -12,8 +17,8 @@
     --ns-ease: cubic-bezier(.2,.75,.25,1);
   }
   html { scroll-behavior: smooth; }
-  body { color: var(--ns-text); background: #fff; }
-  .ns-home { overflow: clip; background: #fff; font-family: inherit; }
+  body { color: var(--ns-text); background: #fff; font-family: var(--neora-font-sans, inherit); }
+  .ns-home { overflow: clip; background: #fff; font-family: var(--neora-font-sans, inherit); }
   .ns-container { width: min(var(--ns-container), calc(100% - 64px)); margin-inline: auto; }
   .ns-section { padding-block: clamp(88px, 10vw, 150px); }
   .ns-eyebrow { display:flex; align-items:center; gap:10px; margin:0 0 24px; color:#718096; font-size:10px; font-weight:700; letter-spacing:.17em; line-height:1.5; }

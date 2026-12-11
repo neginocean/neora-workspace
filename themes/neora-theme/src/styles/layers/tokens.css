@@ -71,4 +71,52 @@
 	--neora-button-bg-hover: var(--neora-color-primary-hover);
 	--neora-button-text: var(--neora-color-primary-contrast);
 	--neora-button-radius: var(--neora-radius-sm);
+	--neora-input-bg: var(--neora-color-surface);
+	--neora-input-border: var(--neora-color-border-strong);
+}
+
+:root[data-neora-theme="dark"] {
+	--neora-color-surface: #0b1220;
+	--neora-color-surface-muted: #111b2e;
+	--neora-color-surface-elevated: #162238;
+	--neora-color-text: #eef4ff;
+	--neora-color-text-muted: #a1b2cb;
+	--neora-color-primary: #60a5fa;
+	--neora-color-primary-hover: #93c5fd;
+	--neora-color-primary-contrast: #09111e;
+	--neora-color-border: #22324d;
+	--neora-color-border-strong: #33496d;
+	--neora-focus-ring-color: #60a5fa;
+	--neora-header-bg: #0b1220;
+	--neora-header-border: #22324d;
+	--neora-footer-bg: #0f182a;
+	--neora-footer-border: #22324d;
+	--neora-card-bg: #111b2e;
+	--neora-card-border: #22324d;
+	--neora-input-bg: #0e1728;
+	--neora-input-border: #33496d;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-neora-theme="light"]) {
+		--neora-color-surface: #0b1220;
+		--neora-color-surface-muted: #111b2e;
+		--neora-color-surface-elevated: #162238;
+		--neora-color-text: #eef4ff;
+		--neora-color-text-muted: #a1b2cb;
+		--neora-color-primary: #60a5fa;
+		--neora-color-primary-hover: #93c5fd;
+		--neora-color-primary-contrast: #09111e;
+		--neora-color-border: #22324d;
+		--neora-color-border-strong: #33496d;
+		--neora-focus-ring-color: #60a5fa;
+		--neora-header-bg: #0b1220;
+		--neora-header-border: #22324d;
+		--neora-footer-bg: #0f182a;
+		--neora-footer-border: #22324d;
+		--neora-card-bg: #111b2e;
+		--neora-card-border: #22324d;
+		--neora-input-bg: #0e1728;
+		--neora-input-border: #33496d;
+	}
 }

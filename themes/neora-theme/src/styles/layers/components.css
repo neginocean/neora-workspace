@@ -233,3 +233,9 @@
 	color: #991b1b;
 	background-color: #fef2f2;
 }
+
+:root[data-neora-theme="dark"] .neora-auth-card__status[data-neora-status-type="error"] {
+	border-color: #f87171;
+	color: #fecaca;
+	background-color: rgb(127 29 29 / 36%);
+}

@@ -3,7 +3,8 @@
  * Template Name: Neora Studio — Services
  * Template Post Type: page
  *
- * Detailed service categories and individual capabilities.
+ * Displays live Neora Core `service` CPT cards (with CoverImageHelper cover images)
+ * alongside detailed discipline specifications.
  *
  * @package NeoraChildStarter
  */
@@ -24,6 +25,12 @@ if ( have_posts() ) {
 	$ns_has_page_copy = '' !== trim( wp_strip_all_tags( $ns_raw ) );
 	$ns_page_excerpt  = has_excerpt() ? (string) get_the_excerpt() : '';
 }
+
+$ns_services_data = function_exists( 'neora_child_get_services' )
+	? neora_child_get_services( 24 )
+	: [ 'source' => 'defaults', 'items' => [] ];
+$ns_services      = $ns_services_data['items'];
+$ns_s_source      = $ns_services_data['source'];
 ?>
 <main id="primary" class="ns-home ns-subpage ns-page-services" tabindex="-1">
 	<?php
@@ -35,58 +42,21 @@ if ( have_posts() ) {
 			'copy'       => '' !== $ns_page_excerpt
 				? $ns_page_excerpt
 				: __( 'Three interconnected disciplines designed to shape how your brand looks, reads, and performs across every touchpoint.', 'neora-studio' ),
-			'meta_label' => __( '03 DISCIPLINES', 'neora-studio' ),
+			'meta_label' => sprintf(
+				/* translators: %d: service count. */
+				__( '%02d SERVICES', 'neora-studio' ),
+				count( $ns_services )
+			),
 		]
 	);
 	?>
 
 	<section class="ns-section ns-services-overview">
 		<div class="ns-container">
-			<div class="ns-services-grid">
-				<?php
-				echo neora_theme_render_component(
-					'child/service-card',
-					[
-						'number' => '01',
-						'title'  => __( 'Digital experiences', 'neora-studio' ),
-						'copy'   => __( 'Distinctive websites built around your people, your purpose and your next chapter.', 'neora-studio' ),
-						'items'  => [
-							__( 'Custom website design & development', 'neora-studio' ),
-							__( 'E-commerce experiences', 'neora-studio' ),
-							__( 'Educational platforms & LMS', 'neora-studio' ),
-							__( 'UI/UX design & redesign', 'neora-studio' ),
-						],
-					]
-				);
-				echo neora_theme_render_component(
-					'child/service-card',
-					[
-						'number' => '02',
-						'title'  => __( 'Brand identity', 'neora-studio' ),
-						'copy'   => __( 'A visual language with a point of view — consistent, memorable and made to last.', 'neora-studio' ),
-						'items'  => [
-							__( 'Logo & visual identity', 'neora-studio' ),
-							__( 'Art direction & brand systems', 'neora-studio' ),
-							__( 'Packaging, labels & stationery', 'neora-studio' ),
-							__( 'Print & editorial design', 'neora-studio' ),
-						],
-					]
-				);
-				echo neora_theme_render_component(
-					'child/service-card',
-					[
-						'number' => '03',
-						'title'  => __( 'Ongoing growth', 'neora-studio' ),
-						'copy'   => __( 'A good launch is a beginning. We stay close and help your digital presence evolve.', 'neora-studio' ),
-						'items'  => [
-							__( 'Website care & maintenance', 'neora-studio' ),
-							__( 'Performance optimization', 'neora-studio' ),
-							__( 'Continuous improvements', 'neora-studio' ),
-							__( 'Technical support', 'neora-studio' ),
-						],
-					]
-				);
-				?>
+			<div class="<?php echo 'wp_cpt' === $ns_s_source ? 'ns-services-cards-grid' : 'ns-services-grid'; ?>">
+				<?php foreach ( $ns_services as $ns_service ) : ?>
+					<?php echo neora_theme_render_component( 'child/service-card', $ns_service ); ?>
+				<?php endforeach; ?>
 			</div>
 
 			<nav class="ns-jump-links" aria-label="<?php esc_attr_e( 'Service disciplines', 'neora-studio' ); ?>">

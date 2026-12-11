@@ -1,0 +1,267 @@
+/* Neora Studio — Persian & Bilingual RTL Typography, Mirroring & Craftsmanship */
+
+[dir="rtl"] body {
+	font-family: var(--neora-font-sans, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+	line-height: var(--neora-leading-normal, 1.9);
+}
+
+/* Eliminate letter-spacing across all Persian/RTL headings, labels, meta & UI controls so cursive ligatures never break */
+[dir="rtl"] .ns-display,
+[dir="rtl"] .ns-heading,
+[dir="rtl"] .ns-eyebrow,
+[dir="rtl"] .ns-orb-caption,
+[dir="rtl"] .ns-hero__foot,
+[dir="rtl"] .ns-project__number,
+[dir="rtl"] .ns-project__view,
+[dir="rtl"] .ns-project__meta h3,
+[dir="rtl"] .ns-project-monogram__cat,
+[dir="rtl"] .ns-project-monogram__title,
+[dir="rtl"] .ns-service h3,
+[dir="rtl"] .ns-service__cat,
+[dir="rtl"] .ns-service__num,
+[dir="rtl"] .ns-feature-item h3,
+[dir="rtl"] .ns-process-step h3,
+[dir="rtl"] .ns-value-card__num,
+[dir="rtl"] .ns-value-card h3,
+[dir="rtl"] .ns-service-detail__num,
+[dir="rtl"] .ns-service-item__idx,
+[dir="rtl"] .ns-service-item h3,
+[dir="rtl"] .ns-project-specs__cell dt,
+[dir="rtl"] .ns-contact-info__label,
+[dir="rtl"] .ns-contact-info__value,
+[dir="rtl"] .ns-article-card__meta,
+[dir="rtl"] .ns-article-card__title,
+[dir="rtl"] .ns-page-hero__meta,
+[dir="rtl"] .ns-editorial-body h2,
+[dir="rtl"] .ns-editorial-body h3,
+[dir="rtl"] .ns-final-cta h2,
+[dir="rtl"] .ns-brand__link,
+[dir="rtl"] .ns-footer__label,
+[dir="rtl"] .ns-lang-switch__item,
+[dir="rtl"] .ns-art-aurora b,
+[dir="rtl"] .ns-art-aurora span,
+[dir="rtl"] .ns-art-atelier span,
+[dir="rtl"] .ns-art-atelier b,
+[dir="rtl"] .ns-art-commerce span,
+[dir="rtl"] .ns-art-commerce small,
+[dir="rtl"] .ns-art-commerce b {
+	letter-spacing: 0;
+}
+
+/* Persian display & heading fonts + balanced line-heights to prevent ascender/descender clipping */
+[dir="rtl"] .ns-display,
+[dir="rtl"] .ns-heading,
+[dir="rtl"] .ns-final-cta h2,
+[dir="rtl"] .ns-page-hero__title,
+[dir="rtl"] .ns-brand__link,
+[dir="rtl"] .ns-project__meta h3,
+[dir="rtl"] .ns-service h3,
+[dir="rtl"] .ns-feature-item h3,
+[dir="rtl"] .ns-process-step h3,
+[dir="rtl"] .ns-value-card h3,
+[dir="rtl"] .ns-service-item h3,
+[dir="rtl"] .ns-article-card__title,
+[dir="rtl"] .ns-editorial-body h2,
+[dir="rtl"] .ns-editorial-body h3 {
+	font-family: var(--neora-font-heading, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+}
+
+[dir="rtl"] .ns-display,
+[dir="rtl"] .ns-final-cta h2 {
+	line-height: 1.24;
+}
+
+[dir="rtl"] .ns-heading {
+	line-height: 1.32;
+}
+
+[dir="rtl"] .ns-art-aurora b,
+[dir="rtl"] .ns-art-atelier b,
+[dir="rtl"] .ns-art-commerce b {
+	font-family: var(--neora-font-heading, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+	line-height: 1.25;
+}
+
+[dir="rtl"] .ns-intro__symbol {
+	direction: ltr;
+	letter-spacing: -0.08em;
+}
+
+/* Keep technical coordinates, codes & emails cleanly isolated in LTR inside RTL flows */
+[dir="rtl"] .ns-hero__foot span:last-child,
+[dir="rtl"] .ns-service__code,
+[dir="rtl"] a[href^="mailto:"],
+[dir="rtl"] a[href^="tel:"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="tel"] {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+[dir="rtl"] .ns-hero__foot span:last-child {
+	margin-inline-start: auto;
+	letter-spacing: 0.14em;
+}
+
+/* Hero atmospheric lighting, orb placement & grid mask mirrored cleanly for RTL */
+[dir="rtl"] .ns-hero {
+	background: radial-gradient(ellipse at 28% 43%, #edf5ff 0%, #f8fbff 27%, #fff 66%);
+}
+
+[dir="rtl"] .ns-hero__grid {
+	mask-image: linear-gradient(270deg, transparent 2%, #000 75%);
+}
+
+[dir="rtl"] .ns-hero__orb-wrap {
+	inset-inline: auto 3%;
+}
+
+[dir="rtl"] .ns-orb-caption--top {
+	inset-inline: auto 4%;
+}
+
+[dir="rtl"] .ns-orb-caption--bottom {
+	inset-inline: 0 auto;
+}
+
+[dir="rtl"] .ns-final-cta__orb {
+	inset-inline: auto -6%;
+}
+
+/* Portfolio study cards & artwork mirroring in RTL */
+[dir="rtl"] .ns-project__arrow {
+	inset-inline: auto 22px;
+	transform: scaleX(-1);
+}
+
+[dir="rtl"] .ns-project:hover .ns-project__arrow {
+	transform: scaleX(-1) rotate(45deg);
+}
+
+[dir="rtl"] .ns-art-aurora {
+	padding-inline: 9% 0;
+}
+
+[dir="rtl"] .ns-art-aurora i {
+	inset-inline: auto 5%;
+}
+
+[dir="rtl"] .ns-art-atelier i {
+	inset-inline: auto 13%;
+}
+
+[dir="rtl"] .ns-art-atelier b {
+	inset-inline: 12% auto;
+}
+
+[dir="rtl"] .ns-art-commerce b {
+	inset-inline: 9% auto;
+}
+
+[dir="rtl"] .ns-art-commerce i {
+	inset-inline: auto 8%;
+}
+
+[dir="rtl"] .ns-art-commerce small {
+	inset-inline: 8% auto;
+}
+
+/* Directional arrow icon mirroring & logical hover shifts */
+[dir="rtl"] .ns-dir-arrow,
+[dir="rtl"] .ns-back-link > span[aria-hidden="true"],
+[dir="rtl"] .ns-button > span[aria-hidden="true"],
+[dir="rtl"] .ns-text-link > span[aria-hidden="true"],
+[dir="rtl"] .ns-service__arrow,
+[dir="rtl"] .ns-service__cta > span[aria-hidden="true"],
+[dir="rtl"] .ns-article-card__arrow {
+	display: inline-block;
+	transform: scaleX(-1);
+}
+
+[dir="rtl"] .ns-text-link:hover span {
+	transform: scaleX(-1) translate(3px, -3px);
+}
+
+[dir="rtl"] .ns-service--linked:hover .ns-service__arrow,
+[dir="rtl"] .ns-article-card__link:hover .ns-article-card__arrow {
+	transform: scaleX(-1) translate(2px, -2px);
+}
+
+/* Services & Process multi-column dividers converted to logical RTL alignment */
+[dir="rtl"] .ns-services-grid .ns-service {
+	padding-inline: 0 28px;
+}
+
+[dir="rtl"] .ns-services-grid .ns-service + .ns-service {
+	padding-inline: 28px 0;
+	border-inline-start: 1px solid var(--neora-color-border, #e6edf5);
+	border-inline-end: 0;
+}
+
+[dir="rtl"] .ns-services-grid .ns-service li {
+	padding-inline: 17px 0;
+}
+
+[dir="rtl"] .ns-services-grid .ns-service li::before {
+	inset-inline: 0 auto;
+}
+
+[dir="rtl"] .ns-process-step {
+	padding-inline: 0 22px;
+}
+
+[dir="rtl"] .ns-process-step + .ns-process-step {
+	padding-inline: 22px;
+	border-inline-start: 1px solid var(--neora-color-border, #e6edf5);
+	border-inline-end: 0;
+}
+
+[dir="rtl"] .ns-vertical-label {
+	writing-mode: vertical-lr;
+	transform: none;
+}
+
+/* Submenu & mobile navigation RTL symmetry */
+[dir="rtl"] .ns-nav__list .sub-menu a {
+	text-align: start;
+}
+
+@media (width <= 900px) {
+	[dir="rtl"] .ns-hero__orb-wrap {
+		inset-inline: auto -6%;
+	}
+
+	[dir="rtl"] .ns-process-step:nth-child(4) {
+		padding-inline-start: 0;
+		border-inline-start: 0;
+	}
+}
+
+@media (width <= 640px) {
+	[dir="rtl"] .ns-hero__orb-wrap {
+		inset-inline: auto -18%;
+	}
+
+	[dir="rtl"] .ns-final-cta__orb {
+		inset-inline: auto -45%;
+	}
+
+	[dir="rtl"] .ns-services-grid .ns-service,
+	[dir="rtl"] .ns-services-grid .ns-service + .ns-service {
+		padding-block: 26px;
+		padding-inline: 0;
+		border-inline: 0;
+	}
+
+	[dir="rtl"] .ns-process-step,
+	[dir="rtl"] .ns-process-step + .ns-process-step {
+		padding-block: 0;
+		padding-inline: 0 14px;
+		border-inline: 0;
+	}
+}
+
+/* Dark theme + RTL radial surface continuity */
+:root[data-neora-theme="dark"][dir="rtl"] .ns-hero {
+	background: radial-gradient(ellipse at 28% 43%, #142645 0%, #0d1729 38%, #0a111e 74%);
+}

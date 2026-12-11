@@ -18,12 +18,23 @@ export function setAuthStatus(statusEl, message, isError = false) {
 	}
 }
 
-export function initCoreAuthSurfaces(root = document, sdk = null) {
+export function initCoreAuthSurfaces(root = document, sdk = null, options = {}) {
 	if (!root || typeof root.querySelectorAll !== 'function') {
 		return null;
 	}
 
 	const bridge = sdk || (typeof window !== 'undefined' && window.NeoraCoreSDK) || null;
+	const cfgAuthLabels =
+		(typeof window !== 'undefined' && window.NeoraThemeConfig && window.NeoraThemeConfig.auth && window.NeoraThemeConfig.auth.labels)
+		|| (globalThis.NeoraThemeConfig && globalThis.NeoraThemeConfig.auth && globalThis.NeoraThemeConfig.auth.labels)
+		|| {};
+	const labels = {
+		verificationSent: 'Verification code sent.',
+		signedInSuccess: 'Signed in successfully.',
+		authFailed: 'Authentication request failed.',
+		...cfgAuthLabels,
+		...(options && options.labels ? options.labels : {}),
+	};
 	const surfaces = Array.from(root.querySelectorAll('[data-neora-auth-surface]'));
 	const cleanups = [];
 
@@ -72,7 +83,7 @@ export function initCoreAuthSurfaces(root = document, sdk = null) {
 					if (otpVerifyForm && typeof otpVerifyForm.removeAttribute === 'function') {
 						otpVerifyForm.removeAttribute('hidden');
 					}
-					setAuthStatus(statusEl, 'Verification code sent.', false);
+					setAuthStatus(statusEl, labels.verificationSent, false);
 				} else if (kind === 'otp-verify') {
 					const codeInput = form.querySelector('[data-neora-otp-value]');
 					const code = codeInput ? codeInput.value : '';
@@ -83,7 +94,7 @@ export function initCoreAuthSurfaces(root = document, sdk = null) {
 							code,
 						},
 					});
-					setAuthStatus(statusEl, 'Signed in successfully.', false);
+					setAuthStatus(statusEl, labels.signedInSuccess, false);
 					if (typeof bridge.emit === 'function') {
 						bridge.emit(surface, 'neora:auth-success', { response });
 					}
@@ -98,7 +109,7 @@ export function initCoreAuthSurfaces(root = document, sdk = null) {
 					}
 				}
 			} catch (err) {
-				setAuthStatus(statusEl, err && err.message ? err.message : 'Authentication request failed.', true);
+				setAuthStatus(statusEl, err && err.message ? err.message : labels.authFailed, true);
 			}
 		};
 
