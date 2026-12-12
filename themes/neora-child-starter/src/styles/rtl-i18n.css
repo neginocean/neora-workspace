@@ -265,3 +265,37 @@
 :root[data-neora-theme="dark"][dir="rtl"] .ns-hero {
 	background: radial-gradient(ellipse at 28% 43%, #142645 0%, #0d1729 38%, #0a111e 74%);
 }
+
+
+/* Persian-first local typography and mobile line rhythm */
+[dir="rtl"] body,
+[dir="rtl"] button,
+[dir="rtl"] input,
+[dir="rtl"] select,
+[dir="rtl"] textarea,
+[dir="rtl"] .ns-home,
+[dir="rtl"] .ns-page-account,
+[dir="rtl"] .ns-editorial-body,
+[dir="rtl"] .ns-account-shell {
+  font-family: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+[dir="rtl"] .ns-display,
+[dir="rtl"] .ns-heading,
+[dir="rtl"] .ns-final-cta h2,
+[dir="rtl"] .ns-page-hero__title,
+[dir="rtl"] .ns-project__meta h3,
+[dir="rtl"] .ns-service h3,
+[dir="rtl"] .ns-feature-item h3,
+[dir="rtl"] .ns-process-step h3 {
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  [dir="rtl"] .ns-display { line-height: 1.48; }
+  [dir="rtl"] .ns-heading,
+  [dir="rtl"] .ns-page-hero__title { line-height: 1.5; }
+  [dir="rtl"] .ns-hero__copy,
+  [dir="rtl"] .ns-section-heading__copy,
+  [dir="rtl"] .ns-intro__copy { line-height: 1.95; }
+}

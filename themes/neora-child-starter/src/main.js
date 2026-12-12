@@ -105,91 +105,155 @@ export function initHeaderEnhancements(root = document) {
 
 	const cleanups = [];
 	const view = root.defaultView || (typeof window !== 'undefined' ? window : null);
+	const MutationObserverCtor = view?.MutationObserver || globalThis.MutationObserver;
 	const header = root.querySelector('[data-neora-header]');
 	const nav = root.querySelector('[data-neora-nav]');
 	const toggle = root.querySelector('[data-neora-nav-toggle]');
 	const backdrop = root.querySelector('[data-ns-nav-backdrop]');
 	const closeBtn = root.querySelector('[data-neora-nav-close]');
+	const body = root.body;
 
 	if (header && view) {
 		const updateScrolled = () => {
 			const scrolled = (view.scrollY || view.pageYOffset || 0) > 12;
-			if (scrolled) {
-				header.setAttribute('data-ns-scrolled', '1');
-			} else {
-				header.removeAttribute('data-ns-scrolled');
-			}
+			if (scrolled) header.setAttribute('data-ns-scrolled', '1');
+			else header.removeAttribute('data-ns-scrolled');
 		};
 		updateScrolled();
 		view.addEventListener?.('scroll', updateScrolled, { passive: true });
 		cleanups.push(() => view.removeEventListener?.('scroll', updateScrolled));
 	}
 
-	const syncMobileNavState = () => {
-		if (!nav) return;
+	if (!nav) return cleanups;
+
+	let lockedScrollY = 0;
+	let pageIsLocked = false;
+	let lastFocusedElement = null;
+	const savedBodyStyles = {};
+	const savedHtmlOverflow = root.documentElement.style.overflow;
+	const bodyStyleProperties = ['position', 'top', 'left', 'right', 'width', 'overflow'];
+
+	const lockPageScroll = () => {
+		if (!body || pageIsLocked) return;
+		lockedScrollY = view?.scrollY || view?.pageYOffset || 0;
+		lastFocusedElement = root.activeElement;
+		bodyStyleProperties.forEach((property) => {
+			savedBodyStyles[property] = body.style.getPropertyValue(property);
+		});
+		root.documentElement.style.overflow = 'hidden';
+		body.style.position = 'fixed';
+		body.style.top = `-${lockedScrollY}px`;
+		body.style.left = '0';
+		body.style.right = '0';
+		body.style.width = '100%';
+		body.style.overflow = 'hidden';
+		pageIsLocked = true;
+	};
+
+	const unlockPageScroll = () => {
+		if (!body || !pageIsLocked) return;
+		bodyStyleProperties.forEach((property) => {
+			const value = savedBodyStyles[property] || '';
+			if (value) body.style.setProperty(property, value);
+			else body.style.removeProperty(property);
+		});
+		root.documentElement.style.overflow = savedHtmlOverflow;
+		pageIsLocked = false;
+		view?.scrollTo?.(0, lockedScrollY);
+	};
+
+	const getFocusableItems = () => Array.from(nav.querySelectorAll(
+		'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+	)).filter((item) => item.getAttribute('aria-hidden') !== 'true' && item.getClientRects().length > 0);
+
+	const syncMobileNavState = (focusOnOpen = false) => {
 		const isOpen = nav.getAttribute('data-neora-nav-open') === '1';
+		toggle?.setAttribute?.('aria-expanded', isOpen ? 'true' : 'false');
 		if (isOpen) {
+			nav.removeAttribute('aria-hidden');
 			root.documentElement.setAttribute('data-ns-mobile-nav-open', '1');
 			backdrop?.removeAttribute?.('hidden');
+			lockPageScroll();
+			if (focusOnOpen) (closeBtn || getFocusableItems()[0])?.focus?.();
 		} else {
-			root.documentElement.removeAttribute?.('data-ns-mobile-nav-open');
+			nav.setAttribute('aria-hidden', 'true');
+			root.documentElement.removeAttribute('data-ns-mobile-nav-open');
 			backdrop?.setAttribute?.('hidden', 'hidden');
+			unlockPageScroll();
 		}
 	};
 
 	const closeMobileNav = (restoreFocus = false) => {
-		if (!nav || nav.getAttribute('data-neora-nav-open') !== '1') return;
-		nav.removeAttribute?.('data-neora-nav-open');
-		toggle?.setAttribute?.('aria-expanded', 'false');
-		syncMobileNavState();
-		if (restoreFocus) {
-			toggle?.focus?.();
-		}
+		if (nav.getAttribute('data-neora-nav-open') !== '1') return;
+		nav.removeAttribute('data-neora-nav-open');
+		syncMobileNavState(false);
+		if (restoreFocus) (toggle || lastFocusedElement)?.focus?.();
 	};
 
-	if (nav) {
-		syncMobileNavState();
-		if (typeof MutationObserver === 'function') {
-			const observer = new MutationObserver(syncMobileNavState);
-			observer.observe(nav, { attributes: true, attributeFilter: ['data-neora-nav-open'] });
-			cleanups.push(() => observer.disconnect());
+	// The parent theme owns the hamburger's open-state toggle. This observer
+	// synchronizes the child drawer, scroll lock, accessibility and backdrop.
+	syncMobileNavState(false);
+	if (MutationObserverCtor) {
+		const observer = new MutationObserverCtor(() => {
+			const isOpen = nav.getAttribute('data-neora-nav-open') === '1';
+			syncMobileNavState(isOpen);
+		});
+		observer.observe(nav, { attributes: true, attributeFilter: ['data-neora-nav-open'] });
+		cleanups.push(() => observer.disconnect());
+	}
+
+	const onNavClick = (event) => {
+		const link = event?.target?.closest?.('a[href]');
+		if (link && !link.hasAttribute('target')) closeMobileNav(false);
+	};
+	nav.addEventListener?.('click', onNavClick);
+	cleanups.push(() => nav.removeEventListener?.('click', onNavClick));
+
+	const onCloseClick = () => closeMobileNav(true);
+	closeBtn?.addEventListener?.('click', onCloseClick);
+	cleanups.push(() => closeBtn?.removeEventListener?.('click', onCloseClick));
+
+	const onBackdropClick = () => closeMobileNav(true);
+	backdrop?.addEventListener?.('click', onBackdropClick);
+	cleanups.push(() => backdrop?.removeEventListener?.('click', onBackdropClick));
+
+	const onKeyDown = (event) => {
+		if (nav.getAttribute('data-neora-nav-open') !== '1') return;
+		if (event.key === 'Escape') {
+			event.preventDefault();
+			closeMobileNav(true);
+			return;
 		}
-
-		const onNavClick = (event) => {
-			const link = event?.target?.closest?.('a[href]');
-			if (!link) return;
-			const href = link.getAttribute('href') || '';
-			if (href.startsWith('#')) {
-				closeMobileNav(false);
-			}
-		};
-		nav.addEventListener?.('click', onNavClick);
-		cleanups.push(() => nav.removeEventListener?.('click', onNavClick));
-	}
-
-	if (closeBtn) {
-		const onCloseClick = () => closeMobileNav(true);
-		closeBtn.addEventListener?.('click', onCloseClick);
-		cleanups.push(() => closeBtn.removeEventListener?.('click', onCloseClick));
-	}
-
-	if (backdrop) {
-		const onBackdropClick = () => closeMobileNav(true);
-		backdrop.addEventListener?.('click', onBackdropClick);
-		cleanups.push(() => backdrop.removeEventListener?.('click', onBackdropClick));
-	}
+		if (event.key !== 'Tab') return;
+		const items = getFocusableItems();
+		if (!items.length) {
+			event.preventDefault();
+			closeBtn?.focus?.();
+			return;
+		}
+		const first = items[0];
+		const last = items[items.length - 1];
+		if (event.shiftKey && (root.activeElement === first || root.activeElement === nav)) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && root.activeElement === last) {
+			event.preventDefault();
+			first.focus();
+		}
+	};
+	root.addEventListener?.('keydown', onKeyDown);
+	cleanups.push(() => root.removeEventListener?.('keydown', onKeyDown));
 
 	if (view && typeof view.matchMedia === 'function') {
 		const mql = view.matchMedia('(min-width: 961px)');
-		const onDesktopSwitch = (e) => {
-			if (e?.matches) {
-				closeMobileNav(false);
-			}
+		const onDesktopSwitch = (event) => {
+			if (event?.matches) closeMobileNav(false);
 		};
 		mql?.addEventListener?.('change', onDesktopSwitch);
 		cleanups.push(() => mql?.removeEventListener?.('change', onDesktopSwitch));
 	}
 
+	cleanups.push(() => unlockPageScroll());
 	return cleanups;
 }
 

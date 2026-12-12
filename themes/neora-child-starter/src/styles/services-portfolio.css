@@ -503,3 +503,30 @@
 :root[data-neora-theme="dark"] .ns-button--outline {
 	border-color: var(--neora-studio-line, #1e304d);
 }
+
+
+/* Compact service and portfolio components */
+.ns-services-cards-grid,
+.ns-trust-grid { gap: clamp(.85rem, 2vw, 1.25rem); }
+.ns-services-cards-grid .ns-service__body,
+.ns-service--has-media .ns-service__body { padding: 1.25rem; }
+.ns-service__cat,
+.ns-project-monogram__cat,
+.ns-trust-card__num { font-size: .72rem; }
+.ns-structured-list li { font-size: .9rem; line-height: 1.85; }
+.ns-project-monogram { padding: 1.75rem; }
+.ns-project-monogram__title { font-size: clamp(1.35rem, 2.5vw, 2rem); line-height: 1.35; }
+.ns-trust-card { padding: 1.25rem; }
+.ns-trust-card h3 { font-size: 1.05rem; line-height: 1.5; }
+.ns-trust-card p { font-size: .875rem; line-height: 1.8; }
+@media (max-width: 640px) {
+  .ns-services-cards-grid,
+  .ns-trust-grid,
+  .ns-service-pillars,
+  .ns-project-gallery { gap: .85rem; }
+  .ns-services-cards-grid .ns-service__body,
+  .ns-service--has-media .ns-service__body { padding: 1rem; }
+  .ns-project-monogram { padding: 1.25rem; }
+  .ns-project-monogram__title { font-size: 1.35rem; }
+  .ns-structured-list li { font-size: .875rem; }
+}
