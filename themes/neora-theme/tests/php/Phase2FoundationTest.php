@@ -47,7 +47,8 @@ final class Phase2FoundationTest extends TestCase {
 		Actions\expectAdded( 'after_setup_theme' )->once();
 		Actions\expectAdded( 'widgets_init' )->once();
 		Actions\expectAdded( 'wp_enqueue_scripts' )->once();
-		Actions\expectAdded( 'wp_head' )->twice();
+		Actions\expectAdded( 'template_redirect' )->once();
+		Actions\expectAdded( 'wp_head' )->times( 3 );
 
 		Filters\expectAdded( 'script_loader_tag' )->once();
 		Filters\expectAdded( 'language_attributes' )->once();
@@ -300,7 +301,68 @@ final class Phase2FoundationTest extends TestCase {
 		$seo = new SeoCompat();
 		$this->assertTrue( $seo->has_seo_plugin() );
 		$this->assertFalse( $seo->should_emit_meta_description() );
+		$this->assertFalse( $seo->should_emit_canonical() );
+		$this->assertFalse( $seo->should_emit_open_graph() );
+		$this->assertFalse( $seo->should_emit_hreflang() );
+		$this->assertFalse( $seo->should_emit_schema() );
 		$this->assertSame( '', $seo->get_fallback_meta_description() );
+		$this->assertSame( [], $seo->get_open_graph_data() );
+		$this->assertSame( [], $seo->get_schema_graph() );
+	}
+
+	public function test_phase_5_seo_compat_emits_canonical_opengraph_hreflang_and_json_ld(): void {
+		Functions\when( 'is_404' )->justReturn( false );
+		Functions\when( 'is_search' )->justReturn( false );
+		Functions\when( 'is_front_page' )->justReturn( false );
+		Functions\when( 'is_singular' )->justReturn( true );
+		Functions\when( 'is_home' )->justReturn( false );
+		Functions\when( 'is_archive' )->justReturn( false );
+		Functions\when( 'home_url' )->justReturn( 'https://neorastudio.ir/' );
+		Functions\when( 'get_bloginfo' )->alias(
+			static fn( string $show ): string => 'name' === $show ? 'Neora Studio' : 'Independent digital design studio.'
+		);
+		Functions\when( 'wp_get_document_title' )->justReturn( 'Brand Identity System – Neora Studio' );
+		Functions\when( 'get_permalink' )->justReturn( 'https://neorastudio.ir/services/brand-identity/' );
+		Functions\when( 'wp_get_canonical_url' )->justReturn( 'https://neorastudio.ir/services/brand-identity/' );
+		Functions\when( 'get_queried_object' )->justReturn(
+			(object) [
+				'ID'           => 42,
+				'post_type'    => 'service',
+				'post_title'   => 'Brand Identity System',
+				'post_excerpt' => 'Distinctive identity and typography systems.',
+			]
+		);
+		Functions\when( 'get_queried_object_id' )->justReturn( 42 );
+		Functions\when( 'get_post_thumbnail_id' )->justReturn( 0 );
+		Functions\when( 'get_theme_mod' )->justReturn( 0 );
+		Functions\when( 'get_post_type_object' )->justReturn( (object) [ 'labels' => (object) [ 'name' => 'Services' ] ] );
+		Functions\when( 'get_post_type_archive_link' )->justReturn( 'https://neorastudio.ir/services/' );
+		Functions\when( 'is_rtl' )->justReturn( true );
+		Functions\when( 'get_locale' )->justReturn( 'fa_IR' );
+		Functions\when( 'pll_the_languages' )->justReturn(
+			[
+				'fa' => [ 'slug' => 'fa', 'locale' => 'fa_IR', 'url' => 'https://neorastudio.ir/fa/services/brand-identity/', 'current_lang' => true ],
+				'en' => [ 'slug' => 'en', 'locale' => 'en_US', 'url' => 'https://neorastudio.ir/en/services/brand-identity/', 'current_lang' => false ],
+			]
+		);
+		Functions\when( 'pll_default_language' )->justReturn( 'fa' );
+
+		$seo = new SeoCompat( new LocaleContext() );
+		ob_start();
+		$seo->render_document_head();
+		$head_html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( '<meta name="description" content="Distinctive identity and typography systems." />', $head_html );
+		$this->assertStringContainsString( '<link rel="canonical" href="https://neorastudio.ir/services/brand-identity/" />', $head_html );
+		$this->assertStringContainsString( '<link rel="alternate" hreflang="fa-IR"', $head_html );
+		$this->assertStringContainsString( '<link rel="alternate" hreflang="x-default"', $head_html );
+		$this->assertStringContainsString( '<meta property="og:title" content="Brand Identity System – Neora Studio" />', $head_html );
+		$this->assertStringContainsString( '<meta property="og:locale" content="fa_IR" />', $head_html );
+		$this->assertStringContainsString( '<meta name="twitter:card" content="summary" />', $head_html );
+		$this->assertStringContainsString( '<script type="application/ld+json">', $head_html );
+		$this->assertStringContainsString( '"@type":"Organization"', $head_html );
+		$this->assertStringContainsString( '"@type":"WebSite"', $head_html );
+		$this->assertStringContainsString( '"@type":"BreadcrumbList"', $head_html );
 	}
 
 	private function remove_dir( string $dir ): void {

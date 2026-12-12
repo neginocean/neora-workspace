@@ -18,13 +18,30 @@ $date        = (string) ( $neora_args['date'] ?? '' );
 $read_time   = (int) ( $neora_args['read_time'] ?? 0 );
 $href        = (string) ( $neora_args['href'] ?? '#' );
 $image_url   = (string) ( $neora_args['image_url'] ?? '' );
+$image_id    = (int) ( $neora_args['image_id'] ?? 0 );
 $image_alt   = (string) ( $neora_args['image_alt'] ?? $title );
 ?>
 <article class="ns-article-card">
 	<a class="ns-article-card__link" href="<?php echo esc_url( $href ); ?>">
-		<?php if ( '' !== $image_url ) : ?>
+		<?php if ( $image_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
 			<div class="ns-article-card__media">
-				<img src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $image_alt ); ?>" loading="lazy" />
+				<?php
+				echo wp_get_attachment_image(
+					$image_id,
+					'medium_large',
+					false,
+					[
+						'loading'  => 'lazy',
+						'decoding' => 'async',
+						'sizes'    => '(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 33vw',
+						'alt'      => $image_alt,
+					]
+				);
+				?>
+			</div>
+		<?php elseif ( '' !== $image_url ) : ?>
+			<div class="ns-article-card__media">
+				<img src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $image_alt ); ?>" loading="lazy" decoding="async" />
 			</div>
 		<?php endif; ?>
 

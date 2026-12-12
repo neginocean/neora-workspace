@@ -1,0 +1,1794 @@
+From 6b4c535e6f685097fb86a7e5db99abcbee403212 Mon Sep 17 00:00:00 2001
+From: Neora Workspace <dev@neora.studio>
+Date: Sat, 12 Dec 2026 08:06:04 +0000
+Subject: [PATCH] Phase 5: Technical SEO, Schema.org JSON-LD, hreflang, and
+ media performance
+
+---
+ .../components/child/article-card.php         |  21 +-
+ .../components/child/insights-archive.php     |   4 +-
+ .../components/child/project-card.php         |   1 +
+ .../components/child/project-single.php       |  13 +-
+ .../components/child/service-card.php         |   1 +
+ themes/neora-child-starter/functions.php      |  23 +-
+ .../neora-child-starter/inc/studio-data.php   | 314 +++++++
+ .../languages/fa_IR.l10n.php                  | Bin 49341 -> 49337 bytes
+ themes/neora-child-starter/languages/fa_IR.mo | Bin 53642 -> 53638 bytes
+ themes/neora-child-starter/languages/fa_IR.po |   2 +-
+ themes/neora-child-starter/single-service.php |  13 +-
+ themes/neora-child-starter/single.php         |  13 +-
+ .../tests/js/smoke.test.mjs                   |  43 +-
+ themes/neora-theme/inc/Compat/SeoCompat.php   | 796 +++++++++++++++++-
+ themes/neora-theme/inc/Core/ThemeKernel.php   |   5 +-
+ themes/neora-theme/languages/fa_IR.l10n.php   |   2 +
+ themes/neora-theme/languages/fa_IR.mo         | Bin 3369 -> 3450 bytes
+ themes/neora-theme/languages/fa_IR.po         |   9 +
+ themes/neora-theme/languages/neora-theme.pot  |   9 +
+ themes/neora-theme/tests/js/smoke.test.mjs    |  28 +
+ .../tests/php/Phase2FoundationTest.php        |  64 +-
+ 21 files changed, 1336 insertions(+), 25 deletions(-)
+
+diff --git a/themes/neora-child-starter/components/child/article-card.php b/themes/neora-child-starter/components/child/article-card.php
+index def48b5..a3f10ab 100644
+--- a/themes/neora-child-starter/components/child/article-card.php
++++ b/themes/neora-child-starter/components/child/article-card.php
+@@ -18,13 +18,30 @@ $date        = (string) ( $neora_args['date'] ?? '' );
+ $read_time   = (int) ( $neora_args['read_time'] ?? 0 );
+ $href        = (string) ( $neora_args['href'] ?? '#' );
+ $image_url   = (string) ( $neora_args['image_url'] ?? '' );
++$image_id    = (int) ( $neora_args['image_id'] ?? 0 );
+ $image_alt   = (string) ( $neora_args['image_alt'] ?? $title );
+ ?>
+ <article class="ns-article-card">
+ 	<a class="ns-article-card__link" href="<?php echo esc_url( $href ); ?>">
+-		<?php if ( '' !== $image_url ) : ?>
++		<?php if ( $image_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
+ 			<div class="ns-article-card__media">
+-				<img src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $image_alt ); ?>" loading="lazy" />
++				<?php
++				echo wp_get_attachment_image(
++					$image_id,
++					'medium_large',
++					false,
++					[
++						'loading'  => 'lazy',
++						'decoding' => 'async',
++						'sizes'    => '(max-width: 720px) 100vw, (max-width: 1080px) 50vw, 33vw',
++						'alt'      => $image_alt,
++					]
++				);
++				?>
++			</div>
++		<?php elseif ( '' !== $image_url ) : ?>
++			<div class="ns-article-card__media">
++				<img src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( $image_alt ); ?>" loading="lazy" decoding="async" />
+ 			</div>
+ 		<?php endif; ?>
+ 
+diff --git a/themes/neora-child-starter/components/child/insights-archive.php b/themes/neora-child-starter/components/child/insights-archive.php
+index 830146a..628e5cb 100644
+--- a/themes/neora-child-starter/components/child/insights-archive.php
++++ b/themes/neora-child-starter/components/child/insights-archive.php
+@@ -90,7 +90,8 @@ $ns_post_count = $ns_query instanceof WP_Query ? (int) $ns_query->found_posts :
+ 						$ns_pid   = (int) get_the_ID();
+ 						$ns_cats  = get_the_category( $ns_pid );
+ 						$ns_cname = ( is_array( $ns_cats ) && ! empty( $ns_cats[0]->name ) ) ? (string) $ns_cats[0]->name : __( 'Insights', 'neora-studio' );
+-						$ns_img   = get_the_post_thumbnail_url( $ns_pid, 'medium_large' );
++						$ns_img    = get_the_post_thumbnail_url( $ns_pid, 'medium_large' );
++						$ns_img_id = function_exists( 'get_post_thumbnail_id' ) ? (int) get_post_thumbnail_id( $ns_pid ) : 0;
+ 
+ 						echo neora_theme_render_component(
+ 							'child/article-card',
+@@ -101,6 +102,7 @@ $ns_post_count = $ns_query instanceof WP_Query ? (int) $ns_query->found_posts :
+ 								'date'      => (string) get_the_date(),
+ 								'read_time' => neora_child_estimate_reading_time( $ns_pid ),
+ 								'href'      => (string) get_permalink(),
++								'image_id'  => $ns_img_id,
+ 								'image_url' => is_string( $ns_img ) ? $ns_img : '',
+ 							]
+ 						);
+diff --git a/themes/neora-child-starter/components/child/project-card.php b/themes/neora-child-starter/components/child/project-card.php
+index 94c21c3..1793d3e 100644
+--- a/themes/neora-child-starter/components/child/project-card.php
++++ b/themes/neora-child-starter/components/child/project-card.php
+@@ -70,6 +70,7 @@ if ( $has_media ) {
+ 					'class'    => 'ns-project__img',
+ 					'loading'  => 'lazy',
+ 					'decoding' => 'async',
++					'sizes'    => '(max-width: 640px) 100vw, (max-width: 1120px) 50vw, 42vw',
+ 					'alt'      => $title,
+ 				]
+ 			);
+diff --git a/themes/neora-child-starter/components/child/project-single.php b/themes/neora-child-starter/components/child/project-single.php
+index 5993075..b5c5153 100644
+--- a/themes/neora-child-starter/components/child/project-single.php
++++ b/themes/neora-child-starter/components/child/project-single.php
+@@ -137,15 +137,17 @@ if ( $has_media ) {
+ 							'full',
+ 							false,
+ 							[
+-								'class'    => 'ns-project-showcase__img',
+-								'loading'  => 'eager',
+-								'decoding' => 'async',
+-								'alt'      => (string) ( $project['title'] ?? '' ),
++								'class'         => 'ns-project-showcase__img',
++								'loading'       => 'eager',
++								'fetchpriority' => 'high',
++								'decoding'      => 'async',
++								'sizes'         => '(max-width: 1180px) 94vw, 1120px',
++								'alt'           => (string) ( $project['title'] ?? '' ),
+ 							]
+ 						);
+ 						?>
+ 					<?php elseif ( '' !== $image_url ) : ?>
+-						<img class="ns-project-showcase__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( (string) ( $project['title'] ?? '' ) ); ?>" />
++						<img class="ns-project-showcase__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( (string) ( $project['title'] ?? '' ) ); ?>" decoding="async" fetchpriority="high" />
+ 					<?php elseif ( $is_study ) : ?>
+ 						<div class="ns-project-art" aria-hidden="true">
+ 							<?php if ( 'atelier' === ( $project['visual'] ?? '' ) ) : ?>
+@@ -221,6 +223,7 @@ if ( $has_media ) {
+ 												'class'    => 'ns-project-gallery__img',
+ 												'loading'  => 'lazy',
+ 												'decoding' => 'async',
++												'sizes'    => '(max-width: 720px) 94vw, 480px',
+ 											]
+ 										);
+ 										?>
+diff --git a/themes/neora-child-starter/components/child/service-card.php b/themes/neora-child-starter/components/child/service-card.php
+index 5681463..45d6fa9 100644
+--- a/themes/neora-child-starter/components/child/service-card.php
++++ b/themes/neora-child-starter/components/child/service-card.php
+@@ -57,6 +57,7 @@ $tag_close = $is_linked ? '</a>' : '</article>';
+ 						'class'    => 'ns-service__img',
+ 						'loading'  => 'lazy',
+ 						'decoding' => 'async',
++						'sizes'    => '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw',
+ 						'alt'      => '' !== $title ? $title : __( 'Service cover', 'neora-studio' ),
+ 					]
+ 				);
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index 57870dc..e2c7e0e 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -128,7 +128,10 @@ if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
+ 				NEORA_CHILD_URI . '/dist/' . ltrim( $js_rel, '/' ),
+ 				[],
+ 				is_readable( $path ) ? (string) filemtime( $path ) : NEORA_CHILD_VERSION,
+-				true
++				[
++					'in_footer' => true,
++					'strategy'  => 'defer',
++				]
+ 			);
+ 			if ( function_exists( 'wp_localize_script' ) ) {
+ 				wp_localize_script(
+@@ -150,8 +153,26 @@ if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
+ 	}
+ }
+ 
++if ( ! function_exists( 'neora_child_preload_rtl_font' ) ) {
++	/**
++	 * Preload self-hosted Vazirmatn WOFF2 on Persian / RTL requests to avoid FOUT.
++	 */
++	function neora_child_preload_rtl_font(): void {
++		if ( ! function_exists( 'is_rtl' ) || ! is_rtl() ) {
++			return;
++		}
++		$fonts = glob( NEORA_CHILD_DIR . '/dist/assets/Vazirmatn*.woff2' );
++		if ( ! is_array( $fonts ) || empty( $fonts[0] ) ) {
++			return;
++		}
++		$font_url = NEORA_CHILD_URI . '/dist/assets/' . basename( (string) $fonts[0] );
++		echo '<link rel="preload" as="font" type="font/woff2" href="' . esc_url( $font_url ) . '" crossorigin="anonymous" />' . "\n";
++	}
++}
++
+ add_action( 'after_setup_theme', 'neora_child_setup_textdomain', 12 );
+ add_action( 'pll_language_defined', 'neora_child_sync_polylang_textdomain', 10 );
+ add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
+ add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_shortcodes', 10 );
+ add_action( 'wp_enqueue_scripts', 'neora_child_enqueue_assets', 30 );
++add_action( 'wp_head', 'neora_child_preload_rtl_font', 3 );
+diff --git a/themes/neora-child-starter/inc/studio-data.php b/themes/neora-child-starter/inc/studio-data.php
+index 5d251ca..beacbfa 100644
+--- a/themes/neora-child-starter/inc/studio-data.php
++++ b/themes/neora-child-starter/inc/studio-data.php
+@@ -1353,6 +1353,314 @@ if ( ! function_exists( 'neora_child_register_polylang_copy_metas' ) ) {
+ 	}
+ }
+ 
++if ( ! function_exists( 'neora_child_filter_seo_organization' ) ) {
++	/**
++	 * Enrich Schema.org Organization node with editable Neora Studio contact details.
++	 *
++	 * @param array<string, mixed> $org Existing Organization node.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_filter_seo_organization( array $org ): array {
++		$info = neora_child_get_contact_info();
++		if ( ! empty( $info['email'] ) && is_string( $info['email'] ) && function_exists( 'is_email' ) && is_email( $info['email'] ) ) {
++			$org['email'] = 'mailto:' . $info['email'];
++		}
++		if ( ! empty( $info['phone'] ) && is_string( $info['phone'] ) ) {
++			$org['telephone'] = $info['phone'];
++		}
++		if ( ! empty( $info['location'] ) && is_string( $info['location'] ) ) {
++			$org['areaServed'] = $info['location'];
++		}
++		if ( ! empty( $info['socials'] ) && is_array( $info['socials'] ) ) {
++			$same_as = array_values(
++				array_filter(
++					array_map( 'strval', $info['socials'] ),
++					static fn( string $u ): bool => '' !== trim( $u )
++				)
++			);
++			if ( ! empty( $same_as ) ) {
++				$org['sameAs'] = $same_as;
++			}
++		}
++		return $org;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_seo_image' ) ) {
++	/**
++	 * Supply CoverImageHelper social/OG image dimensions for Service & Portfolio detail pages.
++	 *
++	 * @param array{url: string, width: int, height: int, alt: string} $image Existing SEO image data.
++	 * @return array{url: string, width: int, height: int, alt: string}
++	 */
++	function neora_child_filter_seo_image( array $image ): array {
++		if ( ! function_exists( 'is_singular' ) || ! is_singular() || ! function_exists( 'get_queried_object_id' ) ) {
++			return $image;
++		}
++		$post_id = (int) get_queried_object_id();
++		if ( $post_id <= 0 ) {
++			return $image;
++		}
++
++		$post_type = function_exists( 'get_post_type' ) ? (string) get_post_type( $post_id ) : '';
++		if ( ! in_array( $post_type, [ 'service', 'neora_portfolio' ], true ) ) {
++			return $image;
++		}
++
++		$cover = neora_child_get_post_cover_data( $post_id, $post_type, 'large' );
++		if ( $cover['cover_id'] > 0 && function_exists( 'wp_get_attachment_image_src' ) ) {
++			$src = wp_get_attachment_image_src( $cover['cover_id'], 'large' );
++			if ( is_array( $src ) && ! empty( $src[0] ) ) {
++				$alt = function_exists( 'get_post_meta' ) ? trim( (string) get_post_meta( $cover['cover_id'], '_wp_attachment_image_alt', true ) ) : '';
++				if ( '' === $alt && function_exists( 'get_the_title' ) ) {
++					$alt = trim( (string) get_the_title( $post_id ) );
++				}
++				return [
++					'url'    => (string) $src[0],
++					'width'  => (int) ( $src[1] ?? 0 ),
++					'height' => (int) ( $src[2] ?? 0 ),
++					'alt'    => $alt,
++				];
++			}
++		} elseif ( '' !== $cover['image_url'] ) {
++			$image['url'] = $cover['image_url'];
++			if ( '' === $image['alt'] && function_exists( 'get_the_title' ) ) {
++				$image['alt'] = trim( (string) get_the_title( $post_id ) );
++			}
++		}
++
++		return $image;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_seo_canonical_url' ) ) {
++	/**
++	 * Preserve active ?study= query parameter on concept-study project template canonicals.
++	 */
++	function neora_child_filter_seo_canonical_url( string $url ): string {
++		if ( '' === $url || ! function_exists( 'is_page_template' ) || ! is_page_template( 'page-templates/template-neora-project.php' ) ) {
++			return $url;
++		}
++		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
++		$raw_study = isset( $_GET['study'] ) && is_scalar( $_GET['study'] ) ? sanitize_key( (string) wp_unslash( $_GET['study'] ) ) : '';
++		if ( '' === $raw_study ) {
++			return $url;
++		}
++		$studies = neora_child_get_studio_studies();
++		if ( isset( $studies[ $raw_study ] ) && function_exists( 'add_query_arg' ) ) {
++			return (string) add_query_arg( 'study', $raw_study, $url );
++		}
++		return $url;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_seo_description' ) ) {
++	/**
++	 * Populate SEO meta description from Service summary or Portfolio case-study subtitle when empty.
++	 */
++	function neora_child_filter_seo_description( string $description ): string {
++		if ( '' !== trim( $description ) || ! function_exists( 'is_singular' ) || ! is_singular() ) {
++			return $description;
++		}
++		$post_id = function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0;
++		if ( $post_id <= 0 ) {
++			return $description;
++		}
++
++		$post_type = function_exists( 'get_post_type' ) ? (string) get_post_type( $post_id ) : '';
++		if ( 'service' === $post_type ) {
++			$srv = neora_child_get_service_context( $post_id );
++			if ( ! empty( $srv['summary'] ) ) {
++				return (string) $srv['summary'];
++			}
++		} elseif ( 'neora_portfolio' === $post_type || ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-project.php' ) ) ) {
++			$proj = neora_child_get_project_context( $post_id );
++			if ( ! empty( $proj['subtitle'] ) ) {
++				return (string) $proj['subtitle'];
++			}
++		}
++
++		return $description;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_seo_breadcrumbs' ) ) {
++	/**
++	 * Ensure Service, Portfolio, and taxonomy archives expose accurate BreadcrumbList trails.
++	 *
++	 * @param array<int, array{name: string, url: string}> $crumbs Existing crumbs.
++	 * @return array<int, array{name: string, url: string}>
++	 */
++	function neora_child_filter_seo_breadcrumbs( array $crumbs ): array {
++		if ( empty( $crumbs ) || ! function_exists( 'is_singular' ) ) {
++			return $crumbs;
++		}
++		$home_crumb = $crumbs[0];
++
++		if ( function_exists( 'is_tax' ) && is_tax( 'service_category' ) && function_exists( 'single_term_title' ) ) {
++			$term_title = trim( (string) single_term_title( '', false ) );
++			if ( '' !== $term_title ) {
++				return [
++					$home_crumb,
++					[
++						'name' => __( 'Services', 'neora-studio' ),
++						'url'  => neora_child_get_services_archive_url(),
++					],
++					[
++						'name' => $term_title,
++						'url'  => neora_child_get_services_archive_url(),
++					],
++				];
++			}
++		}
++
++		if ( function_exists( 'is_tax' ) && is_tax( 'portfolio_category' ) && function_exists( 'single_term_title' ) ) {
++			$term_title = trim( (string) single_term_title( '', false ) );
++			if ( '' !== $term_title ) {
++				return [
++					$home_crumb,
++					[
++						'name' => __( 'Portfolio', 'neora-studio' ),
++						'url'  => neora_child_get_portfolio_archive_url(),
++					],
++					[
++						'name' => $term_title,
++						'url'  => neora_child_get_portfolio_archive_url(),
++					],
++				];
++			}
++		}
++
++		if ( is_singular( 'service' ) ) {
++			$post_id = (int) get_queried_object_id();
++			return [
++				$home_crumb,
++				[
++					'name' => __( 'Services', 'neora-studio' ),
++					'url'  => neora_child_get_services_archive_url(),
++				],
++				[
++					'name' => (string) get_the_title( $post_id ),
++					'url'  => (string) get_permalink( $post_id ),
++				],
++			];
++		}
++
++		if ( is_singular( 'neora_portfolio' ) || ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-project.php' ) ) ) {
++			$post_id = (int) get_queried_object_id();
++			$proj    = neora_child_get_project_context( $post_id );
++			$url     = neora_child_filter_seo_canonical_url( $post_id > 0 ? (string) get_permalink( $post_id ) : neora_child_get_portfolio_archive_url() );
++			return [
++				$home_crumb,
++				[
++					'name' => __( 'Portfolio', 'neora-studio' ),
++					'url'  => neora_child_get_portfolio_archive_url(),
++				],
++				[
++					'name' => (string) ( $proj['title'] ?? get_the_title( $post_id ) ),
++					'url'  => $url,
++				],
++			];
++		}
++
++		return $crumbs;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_seo_schema_entities' ) ) {
++	/**
++	 * Emit Service, CreativeWork, AboutPage, and ContactPage Schema.org nodes via parent SeoCompat.
++	 *
++	 * @param array<int, array<string, mixed>> $entities Existing schema entities.
++	 * @param object                           $seo      Parent SeoCompat instance.
++	 * @return array<int, array<string, mixed>>
++	 */
++	function neora_child_filter_seo_schema_entities( array $entities, object $seo ): array {
++		if ( ! function_exists( 'is_singular' ) || ! is_singular() ) {
++			return $entities;
++		}
++
++		$home_url = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/';
++		if ( function_exists( 'pll_home_url' ) ) {
++			$pll_home = (string) pll_home_url();
++			if ( '' !== $pll_home ) {
++				$home_url = $pll_home;
++			}
++		}
++
++		$page_url = method_exists( $seo, 'get_canonical_url' ) ? (string) $seo->get_canonical_url() : $home_url;
++		$org_ref  = [ '@id' => $home_url . '#organization' ];
++		$post_id  = function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0;
++
++		if ( is_singular( 'service' ) && $post_id > 0 ) {
++			$srv  = neora_child_get_service_context( $post_id );
++			$node = [
++				'@type'       => 'Service',
++				'@id'         => $page_url . '#service',
++				'name'        => (string) ( $srv['title'] ?? '' ),
++				'url'         => $page_url,
++				'provider'    => $org_ref,
++			];
++			if ( ! empty( $srv['summary'] ) ) {
++				$node['description'] = (string) $srv['summary'];
++			}
++			if ( ! empty( $srv['categories'][0]['name'] ) ) {
++				$node['serviceType'] = (string) $srv['categories'][0]['name'];
++			}
++			if ( ! empty( $srv['image_url'] ) ) {
++				$node['image'] = (string) $srv['image_url'];
++			}
++			if ( ! empty( $srv['deliverables'] ) && is_array( $srv['deliverables'] ) ) {
++				$node['serviceOutput'] = implode( ', ', array_slice( array_map( 'strval', $srv['deliverables'] ), 0, 5 ) );
++			}
++			$entities[] = $node;
++		} elseif ( is_singular( 'neora_portfolio' ) || ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-project.php' ) ) ) {
++			$proj = neora_child_get_project_context( $post_id );
++			$node = [
++				'@type'   => 'CreativeWork',
++				'@id'     => $page_url . '#creativework',
++				'name'    => (string) ( $proj['title'] ?? '' ),
++				'url'     => $page_url,
++				'creator' => $org_ref,
++			];
++			if ( ! empty( $proj['subtitle'] ) ) {
++				$node['description'] = (string) $proj['subtitle'];
++			}
++			if ( ! empty( $proj['sector'] ) ) {
++				$node['genre'] = (string) $proj['sector'];
++			}
++			if ( ! empty( $proj['year'] ) && preg_match( '/\d{4}/', (string) $proj['year'], $ym ) ) {
++				$node['copyrightYear'] = $ym[0];
++			}
++			if ( ! empty( $proj['deliverables'] ) && is_array( $proj['deliverables'] ) ) {
++				$node['keywords'] = implode( ', ', array_slice( array_map( 'strval', $proj['deliverables'] ), 0, 6 ) );
++			}
++			if ( ! empty( $proj['image_url'] ) ) {
++				$node['image'] = (string) $proj['image_url'];
++			}
++			$entities[] = $node;
++		} elseif ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-about.php' ) ) {
++			$entities[] = [
++				'@type' => 'AboutPage',
++				'@id'   => $page_url . '#aboutpage',
++				'url'   => $page_url,
++				'name'  => (string) get_the_title( $post_id ),
++				'about' => $org_ref,
++			];
++		} elseif ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-contact.php' ) ) {
++			$entities[] = [
++				'@type'      => 'ContactPage',
++				'@id'        => $page_url . '#contactpage',
++				'url'        => $page_url,
++				'name'       => (string) get_the_title( $post_id ),
++				'mainEntity' => $org_ref,
++			];
++		}
++
++		return $entities;
++	}
++}
++
+ add_action( 'customize_register', 'neora_child_register_customizer', 10 );
+ add_action( 'add_meta_boxes', 'neora_child_register_project_metabox', 10 );
+ add_action( 'add_meta_boxes_service', 'neora_child_register_service_metabox', 10 );
+@@ -1362,3 +1670,9 @@ add_action( 'admin_post_neora_child_contact', 'neora_child_handle_contact_submis
+ add_action( 'admin_post_nopriv_neora_child_contact', 'neora_child_handle_contact_submission' );
+ add_filter( 'neora_polylang_strings', 'neora_child_register_polylang_strings', 10 );
+ add_filter( 'neora_polylang_copy_metas', 'neora_child_register_polylang_copy_metas', 10 );
++add_filter( 'neora_theme_seo_organization', 'neora_child_filter_seo_organization', 10 );
++add_filter( 'neora_theme_seo_image', 'neora_child_filter_seo_image', 10 );
++add_filter( 'neora_theme_seo_canonical_url', 'neora_child_filter_seo_canonical_url', 10 );
++add_filter( 'neora_theme_fallback_meta_description', 'neora_child_filter_seo_description', 10 );
++add_filter( 'neora_theme_seo_breadcrumbs', 'neora_child_filter_seo_breadcrumbs', 10 );
++add_filter( 'neora_theme_seo_schema_entities', 'neora_child_filter_seo_schema_entities', 10, 2 );
+diff --git a/themes/neora-child-starter/languages/fa_IR.l10n.php b/themes/neora-child-starter/languages/fa_IR.l10n.php
+index 559260efa1a64851b9c9ec4d4b0b517d4c2f5bed..85cce59c604b72f60cbe8a3a62f751419f9715e7 100644
+GIT binary patch
+delta 18
+acmdnn$h@<WdBcvqlkE@4Zoawq2@?QUs0o4q
+
+delta 40
+vcmdnl$h^0adBcvqk~jC=*mz^rjpa966mGWO*aBp3yxjxjwrxJU_YD&O_of-Z
+
+diff --git a/themes/neora-child-starter/languages/fa_IR.mo b/themes/neora-child-starter/languages/fa_IR.mo
+index 88bae662717e03fdcb4a7bdaeedba45d9c490561..3c53f6c4da09582eae852a8982ed5fd30d989b0a 100644
+GIT binary patch
+delta 2786
+zcmXZee^k#`9LMo@W3x3A`Xy2GqY_F(Xtv0RA>?d+RL8-VGjljNwiB9fEkB#c%x}|-
+zsr-sH%CA`?HNu?P4rV*!Nc#il;7rUod%oQMdffNt`}y4azVCZK_w&u&)@bpzM*HS8
+z_xPKcPlnlW48stdjfJ=hBQb8SSrop9fx3<{Sd1<43iig^xE;ghx!+IYQsT$>A}*Y7
+z))n*cZ9F{RJQn9=);QBFhzs$bn0<)jum_&NaI8lS5VFARIF7+i7~pXU_rvzY6Hp0e
+zqY~bLzF37y;CEC%H*goW$)a(VMs=2ZaBa5PFyg()nD#GvW5%bh!yMc}ydRa=xE!<A
+z=s_j05&PpY?1N8H6YIUuED@7Y_pQe;JmR4dP2(E&#O90KfP=6*@hB|D9NdUei_NIA
+zRbyKmu*9q{PQ;G58CAIo^ro`^pc1iVW}y&=RNuy<D(Lx@MkI}=4R*>k)1DZOFXIO|
+z6X)O&ti_|a^)s^qoUq*8{}jI__RFKJScXdIBF5t*RKI;zm|emVNbIqQm2R`ViMnwH
+zYK`__7p%q6*dpKTEqotUsUmEJf8YpwfEr-XDwk*~YQ}+|n<ZgyY=?_*C>CN5#<zPk
+ze7F$4+O1_Tq`H=j+5?xcGmiPfZKiDOK)eQ3!b9kX*HN3S9+i--F&hgb@l`CuL0FA?
+z3!1GZLB_YfG}18@M`HyBqu)9=U<~Skff$9eFc1q+1DBy@T7xNg3$@0B*SiEyV4$vJ
+z2sYke)(bnJ=QSEBG*s&4=!@m30c%hXJi;(+#SYZW;v39ERpKf(L)+wbyAKW_j6@AQ
+z8v`&GHQrWK<$l>j{Wai!TsXjPZNAy;1>#d*x{lAH;=9-!AEGwZOIyrXHH$_iT7i@B
+z4z|Tn1!hff2KwX2sQZ>Tc&Ndf1s<2N?^n!%8=^1~y|<dhVlwu}C79#I+F>{1;oIC=
+zXQE2E2(`(MVqf&$?gmc84#a8L8ndt^ZbBux*F&QtjT+Qzco$Xb;BQ>%6L2Q+M0_1D
+zpgL^2!`&ByD*YJL+mMbeZ~?0H`KYBWLLEF8F#_u`9zCIj?sc1hTAQ`_5UU&FiXwMF
+z-A5(bzSwLU4#sROMRK;-oo>J@7(#pxHRBe$T&23ADi@1dl60J^_kTW(6fV?aF!tZ=
+z5=p~w;uWZa<p65;kK5yBz8JlUcVka1!(n&}dBd#FURRNGr~&Ixi9JC**QP`Xv;Gk@
+z!nn{6m2o;IViqQ26;8pReSG0`9o5l{{qCg8!#9X`;<JG;hWH8UzUXhwUcn^P@2RNq
+zW?>ZL+d4I{619f+QESz-)NPV(*o-&{RiQLg#~C;T*P-^rU#K;2{GB^!+TgpylTrPa
+zqc2`S9nrPuQRBG-t|X!OBXMV(j<-=WOFih0&h^-x_%N!Y+o+Dc%3RzUHM3|;z;`eS
+z*P@pA2F7B)a`%z?sGRz%<i%VF!jq_({fPtd39?)^;E+2R?_xXRfrs79r=SukL2b?x
+zs0saz%kcRl&(0)UiCc)f9CcsQ)2RFB9HahvV8bz2@`D&hd>OSQzTfk21rsnA&*NfD
+zIqr_$Ye?1Y0jA;3AKX8uCKc}Y64X+jL?5ifg;<Z{G1Ei6mC0{76d$8@ec}oC;B*Wm
+z&POF$gd?#ML(u;uA0X_BD*YXdK)*`LjBlX&&BRcwLhYqGT#B9tG*}k%oO17R?<$T-
+z;;T3br&hCp@C+`&=%4tD=4Eye=MlF%<4&~AsJ&6r;B`zO_OEeEHWqsj&qYmW503I8
+zw@Ml+O~5%<`fy}<Y$CF3*7m%6eJ-O0tV8ylP5#*(TtOGy`=4AI8GJKsb^f$~(#VWS
+G<NpU?vF`f-
+
+delta 2808
+zcmXZec~F*B6u{y0shR1hBoZKkD59a_0$3tyD9R{gDM=-fC}S3uGv=g&TQABcxFjx>
+zpkm>Yf+nK5u&5OwL5ej_P-)hrBT+Nzj9QY}?{xU<x#wN(J@?#u-|x#RYM)!w{_s0)
+zj<<+(PZfC<gU}C`;6B`nK{$4)NHD&Ro_ZaJ<3a3!SMX`Pg}X6mncY8+Ylt6WCtR~!
+zWC-Tr6s%e<j)c3oxkAL73lmm~%*R9w#Tp!dt*8U^dspN%Cg79U%dv!`upe<UYJ!=l
+z3GYC6tV2!UXViXfU@`iq(fEc&eVV<Pze*&Q_y{tl{EMA&#cJy?8}||)Lrp9(og^?F
+zHG!QNiDz*Xw#%@IMPM{>JnD1XF%VBXG=|c+hGEz<(*~S^A;dFqKW1Y-j>r<B%2JQM
+z7@aK=fpf7x?n13xHFl=5f1@VSAxESSjzy|3ucB7aX`&HCqg}2!1U-mf#4h+2F2qzU
+z$7Za+J!?e@F?pRm-)_Cg$HZRP8_Q7>YQ%B)0JYyS8@PsXNbJbq_iVF_M}2S+>Kc{e
+zU~I-X^w=m8g>Rr%ssz387km!yqYf}7&k{{Sow3g*k*OGgeK7}Puoy!bU+&WA&V@mn
+zZ7oM5)s=YEJ@69_!h|ihnKChecpGX7E3qeDN8Mzts0nr0D)JJ(fc{vFldvB36!dtX
+z1Q}nRq463fVH{SY4|;uI1BRi#Fd2h!F?wPV>cHiwGi|^GyotKTu^(E3HR!3=(GNRq
+z6L|^;qBDZVEE-zsjp&XQr~@{jzVHA8u{S$VXEveDJk&~D#ctT4z;?SkP9_dU9e4>o
+zfg4cA+k;xU?+d8E4k+6>QtZ~A*pcw-9oF$h)c6j%;XkOGs_RY>R!u@s6RpNMcpH6j
+zMxn@~xClLP8R~Nz+pKK!_d>@q_T0rf^S}s<#%>>pjKp}1#I>02V(oAk@w6ga>on9-
+z=Adq}GZ=y0cH6))7(hH5dtnClz(UkSk2o~?(`Z0FhIdd)-Di)LeiAMuo{OXL5^9HT
+zd+oU})Y2!Qo`w{B99N^3ehcc-mY{xk8gU@D;y82y_StbuMqQhH{0r;b;_6TA19cBI
+z(E<BK-o#j3g~yScCH#O5cm@54@1oAwqu44n9JO-cs7sQ9DSG}L8VOuzMjxD5Vu{Sg
+z0mPe7KP)FvcYoqRn|UsFCO(W|SdOuH6FFfr=8#q7ThswtP!n@~YVY}@r=I`8Gy=I1
+zg_>~+Mq>s}$2y#czK2Er)a$4nEh@DyT^^1hK7{`dgu{tlN9?%}>`FWx^?nlSc#AQZ
+z@uff;Sc|%b_fXf$t;{w_DC!zdN3GCo)C5+b9<u_}J@Fgrns+*C9~ys*C!UAeZw0#J
+zCG3sO=xC$kF)K*`eoj0T7vL?_nI(N@pU&+VLR^K~(Jj=DA31KZAL`6Pa6G<@Q!yWP
+ziErRYj5=XIQcF)ze=YezE_mZP)S3N?6VY{&vSKvG;T`OYlTX>q=c6W4hPpXxP$%>U
+z=HO%HR0lWXP8?QYzozF=pHHo%{`$g>N-Oy(3@5&fx+I=eBI|Jy=Hhplg|klEr}r9C
+zb-9m;c<7A%bLw)|?w6r1<vHw*Etr9=I1|$x>aCglfHC+Gb=SvyVK2Uop2S;F6D`5#
+zu@?Q%`%6v+jzTT{Z5)VR)%>ntBx=8D*az!S_fiY4LFYaVmPOLPvU40!BeIV8D$c<L
+z=lG4s3z&@|wfseMiJZb^#DR78McakCH_F<)j^l~F>ut$i!BFCrs1qv1X)bcBrJ<$i
+zb>2!p2w5JPi!7V;y<o@ZGU|XW$i9<#4ff&ky=dn@zAVV+dZKqzRby%6fyRAJ8U9U~
+TjYnyg{<w}XtE_)&^34ALJMI0a
+
+diff --git a/themes/neora-child-starter/languages/fa_IR.po b/themes/neora-child-starter/languages/fa_IR.po
+index 39dcb37..31e7432 100644
+--- a/themes/neora-child-starter/languages/fa_IR.po
++++ b/themes/neora-child-starter/languages/fa_IR.po
+@@ -1794,7 +1794,7 @@ msgstr "شروع پروژه"
+ #: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:95
+ #: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:189
+ #: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:235
+-msgid "Account"
++msgid "Client Portal"
+ msgstr "حساب کاربری"
+ 
+ #: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:100
+diff --git a/themes/neora-child-starter/single-service.php b/themes/neora-child-starter/single-service.php
+index d477749..2e602ae 100644
+--- a/themes/neora-child-starter/single-service.php
++++ b/themes/neora-child-starter/single-service.php
+@@ -155,15 +155,17 @@ $ns_contact_url = function_exists( 'neora_child_get_page_url_by_template' )
+ 								'full',
+ 								false,
+ 								[
+-									'class'    => 'ns-project-showcase__img',
+-									'loading'  => 'eager',
+-									'decoding' => 'async',
+-									'alt'      => (string) ( $ns_service['title'] ?? get_the_title() ),
++									'class'         => 'ns-project-showcase__img',
++									'loading'       => 'eager',
++									'fetchpriority' => 'high',
++									'decoding'      => 'async',
++									'sizes'         => '(max-width: 1180px) 94vw, 1120px',
++									'alt'           => (string) ( $ns_service['title'] ?? get_the_title() ),
+ 								]
+ 							);
+ 							?>
+ 						<?php else : ?>
+-							<img class="ns-project-showcase__img" src="<?php echo esc_url( $ns_image_url ); ?>" alt="<?php echo esc_attr( (string) ( $ns_service['title'] ?? get_the_title() ) ); ?>" />
++							<img class="ns-project-showcase__img" src="<?php echo esc_url( $ns_image_url ); ?>" alt="<?php echo esc_attr( (string) ( $ns_service['title'] ?? get_the_title() ) ); ?>" decoding="async" fetchpriority="high" />
+ 						<?php endif; ?>
+ 					</div>
+ 				<?php endif; ?>
+@@ -223,6 +225,7 @@ $ns_contact_url = function_exists( 'neora_child_get_page_url_by_template' )
+ 													'class'    => 'ns-project-gallery__img',
+ 													'loading'  => 'lazy',
+ 													'decoding' => 'async',
++													'sizes'    => '(max-width: 720px) 94vw, 480px',
+ 												]
+ 											);
+ 											?>
+diff --git a/themes/neora-child-starter/single.php b/themes/neora-child-starter/single.php
+index 7fd40e8..0b01663 100644
+--- a/themes/neora-child-starter/single.php
++++ b/themes/neora-child-starter/single.php
+@@ -55,7 +55,18 @@ if ( get_option( 'page_for_posts' ) ) {
+ 			<div class="ns-container ns-article-container">
+ 				<?php if ( has_post_thumbnail() ) : ?>
+ 					<figure class="ns-article-cover">
+-						<?php the_post_thumbnail( 'large', [ 'class' => 'ns-article-cover__img' ] ); ?>
++						<?php
++						the_post_thumbnail(
++							'large',
++							[
++								'class'         => 'ns-article-cover__img',
++								'loading'       => 'eager',
++								'fetchpriority' => 'high',
++								'decoding'      => 'async',
++								'sizes'         => '(max-width: 960px) 94vw, 860px',
++							]
++						);
++						?>
+ 					</figure>
+ 				<?php endif; ?>
+ 
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index 52b9e5b..c867f60 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -218,18 +218,27 @@ test('Phase 2 header navigation upgrade, un-trapped account shell, and Core draw
+ 
+   const fakeRoot = {
+     documentElement: {
++      style: { overflow: '' },
+       setAttribute: (k, v) => docAttrs.set(k, v),
+       removeAttribute: (k) => docAttrs.delete(k),
+     },
++    body: {
++      style: {
++        getPropertyValue: () => '',
++        setProperty: () => {},
++        removeProperty: () => {},
++      },
++    },
+     defaultView: {
+       scrollY: 40,
++      scrollTo: () => {},
+       addEventListener: (t, fn) => { if (t === 'scroll') scrollHandler = fn; },
+       removeEventListener: () => {},
+       matchMedia: () => ({ addEventListener: () => {}, removeEventListener: () => {} }),
+     },
+     querySelector: (sel) => {
+       if (sel === '[data-neora-header]') return { setAttribute: (k, v) => headerAttrs.set(k, v), removeAttribute: (k) => headerAttrs.delete(k) };
+-      if (sel === '[data-neora-nav]') return { getAttribute: (k) => navAttrs.get(k) || '', removeAttribute: (k) => navAttrs.delete(k), addEventListener: () => {}, removeEventListener: () => {} };
++      if (sel === '[data-neora-nav]') return { getAttribute: (k) => navAttrs.get(k) || '', setAttribute: (k, v) => navAttrs.set(k, v), removeAttribute: (k) => navAttrs.delete(k), querySelectorAll: () => [], addEventListener: () => {}, removeEventListener: () => {} };
+       if (sel === '[data-neora-nav-toggle]') return { setAttribute: (k, v) => toggleAttrs.set(k, v), focus: () => { toggleFocused = true; } };
+       if (sel === '[data-ns-nav-backdrop]') return { setAttribute: (k, v) => backdropAttrs.set(k, v), removeAttribute: (k) => backdropAttrs.delete(k), addEventListener: () => {}, removeEventListener: () => {} };
+       if (sel === '[data-neora-nav-close]') return { addEventListener: (_t, fn) => { closeHandler = fn; }, removeEventListener: () => {} };
+@@ -414,4 +423,36 @@ test('Phase 4 Persian localization, Polylang sync, and RTL styles exist', () =>
+   assert.equal(formStatusAttrs.has('hidden'), false);
+ });
+ 
++test('Phase 5 SEO filters, Schema.org entities, responsive images, and deferred asset hooks exist', () => {
++  const studioData = fs.readFileSync(path.join(childRoot, 'inc/studio-data.php'), 'utf8');
++  for (const symbol of [
++    'neora_theme_seo_organization',
++    'neora_theme_seo_image',
++    'neora_theme_seo_canonical_url',
++    'neora_theme_fallback_meta_description',
++    'neora_theme_seo_breadcrumbs',
++    'neora_theme_seo_schema_entities',
++    "'Service'",
++    "'CreativeWork'",
++    "'AboutPage'",
++    "'ContactPage'",
++  ]) {
++    assert.equal(studioData.includes(symbol), true, `Missing ${symbol} in inc/studio-data.php`);
++  }
+ 
++  for (const [rel, patterns] of [
++    ['components/child/service-card.php', [/sizes/]],
++    ['components/child/project-card.php', [/sizes/]],
++    ['components/child/article-card.php', [/wp_get_attachment_image/, /sizes/]],
++    ['components/child/insights-archive.php', [/image_id/]],
++    ['components/child/project-single.php', [/fetchpriority/, /decoding/, /sizes/]],
++    ['single-service.php', [/fetchpriority/, /decoding/, /sizes/]],
++    ['single.php', [/fetchpriority/, /decoding/, /sizes/]],
++    ['functions.php', [/'strategy'\s*=>\s*'defer'/, /neora_child_preload_rtl_font/]],
++  ]) {
++    const src = fs.readFileSync(path.join(childRoot, rel), 'utf8');
++    for (const pat of patterns) {
++      assert.match(src, pat, `Expected ${pat} in ${rel}`);
++    }
++  }
++});
+diff --git a/themes/neora-theme/inc/Compat/SeoCompat.php b/themes/neora-theme/inc/Compat/SeoCompat.php
+index 4b09413..55de3e6 100644
+--- a/themes/neora-theme/inc/Compat/SeoCompat.php
++++ b/themes/neora-theme/inc/Compat/SeoCompat.php
+@@ -1,10 +1,11 @@
+ <?php
+ /**
+- * Neora Theme — SEO Plugin Compatibility Layer.
++ * Neora Theme — SEO Plugin Compatibility & Structured Metadata Layer.
+  *
+- * Prevents duplicate title, meta description, canonical, and OpenGraph markup
+- * when Yoast SEO, Rank Math, SEOPress, All in One SEO, or The SEO Framework
+- * is active, while offering clean fallback metadata when none is installed.
++ * Prevents duplicate title, meta description, canonical, hreflang, OpenGraph,
++ * and Schema.org markup when Yoast SEO, Rank Math, SEOPress, All in One SEO,
++ * or The SEO Framework is active, while providing comprehensive, filterable SEO
++ * tags and JSON-LD structured data when no dedicated SEO plugin is installed.
+  *
+  * @package NeoraTheme\Compat
+  */
+@@ -15,6 +16,12 @@ namespace NeoraTheme\Compat;
+ 
+ final class SeoCompat {
+ 
++	private LocaleContext $i18n;
++
++	public function __construct( ?LocaleContext $i18n = null ) {
++		$this->i18n = $i18n ?? new LocaleContext();
++	}
++
+ 	/**
+ 	 * Detect whether a dedicated SEO plugin manages document metadata.
+ 	 */
+@@ -46,7 +53,82 @@ final class SeoCompat {
+ 	}
+ 
+ 	/**
+-	 * Resolve fallback meta description text for singular posts or site front/home.
++	 * Determine whether the theme should output canonical links.
++	 */
++	public function should_emit_canonical(): bool {
++		$emit = ! $this->has_seo_plugin();
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$emit = (bool) apply_filters( 'neora_theme_emit_canonical', $emit );
++		}
++
++		return $emit;
++	}
++
++	/**
++	 * Determine whether the theme should output Open Graph and Twitter Card tags.
++	 */
++	public function should_emit_open_graph(): bool {
++		$emit = ! $this->has_seo_plugin();
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$emit = (bool) apply_filters( 'neora_theme_emit_open_graph', $emit );
++		}
++
++		return $emit;
++	}
++
++	/**
++	 * Determine whether the theme should output hreflang alternate links.
++	 *
++	 * Automatically yields to Polylang's frontend link emitter when active to avoid duplicate tags.
++	 */
++	public function should_emit_hreflang(): bool {
++		$emit = ! $this->has_seo_plugin();
++
++		$polylang_emits_links = class_exists( 'PLL_Frontend_Links' ) && function_exists( 'PLL' ) && is_object( PLL() ) && ! empty( PLL()->links );
++		if ( $polylang_emits_links ) {
++			$emit = false;
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$force = (bool) apply_filters( 'neora_theme_force_hreflang', false );
++			if ( $force && ! $this->has_seo_plugin() ) {
++				$emit = true;
++			}
++			$emit = (bool) apply_filters( 'neora_theme_emit_hreflang', $emit );
++		}
++
++		return $emit;
++	}
++
++	/**
++	 * Determine whether the theme should output Schema.org JSON-LD structured data.
++	 */
++	public function should_emit_schema(): bool {
++		$emit = ! $this->has_seo_plugin();
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$emit = (bool) apply_filters( 'neora_theme_emit_schema', $emit );
++		}
++
++		return $emit;
++	}
++
++	/**
++	 * Remove WordPress core singular rel_canonical when SeoCompat manages canonicals uniformly.
++	 */
++	public function maybe_suppress_core_canonical(): void {
++		if ( ! $this->should_emit_canonical() ) {
++			return;
++		}
++		if ( function_exists( 'has_action' ) && function_exists( 'remove_action' ) && false !== has_action( 'wp_head', 'rel_canonical' ) ) {
++			remove_action( 'wp_head', 'rel_canonical', 10 );
++		}
++	}
++
++	/**
++	 * Resolve fallback meta description text for singular posts, archives, or site front/home.
+ 	 */
+ 	public function get_fallback_meta_description(): string {
+ 		if ( ! $this->should_emit_meta_description() ) {
+@@ -62,6 +144,12 @@ final class SeoCompat {
+ 				$raw         = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $post->post_content ) : strip_tags( (string) $post->post_content );
+ 				$description = function_exists( 'wp_trim_words' ) ? wp_trim_words( $raw, 28, '...' ) : substr( trim( $raw ), 0, 160 );
+ 			}
++		} elseif ( function_exists( 'is_archive' ) && is_archive() && function_exists( 'get_the_archive_description' ) ) {
++			$raw_arch = (string) get_the_archive_description();
++			$stripped = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $raw_arch ) : strip_tags( $raw_arch );
++			if ( '' !== trim( $stripped ) ) {
++				$description = function_exists( 'wp_trim_words' ) ? wp_trim_words( $stripped, 28, '...' ) : substr( trim( $stripped ), 0, 160 );
++			}
+ 		}
+ 
+ 		if ( '' === trim( $description ) && function_exists( 'get_bloginfo' ) ) {
+@@ -77,6 +165,548 @@ final class SeoCompat {
+ 		return trim( $description );
+ 	}
+ 
++	/**
++	 * Resolve canonical URL for the current WordPress query context.
++	 */
++	public function get_canonical_url(): string {
++		if ( ! $this->should_emit_canonical() ) {
++			return '';
++		}
++
++		if ( ( function_exists( 'is_404' ) && is_404() ) || ( function_exists( 'is_search' ) && is_search() ) ) {
++			$filtered = function_exists( 'apply_filters' ) ? (string) apply_filters( 'neora_theme_seo_canonical_url', '' ) : '';
++			return trim( $filtered );
++		}
++
++		$url = '';
++
++		if ( function_exists( 'is_front_page' ) && is_front_page() ) {
++			if ( function_exists( 'pll_home_url' ) ) {
++				$url = (string) pll_home_url();
++			} elseif ( function_exists( 'home_url' ) ) {
++				$url = (string) home_url( '/' );
++			}
++		} elseif ( function_exists( 'is_singular' ) && is_singular() ) {
++			if ( function_exists( 'wp_get_canonical_url' ) ) {
++				$canon = wp_get_canonical_url();
++				if ( is_string( $canon ) ) {
++					$url = $canon;
++				}
++			}
++			if ( '' === $url && function_exists( 'get_permalink' ) ) {
++				$perma = get_permalink();
++				if ( is_string( $perma ) ) {
++					$url = $perma;
++				}
++			}
++		} elseif ( function_exists( 'is_home' ) && is_home() ) {
++			$posts_page = function_exists( 'get_option' ) ? (int) get_option( 'page_for_posts' ) : 0;
++			if ( $posts_page > 0 && function_exists( 'get_permalink' ) ) {
++				$url = (string) get_permalink( $posts_page );
++			} elseif ( function_exists( 'home_url' ) ) {
++				$url = (string) home_url( '/' );
++			}
++		} elseif ( function_exists( 'is_post_type_archive' ) && is_post_type_archive() && function_exists( 'get_post_type_archive_link' ) ) {
++			$pt = function_exists( 'get_query_var' ) ? get_query_var( 'post_type' ) : '';
++			if ( is_array( $pt ) ) {
++				$pt = reset( $pt );
++			}
++			if ( is_string( $pt ) && '' !== $pt ) {
++				$link = get_post_type_archive_link( $pt );
++				if ( is_string( $link ) ) {
++					$url = $link;
++				}
++			}
++		} elseif ( ( ( function_exists( 'is_tax' ) && is_tax() ) || ( function_exists( 'is_category' ) && is_category() ) || ( function_exists( 'is_tag' ) && is_tag() ) ) && function_exists( 'get_queried_object' ) && function_exists( 'get_term_link' ) ) {
++			$term = get_queried_object();
++			if ( is_object( $term ) ) {
++				$link = get_term_link( $term );
++				if ( is_string( $link ) ) {
++					$url = $link;
++				}
++			}
++		} elseif ( function_exists( 'is_author' ) && is_author() && function_exists( 'get_queried_object_id' ) && function_exists( 'get_author_posts_url' ) ) {
++			$author_id = (int) get_queried_object_id();
++			if ( $author_id > 0 ) {
++				$url = (string) get_author_posts_url( $author_id );
++			}
++		}
++
++		$paged = function_exists( 'get_query_var' ) ? (int) get_query_var( 'paged' ) : 0;
++		if ( $paged > 1 && function_exists( 'get_pagenum_link' ) && ! ( function_exists( 'is_singular' ) && is_singular() ) ) {
++			$paged_url = (string) get_pagenum_link( $paged );
++			if ( '' !== $paged_url ) {
++				$url = $paged_url;
++			}
++		}
++
++		if ( '' === $url && function_exists( 'home_url' ) ) {
++			$url = (string) home_url( '/' );
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$url = (string) apply_filters( 'neora_theme_seo_canonical_url', $url );
++		}
++
++		return trim( $url );
++	}
++
++	/**
++	 * Resolve normalized hreflang alternate entries via Polylang or filters.
++	 *
++	 * @return array<int, array{hreflang: string, href: string}>
++	 */
++	public function get_hreflang_links(): array {
++		$links        = [];
++		$default_href = '';
++		$default_slug = function_exists( 'pll_default_language' ) ? (string) pll_default_language( 'slug' ) : '';
++
++		if ( function_exists( 'pll_the_languages' ) ) {
++			$langs = pll_the_languages(
++				[
++					'raw'           => 1,
++					'hide_if_empty' => 0,
++				]
++			);
++			if ( is_array( $langs ) ) {
++				foreach ( $langs as $item ) {
++					if ( ! is_array( $item ) || empty( $item['url'] ) ) {
++						continue;
++					}
++					$raw_loc = (string) ( $item['locale'] ?? $item['slug'] ?? '' );
++					$tag     = $this->normalize_hreflang_tag( $raw_loc );
++					if ( '' === $tag ) {
++						continue;
++					}
++					$href    = (string) $item['url'];
++					$links[] = [
++						'hreflang' => $tag,
++						'href'     => $href,
++					];
++					$slug    = (string) ( $item['slug'] ?? '' );
++					if ( '' === $default_href && ( '' === $default_slug || $slug === $default_slug ) ) {
++						$default_href = $href;
++					}
++				}
++				if ( '' !== $default_href && count( $links ) > 1 ) {
++					$links[] = [
++						'hreflang' => 'x-default',
++						'href'     => $default_href,
++					];
++				}
++			}
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_seo_hreflang_links', $links );
++			if ( is_array( $filtered ) ) {
++				$links = $filtered;
++			}
++		}
++
++		return array_values(
++			array_filter(
++				$links,
++				static fn( $row ): bool => is_array( $row ) && ! empty( $row['hreflang'] ) && ! empty( $row['href'] )
++			)
++		);
++	}
++
++	/**
++	 * Resolve clean document title for Open Graph and Schema markup.
++	 */
++	public function get_document_title(): string {
++		$title = '';
++		if ( function_exists( 'wp_get_document_title' ) ) {
++			$title = trim( (string) wp_get_document_title() );
++		}
++		if ( '' === $title && function_exists( 'is_singular' ) && is_singular() && function_exists( 'single_post_title' ) ) {
++			$title = trim( (string) single_post_title( '', false ) );
++		}
++		if ( '' === $title && function_exists( 'get_bloginfo' ) ) {
++			$title = trim( (string) get_bloginfo( 'name', 'display' ) );
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$title = trim( (string) apply_filters( 'neora_theme_seo_title', $title ) );
++		}
++
++		return $title;
++	}
++
++	/**
++	 * Resolve primary SEO / social share image dimensions and alt text.
++	 *
++	 * @return array{url: string, width: int, height: int, alt: string}
++	 */
++	public function get_featured_image_data(): array {
++		$image = [
++			'url'    => '',
++			'width'  => 0,
++			'height' => 0,
++			'alt'    => '',
++		];
++
++		if ( function_exists( 'is_singular' ) && is_singular() && function_exists( 'get_queried_object_id' ) ) {
++			$post_id = (int) get_queried_object_id();
++			if ( $post_id > 0 && function_exists( 'get_post_thumbnail_id' ) ) {
++				$thumb_id = (int) get_post_thumbnail_id( $post_id );
++				if ( $thumb_id > 0 ) {
++					$image = $this->resolve_attachment_image_data( $thumb_id, 'large' );
++				}
++			}
++		}
++
++		if ( '' === $image['url'] && function_exists( 'get_theme_mod' ) ) {
++			$logo_id = (int) get_theme_mod( 'custom_logo', 0 );
++			if ( $logo_id > 0 ) {
++				$image = $this->resolve_attachment_image_data( $logo_id, 'full' );
++			}
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_seo_image', $image, $this );
++			if ( is_array( $filtered ) ) {
++				$image = [
++					'url'    => (string) ( $filtered['url'] ?? '' ),
++					'width'  => (int) ( $filtered['width'] ?? 0 ),
++					'height' => (int) ( $filtered['height'] ?? 0 ),
++					'alt'    => (string) ( $filtered['alt'] ?? '' ),
++				];
++			}
++		}
++
++		return $image;
++	}
++
++	/**
++	 * Collect Open Graph and Twitter social card properties.
++	 *
++	 * @return array<string, mixed>
++	 */
++	public function get_open_graph_data(): array {
++		if ( ! $this->should_emit_open_graph() ) {
++			return [];
++		}
++
++		$title       = $this->get_document_title();
++		$description = $this->get_fallback_meta_description();
++		$url         = $this->get_canonical_url();
++		$site_name   = function_exists( 'get_bloginfo' ) ? trim( (string) get_bloginfo( 'name', 'display' ) ) : '';
++		$locale      = $this->i18n->locale();
++		$og_type     = ( function_exists( 'is_singular' ) && is_singular( 'post' ) ) ? 'article' : 'website';
++		$image       = $this->get_featured_image_data();
++
++		$alternates = [];
++		if ( function_exists( 'pll_the_languages' ) ) {
++			$langs = pll_the_languages( [ 'raw' => 1, 'hide_if_empty' => 0 ] );
++			if ( is_array( $langs ) ) {
++				foreach ( $langs as $lang_row ) {
++					if ( is_array( $lang_row ) && empty( $lang_row['current_lang'] ) && ! empty( $lang_row['locale'] ) ) {
++						$alternates[] = str_replace( '-', '_', (string) $lang_row['locale'] );
++					}
++				}
++			}
++		}
++
++		$data = [
++			'og:type'             => $og_type,
++			'og:title'            => $title,
++			'og:description'      => $description,
++			'og:url'              => $url,
++			'og:site_name'        => $site_name,
++			'og:locale'           => str_replace( '-', '_', $locale ),
++			'og:locale:alternate' => array_values( array_unique( $alternates ) ),
++			'og:image'            => $image['url'],
++			'og:image:width'      => $image['width'] > 0 ? (string) $image['width'] : '',
++			'og:image:height'     => $image['height'] > 0 ? (string) $image['height'] : '',
++			'og:image:alt'        => $image['alt'],
++			'twitter:card'        => '' !== $image['url'] ? 'summary_large_image' : 'summary',
++			'twitter:title'       => $title,
++			'twitter:description' => $description,
++			'twitter:image'       => $image['url'],
++			'twitter:image:alt'   => $image['alt'],
++		];
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_seo_open_graph', $data, $this );
++			if ( is_array( $filtered ) ) {
++				$data = $filtered;
++			}
++		}
++
++		return $data;
++	}
++
++	/**
++	 * Build breadcrumb items for the active page/archive/singular view.
++	 *
++	 * @return array<int, array{name: string, url: string}>
++	 */
++	public function get_breadcrumbs(): array {
++		$home_url = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/';
++		if ( function_exists( 'pll_home_url' ) ) {
++			$pll_home = (string) pll_home_url();
++			if ( '' !== $pll_home ) {
++				$home_url = $pll_home;
++			}
++		}
++
++		$home_label = function_exists( '__' ) ? __( 'Home', 'neora-theme' ) : 'Home';
++		$items      = [
++			[
++				'name' => $home_label,
++				'url'  => $home_url,
++			],
++		];
++
++		if ( function_exists( 'is_front_page' ) && is_front_page() ) {
++			if ( function_exists( 'apply_filters' ) ) {
++				$filtered = apply_filters( 'neora_theme_seo_breadcrumbs', $items, $this );
++				if ( is_array( $filtered ) ) {
++					$items = $filtered;
++				}
++			}
++			return $items;
++		}
++
++		$current_url = $this->get_canonical_url();
++		if ( '' === $current_url ) {
++			$current_url = $home_url;
++		}
++
++		if ( function_exists( 'is_singular' ) && is_singular() && function_exists( 'get_queried_object' ) ) {
++			$post      = get_queried_object();
++			$post_type = is_object( $post ) && ! empty( $post->post_type ) ? (string) $post->post_type : 'post';
++
++			if ( ! in_array( $post_type, [ 'page', 'post' ], true ) && function_exists( 'get_post_type_object' ) && function_exists( 'get_post_type_archive_link' ) ) {
++				$pto          = get_post_type_object( $post_type );
++				$archive_link = get_post_type_archive_link( $post_type );
++				if ( is_object( $pto ) && is_string( $archive_link ) && '' !== $archive_link ) {
++					$items[] = [
++						'name' => (string) ( $pto->labels->name ?? $post_type ),
++						'url'  => $archive_link,
++					];
++				}
++			} elseif ( 'post' === $post_type && function_exists( 'get_option' ) ) {
++				$posts_page = (int) get_option( 'page_for_posts' );
++				if ( $posts_page > 0 && function_exists( 'get_permalink' ) && function_exists( 'get_the_title' ) ) {
++					$items[] = [
++						'name' => (string) get_the_title( $posts_page ),
++						'url'  => (string) get_permalink( $posts_page ),
++					];
++				}
++			}
++
++			$items[] = [
++				'name' => is_object( $post ) && ! empty( $post->post_title ) ? (string) $post->post_title : $this->get_document_title(),
++				'url'  => $current_url,
++			];
++		} elseif ( function_exists( 'is_post_type_archive' ) && is_post_type_archive() && function_exists( 'post_type_archive_title' ) ) {
++			$items[] = [
++				'name' => trim( (string) post_type_archive_title( '', false ) ),
++				'url'  => $current_url,
++			];
++		} elseif ( ( ( function_exists( 'is_tax' ) && is_tax() ) || ( function_exists( 'is_category' ) && is_category() ) || ( function_exists( 'is_tag' ) && is_tag() ) ) && function_exists( 'single_term_title' ) ) {
++			$items[] = [
++				'name' => trim( (string) single_term_title( '', false ) ),
++				'url'  => $current_url,
++			];
++		} elseif ( function_exists( 'is_home' ) && is_home() ) {
++			$items[] = [
++				'name' => function_exists( '__' ) ? __( 'Insights', 'neora-theme' ) : 'Insights',
++				'url'  => $current_url,
++			];
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_theme_seo_breadcrumbs', $items, $this );
++			if ( is_array( $filtered ) ) {
++				$items = $filtered;
++			}
++		}
++
++		return array_values(
++			array_filter(
++				$items,
++				static fn( $row ): bool => is_array( $row ) && ! empty( $row['name'] ) && ! empty( $row['url'] )
++			)
++		);
++	}
++
++	/**
++	 * Build Schema.org JSON-LD @graph payload for the current page.
++	 *
++	 * @return array<string, mixed>
++	 */
++	public function get_schema_graph(): array {
++		if ( ! $this->should_emit_schema() ) {
++			return [];
++		}
++
++		$home_url = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/';
++		if ( function_exists( 'pll_home_url' ) ) {
++			$pll_home = (string) pll_home_url();
++			if ( '' !== $pll_home ) {
++				$home_url = $pll_home;
++			}
++		}
++
++		$site_name   = function_exists( 'get_bloginfo' ) ? trim( (string) get_bloginfo( 'name', 'display' ) ) : 'Neora Studio';
++		$site_desc   = function_exists( 'get_bloginfo' ) ? trim( (string) get_bloginfo( 'description', 'display' ) ) : '';
++		$lang_tag    = $this->normalize_hreflang_tag( $this->i18n->locale() );
++		$page_url    = $this->get_canonical_url();
++		$page_url    = '' !== $page_url ? $page_url : $home_url;
++		$title       = $this->get_document_title();
++		$description = $this->get_fallback_meta_description();
++		$image       = $this->get_featured_image_data();
++
++		$org_id     = $home_url . '#organization';
++		$website_id = $home_url . '#website';
++		$webpage_id = $page_url . '#webpage';
++		$crumb_id   = $page_url . '#breadcrumb';
++
++		$organization = [
++			'@type' => 'Organization',
++			'@id'   => $org_id,
++			'name'  => '' !== $site_name ? $site_name : 'Neora Studio',
++			'url'   => $home_url,
++		];
++		if ( '' !== $site_desc ) {
++			$organization['description'] = $site_desc;
++		}
++		if ( function_exists( 'get_theme_mod' ) ) {
++			$logo_id = (int) get_theme_mod( 'custom_logo', 0 );
++			if ( $logo_id > 0 ) {
++				$logo_data = $this->resolve_attachment_image_data( $logo_id, 'full' );
++				if ( '' !== $logo_data['url'] ) {
++					$organization['logo'] = [
++						'@type' => 'ImageObject',
++						'url'   => $logo_data['url'],
++					];
++				}
++			}
++		}
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_org = apply_filters( 'neora_theme_seo_organization', $organization, $this );
++			if ( is_array( $filtered_org ) ) {
++				$organization = $filtered_org;
++			}
++		}
++
++		$website = [
++			'@type'      => 'WebSite',
++			'@id'        => $website_id,
++			'url'        => $home_url,
++			'name'       => $organization['name'],
++			'inLanguage' => $lang_tag,
++			'publisher'  => [ '@id' => $org_id ],
++		];
++
++		$is_archive_page = ( function_exists( 'is_archive' ) && is_archive() ) || ( function_exists( 'is_home' ) && is_home() );
++		$webpage         = [
++			'@type'      => $is_archive_page ? 'CollectionPage' : 'WebPage',
++			'@id'        => $webpage_id,
++			'url'        => $page_url,
++			'name'       => '' !== $title ? $title : $organization['name'],
++			'inLanguage' => $lang_tag,
++			'isPartOf'   => [ '@id' => $website_id ],
++		];
++		if ( '' !== $description ) {
++			$webpage['description'] = $description;
++		}
++		if ( '' !== $image['url'] ) {
++			$webpage['primaryImageOfPage'] = [
++				'@type' => 'ImageObject',
++				'url'   => $image['url'],
++			];
++		}
++
++		$graph       = [ $organization, $website ];
++		$breadcrumbs = $this->get_breadcrumbs();
++		if ( count( $breadcrumbs ) > 1 ) {
++			$webpage['breadcrumb'] = [ '@id' => $crumb_id ];
++			$list_items            = [];
++			foreach ( $breadcrumbs as $idx => $crumb ) {
++				$list_items[] = [
++					'@type'    => 'ListItem',
++					'position' => $idx + 1,
++					'name'     => $crumb['name'],
++					'item'     => $crumb['url'],
++				];
++			}
++			$graph[] = [
++				'@type'           => 'BreadcrumbList',
++				'@id'             => $crumb_id,
++				'itemListElement' => $list_items,
++			];
++		}
++
++		array_unshift( $graph, $webpage );
++
++		$entities = [];
++		if ( function_exists( 'is_singular' ) && is_singular( 'post' ) && function_exists( 'get_queried_object' ) ) {
++			$post = get_queried_object();
++			if ( is_object( $post ) ) {
++				$article = [
++					'@type'            => 'Article',
++					'@id'              => $page_url . '#article',
++					'headline'         => ! empty( $post->post_title ) ? (string) $post->post_title : $webpage['name'],
++					'description'      => $description,
++					'inLanguage'       => $lang_tag,
++					'mainEntityOfPage' => [ '@id' => $webpage_id ],
++					'publisher'        => [ '@id' => $org_id ],
++				];
++				if ( function_exists( 'get_the_date' ) ) {
++					$article['datePublished'] = (string) get_the_date( 'c', (int) ( $post->ID ?? 0 ) );
++				}
++				if ( function_exists( 'get_the_modified_date' ) ) {
++					$article['dateModified'] = (string) get_the_modified_date( 'c', (int) ( $post->ID ?? 0 ) );
++				}
++				if ( function_exists( 'get_the_author' ) ) {
++					$author_name = trim( (string) get_the_author() );
++					if ( '' !== $author_name ) {
++						$article['author'] = [
++							'@type' => 'Person',
++							'name'  => $author_name,
++						];
++					}
++				}
++				if ( '' !== $image['url'] ) {
++					$article['image'] = [ $image['url'] ];
++				}
++				$entities[] = $article;
++			}
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_entities = apply_filters( 'neora_theme_seo_schema_entities', $entities, $this );
++			if ( is_array( $filtered_entities ) ) {
++				$entities = $filtered_entities;
++			}
++		}
++
++		foreach ( $entities as $entity ) {
++			if ( is_array( $entity ) && ! empty( $entity['@type'] ) ) {
++				$graph[] = $entity;
++			}
++		}
++
++		$payload = [
++			'@context' => 'https://schema.org',
++			'@graph'   => $graph,
++		];
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_payload = apply_filters( 'neora_theme_seo_schema_graph', $payload, $this );
++			if ( is_array( $filtered_payload ) ) {
++				$payload = $filtered_payload;
++			}
++		}
++
++		return $payload;
++	}
++
+ 	/**
+ 	 * Output a safe meta description tag when no SEO plugin is present.
+ 	 */
+@@ -88,4 +718,160 @@ final class SeoCompat {
+ 
+ 		echo '<meta name="description" content="' . esc_attr( $description ) . '" />' . "\n";
+ 	}
++
++	/**
++	 * Output canonical <link> when no SEO plugin is active.
++	 */
++	public function render_canonical(): void {
++		$url = $this->get_canonical_url();
++		if ( '' === $url ) {
++			return;
++		}
++
++		echo '<link rel="canonical" href="' . esc_url( $url ) . '" />' . "\n";
++	}
++
++	/**
++	 * Output hreflang alternate links when active and not already emitted by Polylang.
++	 */
++	public function render_hreflang_links(): void {
++		if ( ! $this->should_emit_hreflang() ) {
++			return;
++		}
++
++		foreach ( $this->get_hreflang_links() as $entry ) {
++			echo '<link rel="alternate" hreflang="' . esc_attr( $entry['hreflang'] ) . '" href="' . esc_url( $entry['href'] ) . '" />' . "\n";
++		}
++	}
++
++	/**
++	 * Output Open Graph and Twitter social card meta tags when no SEO plugin is active.
++	 */
++	public function render_open_graph(): void {
++		$data = $this->get_open_graph_data();
++		if ( empty( $data ) ) {
++			return;
++		}
++
++		$og_props = [
++			'og:type',
++			'og:title',
++			'og:description',
++			'og:url',
++			'og:site_name',
++			'og:locale',
++			'og:image',
++			'og:image:width',
++			'og:image:height',
++			'og:image:alt',
++		];
++
++		foreach ( $og_props as $prop ) {
++			$val = isset( $data[ $prop ] ) ? trim( (string) $data[ $prop ] ) : '';
++			if ( '' === $val ) {
++				continue;
++			}
++			$escaped = ( 'og:url' === $prop || 'og:image' === $prop ) ? esc_url( $val ) : esc_attr( $val );
++			echo '<meta property="' . esc_attr( $prop ) . '" content="' . $escaped . '" />' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
++		}
++
++		if ( ! empty( $data['og:locale:alternate'] ) && is_array( $data['og:locale:alternate'] ) ) {
++			foreach ( $data['og:locale:alternate'] as $alt_loc ) {
++				$alt_val = trim( (string) $alt_loc );
++				if ( '' !== $alt_val ) {
++					echo '<meta property="og:locale:alternate" content="' . esc_attr( $alt_val ) . '" />' . "\n";
++				}
++			}
++		}
++
++		foreach ( [ 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:image:alt' ] as $name ) {
++			$val = isset( $data[ $name ] ) ? trim( (string) $data[ $name ] ) : '';
++			if ( '' === $val ) {
++				continue;
++			}
++			$escaped = ( 'twitter:image' === $name ) ? esc_url( $val ) : esc_attr( $val );
++			echo '<meta name="' . esc_attr( $name ) . '" content="' . $escaped . '" />' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
++		}
++	}
++
++	/**
++	 * Output structured Schema.org JSON-LD graph when no SEO plugin is active.
++	 */
++	public function render_schema_json_ld(): void {
++		$payload = $this->get_schema_graph();
++		if ( empty( $payload ) || empty( $payload['@graph'] ) ) {
++			return;
++		}
++
++		$flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
++		$json  = function_exists( 'wp_json_encode' )
++			? wp_json_encode( $payload, $flags )
++			: json_encode( $payload, $flags );
++
++		if ( ! is_string( $json ) || '' === $json ) {
++			return;
++		}
++
++		echo '<script type="application/ld+json">' . $json . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Encoded safely with JSON_HEX_TAG|JSON_HEX_AMP.
++	}
++
++	/**
++	 * Unified document head emitter hooked onto `wp_head`.
++	 */
++	public function render_document_head(): void {
++		$this->render_meta_description();
++		$this->render_canonical();
++		$this->render_hreflang_links();
++		$this->render_open_graph();
++		$this->render_schema_json_ld();
++	}
++
++	private function normalize_hreflang_tag( string $raw_locale ): string {
++		$clean = str_replace( '_', '-', trim( $raw_locale ) );
++		$parts = explode( '-', $clean );
++		if ( '' === $parts[0] ) {
++			return '';
++		}
++		if ( ! empty( $parts[1] ) ) {
++			return strtolower( $parts[0] ) . '-' . strtoupper( $parts[1] );
++		}
++		return strtolower( $parts[0] );
++	}
++
++	/**
++	 * Resolve image URL, dimensions, and alt attribute from an attachment ID.
++	 *
++	 * @return array{url: string, width: int, height: int, alt: string}
++	 */
++	private function resolve_attachment_image_data( int $attachment_id, string $size = 'large' ): array {
++		$result = [
++			'url'    => '',
++			'width'  => 0,
++			'height' => 0,
++			'alt'    => '',
++		];
++		if ( $attachment_id <= 0 ) {
++			return $result;
++		}
++
++		if ( function_exists( 'wp_get_attachment_image_src' ) ) {
++			$src = wp_get_attachment_image_src( $attachment_id, $size );
++			if ( is_array( $src ) && ! empty( $src[0] ) ) {
++				$result['url']    = (string) $src[0];
++				$result['width']  = (int) ( $src[1] ?? 0 );
++				$result['height'] = (int) ( $src[2] ?? 0 );
++			}
++		} elseif ( function_exists( 'wp_get_attachment_image_url' ) ) {
++			$url = wp_get_attachment_image_url( $attachment_id, $size );
++			if ( is_string( $url ) ) {
++				$result['url'] = $url;
++			}
++		}
++
++		if ( function_exists( 'get_post_meta' ) ) {
++			$result['alt'] = trim( (string) get_post_meta( $attachment_id, '_wp_attachment_image_alt', true ) );
++		}
++
++		return $result;
++	}
+ }
+diff --git a/themes/neora-theme/inc/Core/ThemeKernel.php b/themes/neora-theme/inc/Core/ThemeKernel.php
+index fc10a95..ef34112 100644
+--- a/themes/neora-theme/inc/Core/ThemeKernel.php
++++ b/themes/neora-theme/inc/Core/ThemeKernel.php
+@@ -66,7 +66,7 @@ final class ThemeKernel {
+ 		?ThemeMode $theme_mode = null
+ 	) {
+ 		$this->i18n          = $i18n ?? new LocaleContext();
+-		$this->seo           = $seo ?? new SeoCompat();
++		$this->seo           = $seo ?? new SeoCompat( $this->i18n );
+ 		$this->templates     = $templates ?? new TemplateLocator();
+ 		$this->assets        = $assets ?? new AssetManager( $this->i18n );
+ 		$this->design_system = $design_system ?? new DesignSystemEngine( $this->i18n );
+@@ -119,8 +119,9 @@ final class ThemeKernel {
+ 			add_action( 'neora_core_register_presentation_adapter', [ $this, 'register_core_presentation_adapter' ], 10 );
+ 			add_action( 'widgets_init', [ $this, 'register_sidebars' ], 10 );
+ 			add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ], 20 );
++			add_action( 'template_redirect', [ $this->seo, 'maybe_suppress_core_canonical' ], 10 );
+ 			add_action( 'wp_head', [ $this->theme_mode, 'render_head_bootstrap' ], 0 );
+-			add_action( 'wp_head', [ $this->seo, 'render_meta_description' ], 1 );
++			add_action( 'wp_head', [ $this->seo, 'render_document_head' ], 1 );
+ 			add_action( 'wp_head', [ $this->assets, 'render_module_preloads' ], 2 );
+ 		}
+ 
+diff --git a/themes/neora-theme/languages/fa_IR.l10n.php b/themes/neora-theme/languages/fa_IR.l10n.php
+index 9aa01fe..e789c58 100644
+--- a/themes/neora-theme/languages/fa_IR.l10n.php
++++ b/themes/neora-theme/languages/fa_IR.l10n.php
+@@ -47,5 +47,7 @@ return array (
+     'It seems we cannot find what you are looking for. Try another search.' => 'متاسفانه محتوای مورد نظر شما پیدا نشد. جست‌وجوی دیگری را امتحان کنید.',
+     '© %1$s %2$s' => '© %1$s %2$s',
+     'Menu' => 'منو',
++    'Home' => 'خانه',
++    'Insights' => 'نوشته‌ها',
+   ),
+ );
+diff --git a/themes/neora-theme/languages/fa_IR.mo b/themes/neora-theme/languages/fa_IR.mo
+index 9dd6d8d18eb4f3a5c2e6020d566f2ce90b824e1e..276223289e8386e11b68e54d6b92085dee879174 100644
+GIT binary patch
+delta 1052
+zcmYk*%}Z2K7{~F)W-1-uZ)tTkGfPJ+!$ocaGZ66w7232AtTvWHrZ~Bhnxb+tY9XS6
+zP#c9Q1woWT@?TIWLGEm%TqscxLKKLLzQ5@T9qu`wxpyAUdCqgsedq4F(G4d!X0%Fr
+zA^mBJSq=U;z(D&FFmv!L9>HH&gsDNZ3=CrqUc#eTk6hNykcu}^ab1{+1DK0XkSl6q
+zj0&8@dYr<8_ze%^Pvo*c44PmMLl`1R&+||VxTycbzSXFC>#z!2{QC!}gon^!eVgEi
+zCYZr|{D4|`6&1LS+SxYd;T~qAbI9x%mZ0u0qbk&liob!{X#^Gb3^m_tEWtU<V14_<
+zj}gkg;s4P`+6oxOT6~Y1_&2&3N;5l-rN|?@f?U?Xptx(OL_1Ll45H#*`S;`ako&h7
+z)gNK%shw9LIamWK<2KZSw^4DAQ475ApT9vRvV^L@XY9aDRQ%QSfALMIL^|*U_M+w;
+zPN)7_c$x?2@FP~>7M{c$-ir>~MLdhGsQ7+7jl;gPc!v8GEXEyFoWp^r!wTe)^&o||
+za=KcP-apA&0i9~tDY|wNrk|&4w@RptuBIe(=r{t&rb)FUz1RJw%2m>}A@-5nh+d~!
+zDc%3Dj1S2QZ!r|pb>Q}!N~2Fsjf9h>(}B`ERasT?EV?T2f76cj`qWenwF{&3f#uA`
+w-kwftx)<rb({(?xa5wlp=z4QrJTa7r8N+jL(VI!cHXprA#Ju>z^|ZCXUyIsd7ytkO
+
+delta 971
+zcmYk*%S%*I9Ki9P%`IPJsp(YXBOm1>7fG9@A__uUNr8*Nm_;ikXy?L(H2Eip2tpgd
+zjV@z034*zC<tii!DqFOQK-xq^Vc+ld5+3fopL5Ur?s@#qncv0rV&!vdvJ{jN?oRHR
+znuuGtdx8h$buOY6H}EX(VmE%lJRV{*=97pv>_V=%#-k3eqj7h!3CFPoALCd=C7w|^
+zNkbKDaRa$xn};9lU<2-D?fYnlU$ftTWFDdeHqqHA7SQ+m=ma043weTmKZ6Cvk9jH%
+zyo?5}peuQW?YM(y@FSkX@7a5D>L?>^X#5bmvfF6f1GK*>?88}f;Fq{Sme*`&{J6<9
+z4JhLse1WF=4Hj_^&*K4dMO}RaSG4djt^=LuRdfPl_#7Xh@$ayJ`^cE_6P@5+tT;eB
+z`89A9?eGTLK8_ANjb>mT%ea8XAE5ES(1G)f5f`u<{l0__Jb_p6DGuWjcHved`S&n=
+zqTv$$K|kmvPrX>moWy?K=dcG?(70{9hwqUqIyo?8Hs~fTgFHL9-FH{a&IRW+-7Y8S
+z`AZMi2vxU$GxWa<P;>PbC+P}YorluZTgYHqdNPmW0xW4}&_9%uHj|di+{2}`di2*b
+l1E$lJp3d4mK<=&k<{>q07rBQPKjb#6tI4;dx>o--_YbdCNb&#x
+
+diff --git a/themes/neora-theme/languages/fa_IR.po b/themes/neora-theme/languages/fa_IR.po
+index 3d6852d..baaf081 100644
+--- a/themes/neora-theme/languages/fa_IR.po
++++ b/themes/neora-theme/languages/fa_IR.po
+@@ -196,3 +196,12 @@ msgstr "© %1$s %2$s"
+ #: neora-workspace/themes/neora-theme/template-parts/site-header.php:47
+ msgid "Menu"
+ msgstr "منو"
++
++#: neora-workspace/themes/neora-theme/inc/Compat/SeoCompat.php:375
++msgid "Home"
++msgstr "خانه"
++
++#: neora-workspace/themes/neora-theme/inc/Compat/SeoCompat.php:431
++msgid "Insights"
++msgstr "نوشته‌ها"
++
+diff --git a/themes/neora-theme/languages/neora-theme.pot b/themes/neora-theme/languages/neora-theme.pot
+index 84ed276..41daff9 100644
+--- a/themes/neora-theme/languages/neora-theme.pot
++++ b/themes/neora-theme/languages/neora-theme.pot
+@@ -198,3 +198,12 @@ msgstr ""
+ #: neora-workspace/themes/neora-theme/template-parts/site-header.php:47
+ msgid "Menu"
+ msgstr ""
++
++#: neora-workspace/themes/neora-theme/inc/Compat/SeoCompat.php:375
++msgid "Home"
++msgstr ""
++
++#: neora-workspace/themes/neora-theme/inc/Compat/SeoCompat.php:431
++msgid "Insights"
++msgstr ""
++
+diff --git a/themes/neora-theme/tests/js/smoke.test.mjs b/themes/neora-theme/tests/js/smoke.test.mjs
+index c420965..5a048e6 100644
+--- a/themes/neora-theme/tests/js/smoke.test.mjs
++++ b/themes/neora-theme/tests/js/smoke.test.mjs
+@@ -479,3 +479,31 @@ test('Phase 4 parent theme supplies fa_IR translations, RTL Persian fonts, and l
+ 	ctrl.destroy();
+ });
+ 
++test('Phase 5 parent theme SeoCompat emits canonical, Open Graph, hreflang, and Schema.org graph safely', () => {
++	const seoPhp = fs.readFileSync(path.join(themeRoot, 'inc/Compat/SeoCompat.php'), 'utf8');
++	for (const symbol of [
++		'maybe_suppress_core_canonical',
++		'render_document_head',
++		'get_canonical_url',
++		'get_hreflang_links',
++		'get_open_graph_data',
++		'get_schema_graph',
++		'PLL_Frontend_Links',
++		'WPSEO_VERSION',
++		'BreadcrumbList',
++		'CollectionPage',
++	]) {
++		assert.equal(seoPhp.includes(symbol), true, `Missing ${symbol} in SeoCompat.php`);
++	}
++
++	const kernelPhp = fs.readFileSync(path.join(themeRoot, 'inc/Core/ThemeKernel.php'), 'utf8');
++	assert.match(kernelPhp, /template_redirect.*maybe_suppress_core_canonical/s);
++	assert.match(kernelPhp, /render_document_head/);
++
++	const phpTest = fs.readFileSync(path.join(themeRoot, 'tests/php/Phase2FoundationTest.php'), 'utf8');
++	assert.match(phpTest, /test_phase_5_seo_compat_emits_canonical_opengraph_hreflang_and_json_ld/);
++
++	const po = fs.readFileSync(path.join(themeRoot, 'languages/fa_IR.po'), 'utf8');
++	const body = po.slice(po.indexOf('\nmsgid '));
++	assert.equal(/\nmsgstr ""\n(?!")/m.test(body), false, 'Untranslated entry in neora-theme fa_IR.po');
++});
+diff --git a/themes/neora-theme/tests/php/Phase2FoundationTest.php b/themes/neora-theme/tests/php/Phase2FoundationTest.php
+index b04e251..51dc819 100644
+--- a/themes/neora-theme/tests/php/Phase2FoundationTest.php
++++ b/themes/neora-theme/tests/php/Phase2FoundationTest.php
+@@ -47,7 +47,8 @@ final class Phase2FoundationTest extends TestCase {
+ 		Actions\expectAdded( 'after_setup_theme' )->once();
+ 		Actions\expectAdded( 'widgets_init' )->once();
+ 		Actions\expectAdded( 'wp_enqueue_scripts' )->once();
+-		Actions\expectAdded( 'wp_head' )->twice();
++		Actions\expectAdded( 'template_redirect' )->once();
++		Actions\expectAdded( 'wp_head' )->times( 3 );
+ 
+ 		Filters\expectAdded( 'script_loader_tag' )->once();
+ 		Filters\expectAdded( 'language_attributes' )->once();
+@@ -300,7 +301,68 @@ final class Phase2FoundationTest extends TestCase {
+ 		$seo = new SeoCompat();
+ 		$this->assertTrue( $seo->has_seo_plugin() );
+ 		$this->assertFalse( $seo->should_emit_meta_description() );
++		$this->assertFalse( $seo->should_emit_canonical() );
++		$this->assertFalse( $seo->should_emit_open_graph() );
++		$this->assertFalse( $seo->should_emit_hreflang() );
++		$this->assertFalse( $seo->should_emit_schema() );
+ 		$this->assertSame( '', $seo->get_fallback_meta_description() );
++		$this->assertSame( [], $seo->get_open_graph_data() );
++		$this->assertSame( [], $seo->get_schema_graph() );
++	}
++
++	public function test_phase_5_seo_compat_emits_canonical_opengraph_hreflang_and_json_ld(): void {
++		Functions\when( 'is_404' )->justReturn( false );
++		Functions\when( 'is_search' )->justReturn( false );
++		Functions\when( 'is_front_page' )->justReturn( false );
++		Functions\when( 'is_singular' )->justReturn( true );
++		Functions\when( 'is_home' )->justReturn( false );
++		Functions\when( 'is_archive' )->justReturn( false );
++		Functions\when( 'home_url' )->justReturn( 'https://neorastudio.ir/' );
++		Functions\when( 'get_bloginfo' )->alias(
++			static fn( string $show ): string => 'name' === $show ? 'Neora Studio' : 'Independent digital design studio.'
++		);
++		Functions\when( 'wp_get_document_title' )->justReturn( 'Brand Identity System – Neora Studio' );
++		Functions\when( 'get_permalink' )->justReturn( 'https://neorastudio.ir/services/brand-identity/' );
++		Functions\when( 'wp_get_canonical_url' )->justReturn( 'https://neorastudio.ir/services/brand-identity/' );
++		Functions\when( 'get_queried_object' )->justReturn(
++			(object) [
++				'ID'           => 42,
++				'post_type'    => 'service',
++				'post_title'   => 'Brand Identity System',
++				'post_excerpt' => 'Distinctive identity and typography systems.',
++			]
++		);
++		Functions\when( 'get_queried_object_id' )->justReturn( 42 );
++		Functions\when( 'get_post_thumbnail_id' )->justReturn( 0 );
++		Functions\when( 'get_theme_mod' )->justReturn( 0 );
++		Functions\when( 'get_post_type_object' )->justReturn( (object) [ 'labels' => (object) [ 'name' => 'Services' ] ] );
++		Functions\when( 'get_post_type_archive_link' )->justReturn( 'https://neorastudio.ir/services/' );
++		Functions\when( 'is_rtl' )->justReturn( true );
++		Functions\when( 'get_locale' )->justReturn( 'fa_IR' );
++		Functions\when( 'pll_the_languages' )->justReturn(
++			[
++				'fa' => [ 'slug' => 'fa', 'locale' => 'fa_IR', 'url' => 'https://neorastudio.ir/fa/services/brand-identity/', 'current_lang' => true ],
++				'en' => [ 'slug' => 'en', 'locale' => 'en_US', 'url' => 'https://neorastudio.ir/en/services/brand-identity/', 'current_lang' => false ],
++			]
++		);
++		Functions\when( 'pll_default_language' )->justReturn( 'fa' );
++
++		$seo = new SeoCompat( new LocaleContext() );
++		ob_start();
++		$seo->render_document_head();
++		$head_html = (string) ob_get_clean();
++
++		$this->assertStringContainsString( '<meta name="description" content="Distinctive identity and typography systems." />', $head_html );
++		$this->assertStringContainsString( '<link rel="canonical" href="https://neorastudio.ir/services/brand-identity/" />', $head_html );
++		$this->assertStringContainsString( '<link rel="alternate" hreflang="fa-IR"', $head_html );
++		$this->assertStringContainsString( '<link rel="alternate" hreflang="x-default"', $head_html );
++		$this->assertStringContainsString( '<meta property="og:title" content="Brand Identity System – Neora Studio" />', $head_html );
++		$this->assertStringContainsString( '<meta property="og:locale" content="fa_IR" />', $head_html );
++		$this->assertStringContainsString( '<meta name="twitter:card" content="summary" />', $head_html );
++		$this->assertStringContainsString( '<script type="application/ld+json">', $head_html );
++		$this->assertStringContainsString( '"@type":"Organization"', $head_html );
++		$this->assertStringContainsString( '"@type":"WebSite"', $head_html );
++		$this->assertStringContainsString( '"@type":"BreadcrumbList"', $head_html );
+ 	}
+ 
+ 	private function remove_dir( string $dir ): void {
+-- 
+2.34.1
+

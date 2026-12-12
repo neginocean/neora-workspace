@@ -1353,6 +1353,314 @@ if ( ! function_exists( 'neora_child_register_polylang_copy_metas' ) ) {
 	}
 }
 
+if ( ! function_exists( 'neora_child_filter_seo_organization' ) ) {
+	/**
+	 * Enrich Schema.org Organization node with editable Neora Studio contact details.
+	 *
+	 * @param array<string, mixed> $org Existing Organization node.
+	 * @return array<string, mixed>
+	 */
+	function neora_child_filter_seo_organization( array $org ): array {
+		$info = neora_child_get_contact_info();
+		if ( ! empty( $info['email'] ) && is_string( $info['email'] ) && function_exists( 'is_email' ) && is_email( $info['email'] ) ) {
+			$org['email'] = 'mailto:' . $info['email'];
+		}
+		if ( ! empty( $info['phone'] ) && is_string( $info['phone'] ) ) {
+			$org['telephone'] = $info['phone'];
+		}
+		if ( ! empty( $info['location'] ) && is_string( $info['location'] ) ) {
+			$org['areaServed'] = $info['location'];
+		}
+		if ( ! empty( $info['socials'] ) && is_array( $info['socials'] ) ) {
+			$same_as = array_values(
+				array_filter(
+					array_map( 'strval', $info['socials'] ),
+					static fn( string $u ): bool => '' !== trim( $u )
+				)
+			);
+			if ( ! empty( $same_as ) ) {
+				$org['sameAs'] = $same_as;
+			}
+		}
+		return $org;
+	}
+}
+
+if ( ! function_exists( 'neora_child_filter_seo_image' ) ) {
+	/**
+	 * Supply CoverImageHelper social/OG image dimensions for Service & Portfolio detail pages.
+	 *
+	 * @param array{url: string, width: int, height: int, alt: string} $image Existing SEO image data.
+	 * @return array{url: string, width: int, height: int, alt: string}
+	 */
+	function neora_child_filter_seo_image( array $image ): array {
+		if ( ! function_exists( 'is_singular' ) || ! is_singular() || ! function_exists( 'get_queried_object_id' ) ) {
+			return $image;
+		}
+		$post_id = (int) get_queried_object_id();
+		if ( $post_id <= 0 ) {
+			return $image;
+		}
+
+		$post_type = function_exists( 'get_post_type' ) ? (string) get_post_type( $post_id ) : '';
+		if ( ! in_array( $post_type, [ 'service', 'neora_portfolio' ], true ) ) {
+			return $image;
+		}
+
+		$cover = neora_child_get_post_cover_data( $post_id, $post_type, 'large' );
+		if ( $cover['cover_id'] > 0 && function_exists( 'wp_get_attachment_image_src' ) ) {
+			$src = wp_get_attachment_image_src( $cover['cover_id'], 'large' );
+			if ( is_array( $src ) && ! empty( $src[0] ) ) {
+				$alt = function_exists( 'get_post_meta' ) ? trim( (string) get_post_meta( $cover['cover_id'], '_wp_attachment_image_alt', true ) ) : '';
+				if ( '' === $alt && function_exists( 'get_the_title' ) ) {
+					$alt = trim( (string) get_the_title( $post_id ) );
+				}
+				return [
+					'url'    => (string) $src[0],
+					'width'  => (int) ( $src[1] ?? 0 ),
+					'height' => (int) ( $src[2] ?? 0 ),
+					'alt'    => $alt,
+				];
+			}
+		} elseif ( '' !== $cover['image_url'] ) {
+			$image['url'] = $cover['image_url'];
+			if ( '' === $image['alt'] && function_exists( 'get_the_title' ) ) {
+				$image['alt'] = trim( (string) get_the_title( $post_id ) );
+			}
+		}
+
+		return $image;
+	}
+}
+
+if ( ! function_exists( 'neora_child_filter_seo_canonical_url' ) ) {
+	/**
+	 * Preserve active ?study= query parameter on concept-study project template canonicals.
+	 */
+	function neora_child_filter_seo_canonical_url( string $url ): string {
+		if ( '' === $url || ! function_exists( 'is_page_template' ) || ! is_page_template( 'page-templates/template-neora-project.php' ) ) {
+			return $url;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$raw_study = isset( $_GET['study'] ) && is_scalar( $_GET['study'] ) ? sanitize_key( (string) wp_unslash( $_GET['study'] ) ) : '';
+		if ( '' === $raw_study ) {
+			return $url;
+		}
+		$studies = neora_child_get_studio_studies();
+		if ( isset( $studies[ $raw_study ] ) && function_exists( 'add_query_arg' ) ) {
+			return (string) add_query_arg( 'study', $raw_study, $url );
+		}
+		return $url;
+	}
+}
+
+if ( ! function_exists( 'neora_child_filter_seo_description' ) ) {
+	/**
+	 * Populate SEO meta description from Service summary or Portfolio case-study subtitle when empty.
+	 */
+	function neora_child_filter_seo_description( string $description ): string {
+		if ( '' !== trim( $description ) || ! function_exists( 'is_singular' ) || ! is_singular() ) {
+			return $description;
+		}
+		$post_id = function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0;
+		if ( $post_id <= 0 ) {
+			return $description;
+		}
+
+		$post_type = function_exists( 'get_post_type' ) ? (string) get_post_type( $post_id ) : '';
+		if ( 'service' === $post_type ) {
+			$srv = neora_child_get_service_context( $post_id );
+			if ( ! empty( $srv['summary'] ) ) {
+				return (string) $srv['summary'];
+			}
+		} elseif ( 'neora_portfolio' === $post_type || ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-project.php' ) ) ) {
+			$proj = neora_child_get_project_context( $post_id );
+			if ( ! empty( $proj['subtitle'] ) ) {
+				return (string) $proj['subtitle'];
+			}
+		}
+
+		return $description;
+	}
+}
+
+if ( ! function_exists( 'neora_child_filter_seo_breadcrumbs' ) ) {
+	/**
+	 * Ensure Service, Portfolio, and taxonomy archives expose accurate BreadcrumbList trails.
+	 *
+	 * @param array<int, array{name: string, url: string}> $crumbs Existing crumbs.
+	 * @return array<int, array{name: string, url: string}>
+	 */
+	function neora_child_filter_seo_breadcrumbs( array $crumbs ): array {
+		if ( empty( $crumbs ) || ! function_exists( 'is_singular' ) ) {
+			return $crumbs;
+		}
+		$home_crumb = $crumbs[0];
+
+		if ( function_exists( 'is_tax' ) && is_tax( 'service_category' ) && function_exists( 'single_term_title' ) ) {
+			$term_title = trim( (string) single_term_title( '', false ) );
+			if ( '' !== $term_title ) {
+				return [
+					$home_crumb,
+					[
+						'name' => __( 'Services', 'neora-studio' ),
+						'url'  => neora_child_get_services_archive_url(),
+					],
+					[
+						'name' => $term_title,
+						'url'  => neora_child_get_services_archive_url(),
+					],
+				];
+			}
+		}
+
+		if ( function_exists( 'is_tax' ) && is_tax( 'portfolio_category' ) && function_exists( 'single_term_title' ) ) {
+			$term_title = trim( (string) single_term_title( '', false ) );
+			if ( '' !== $term_title ) {
+				return [
+					$home_crumb,
+					[
+						'name' => __( 'Portfolio', 'neora-studio' ),
+						'url'  => neora_child_get_portfolio_archive_url(),
+					],
+					[
+						'name' => $term_title,
+						'url'  => neora_child_get_portfolio_archive_url(),
+					],
+				];
+			}
+		}
+
+		if ( is_singular( 'service' ) ) {
+			$post_id = (int) get_queried_object_id();
+			return [
+				$home_crumb,
+				[
+					'name' => __( 'Services', 'neora-studio' ),
+					'url'  => neora_child_get_services_archive_url(),
+				],
+				[
+					'name' => (string) get_the_title( $post_id ),
+					'url'  => (string) get_permalink( $post_id ),
+				],
+			];
+		}
+
+		if ( is_singular( 'neora_portfolio' ) || ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-project.php' ) ) ) {
+			$post_id = (int) get_queried_object_id();
+			$proj    = neora_child_get_project_context( $post_id );
+			$url     = neora_child_filter_seo_canonical_url( $post_id > 0 ? (string) get_permalink( $post_id ) : neora_child_get_portfolio_archive_url() );
+			return [
+				$home_crumb,
+				[
+					'name' => __( 'Portfolio', 'neora-studio' ),
+					'url'  => neora_child_get_portfolio_archive_url(),
+				],
+				[
+					'name' => (string) ( $proj['title'] ?? get_the_title( $post_id ) ),
+					'url'  => $url,
+				],
+			];
+		}
+
+		return $crumbs;
+	}
+}
+
+if ( ! function_exists( 'neora_child_filter_seo_schema_entities' ) ) {
+	/**
+	 * Emit Service, CreativeWork, AboutPage, and ContactPage Schema.org nodes via parent SeoCompat.
+	 *
+	 * @param array<int, array<string, mixed>> $entities Existing schema entities.
+	 * @param object                           $seo      Parent SeoCompat instance.
+	 * @return array<int, array<string, mixed>>
+	 */
+	function neora_child_filter_seo_schema_entities( array $entities, object $seo ): array {
+		if ( ! function_exists( 'is_singular' ) || ! is_singular() ) {
+			return $entities;
+		}
+
+		$home_url = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/';
+		if ( function_exists( 'pll_home_url' ) ) {
+			$pll_home = (string) pll_home_url();
+			if ( '' !== $pll_home ) {
+				$home_url = $pll_home;
+			}
+		}
+
+		$page_url = method_exists( $seo, 'get_canonical_url' ) ? (string) $seo->get_canonical_url() : $home_url;
+		$org_ref  = [ '@id' => $home_url . '#organization' ];
+		$post_id  = function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0;
+
+		if ( is_singular( 'service' ) && $post_id > 0 ) {
+			$srv  = neora_child_get_service_context( $post_id );
+			$node = [
+				'@type'       => 'Service',
+				'@id'         => $page_url . '#service',
+				'name'        => (string) ( $srv['title'] ?? '' ),
+				'url'         => $page_url,
+				'provider'    => $org_ref,
+			];
+			if ( ! empty( $srv['summary'] ) ) {
+				$node['description'] = (string) $srv['summary'];
+			}
+			if ( ! empty( $srv['categories'][0]['name'] ) ) {
+				$node['serviceType'] = (string) $srv['categories'][0]['name'];
+			}
+			if ( ! empty( $srv['image_url'] ) ) {
+				$node['image'] = (string) $srv['image_url'];
+			}
+			if ( ! empty( $srv['deliverables'] ) && is_array( $srv['deliverables'] ) ) {
+				$node['serviceOutput'] = implode( ', ', array_slice( array_map( 'strval', $srv['deliverables'] ), 0, 5 ) );
+			}
+			$entities[] = $node;
+		} elseif ( is_singular( 'neora_portfolio' ) || ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-project.php' ) ) ) {
+			$proj = neora_child_get_project_context( $post_id );
+			$node = [
+				'@type'   => 'CreativeWork',
+				'@id'     => $page_url . '#creativework',
+				'name'    => (string) ( $proj['title'] ?? '' ),
+				'url'     => $page_url,
+				'creator' => $org_ref,
+			];
+			if ( ! empty( $proj['subtitle'] ) ) {
+				$node['description'] = (string) $proj['subtitle'];
+			}
+			if ( ! empty( $proj['sector'] ) ) {
+				$node['genre'] = (string) $proj['sector'];
+			}
+			if ( ! empty( $proj['year'] ) && preg_match( '/\d{4}/', (string) $proj['year'], $ym ) ) {
+				$node['copyrightYear'] = $ym[0];
+			}
+			if ( ! empty( $proj['deliverables'] ) && is_array( $proj['deliverables'] ) ) {
+				$node['keywords'] = implode( ', ', array_slice( array_map( 'strval', $proj['deliverables'] ), 0, 6 ) );
+			}
+			if ( ! empty( $proj['image_url'] ) ) {
+				$node['image'] = (string) $proj['image_url'];
+			}
+			$entities[] = $node;
+		} elseif ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-about.php' ) ) {
+			$entities[] = [
+				'@type' => 'AboutPage',
+				'@id'   => $page_url . '#aboutpage',
+				'url'   => $page_url,
+				'name'  => (string) get_the_title( $post_id ),
+				'about' => $org_ref,
+			];
+		} elseif ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-contact.php' ) ) {
+			$entities[] = [
+				'@type'      => 'ContactPage',
+				'@id'        => $page_url . '#contactpage',
+				'url'        => $page_url,
+				'name'       => (string) get_the_title( $post_id ),
+				'mainEntity' => $org_ref,
+			];
+		}
+
+		return $entities;
+	}
+}
+
 add_action( 'customize_register', 'neora_child_register_customizer', 10 );
 add_action( 'add_meta_boxes', 'neora_child_register_project_metabox', 10 );
 add_action( 'add_meta_boxes_service', 'neora_child_register_service_metabox', 10 );
@@ -1362,3 +1670,9 @@ add_action( 'admin_post_neora_child_contact', 'neora_child_handle_contact_submis
 add_action( 'admin_post_nopriv_neora_child_contact', 'neora_child_handle_contact_submission' );
 add_filter( 'neora_polylang_strings', 'neora_child_register_polylang_strings', 10 );
 add_filter( 'neora_polylang_copy_metas', 'neora_child_register_polylang_copy_metas', 10 );
+add_filter( 'neora_theme_seo_organization', 'neora_child_filter_seo_organization', 10 );
+add_filter( 'neora_theme_seo_image', 'neora_child_filter_seo_image', 10 );
+add_filter( 'neora_theme_seo_canonical_url', 'neora_child_filter_seo_canonical_url', 10 );
+add_filter( 'neora_theme_fallback_meta_description', 'neora_child_filter_seo_description', 10 );
+add_filter( 'neora_theme_seo_breadcrumbs', 'neora_child_filter_seo_breadcrumbs', 10 );
+add_filter( 'neora_theme_seo_schema_entities', 'neora_child_filter_seo_schema_entities', 10, 2 );

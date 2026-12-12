@@ -137,15 +137,17 @@ if ( $has_media ) {
 							'full',
 							false,
 							[
-								'class'    => 'ns-project-showcase__img',
-								'loading'  => 'eager',
-								'decoding' => 'async',
-								'alt'      => (string) ( $project['title'] ?? '' ),
+								'class'         => 'ns-project-showcase__img',
+								'loading'       => 'eager',
+								'fetchpriority' => 'high',
+								'decoding'      => 'async',
+								'sizes'         => '(max-width: 1180px) 94vw, 1120px',
+								'alt'           => (string) ( $project['title'] ?? '' ),
 							]
 						);
 						?>
 					<?php elseif ( '' !== $image_url ) : ?>
-						<img class="ns-project-showcase__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( (string) ( $project['title'] ?? '' ) ); ?>" />
+						<img class="ns-project-showcase__img" src="<?php echo esc_url( $image_url ); ?>" alt="<?php echo esc_attr( (string) ( $project['title'] ?? '' ) ); ?>" decoding="async" fetchpriority="high" />
 					<?php elseif ( $is_study ) : ?>
 						<div class="ns-project-art" aria-hidden="true">
 							<?php if ( 'atelier' === ( $project['visual'] ?? '' ) ) : ?>
@@ -221,6 +223,7 @@ if ( $has_media ) {
 												'class'    => 'ns-project-gallery__img',
 												'loading'  => 'lazy',
 												'decoding' => 'async',
+												'sizes'    => '(max-width: 720px) 94vw, 480px',
 											]
 										);
 										?>

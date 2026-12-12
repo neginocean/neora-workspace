@@ -70,6 +70,7 @@ if ( $has_media ) {
 					'class'    => 'ns-project__img',
 					'loading'  => 'lazy',
 					'decoding' => 'async',
+					'sizes'    => '(max-width: 640px) 100vw, (max-width: 1120px) 50vw, 42vw',
 					'alt'      => $title,
 				]
 			);

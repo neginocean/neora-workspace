@@ -155,15 +155,17 @@ $ns_contact_url = function_exists( 'neora_child_get_page_url_by_template' )
 								'full',
 								false,
 								[
-									'class'    => 'ns-project-showcase__img',
-									'loading'  => 'eager',
-									'decoding' => 'async',
-									'alt'      => (string) ( $ns_service['title'] ?? get_the_title() ),
+									'class'         => 'ns-project-showcase__img',
+									'loading'       => 'eager',
+									'fetchpriority' => 'high',
+									'decoding'      => 'async',
+									'sizes'         => '(max-width: 1180px) 94vw, 1120px',
+									'alt'           => (string) ( $ns_service['title'] ?? get_the_title() ),
 								]
 							);
 							?>
 						<?php else : ?>
-							<img class="ns-project-showcase__img" src="<?php echo esc_url( $ns_image_url ); ?>" alt="<?php echo esc_attr( (string) ( $ns_service['title'] ?? get_the_title() ) ); ?>" />
+							<img class="ns-project-showcase__img" src="<?php echo esc_url( $ns_image_url ); ?>" alt="<?php echo esc_attr( (string) ( $ns_service['title'] ?? get_the_title() ) ); ?>" decoding="async" fetchpriority="high" />
 						<?php endif; ?>
 					</div>
 				<?php endif; ?>
@@ -223,6 +225,7 @@ $ns_contact_url = function_exists( 'neora_child_get_page_url_by_template' )
 													'class'    => 'ns-project-gallery__img',
 													'loading'  => 'lazy',
 													'decoding' => 'async',
+													'sizes'    => '(max-width: 720px) 94vw, 480px',
 												]
 											);
 											?>

@@ -479,3 +479,66 @@ test('Phase 4 parent theme supplies fa_IR translations, RTL Persian fonts, and l
 	ctrl.destroy();
 });
 
+test('Phase 5 parent theme SeoCompat emits canonical, Open Graph, hreflang, and Schema.org graph safely', () => {
+	const seoPhp = fs.readFileSync(path.join(themeRoot, 'inc/Compat/SeoCompat.php'), 'utf8');
+	for (const symbol of [
+		'maybe_suppress_core_canonical',
+		'render_document_head',
+		'get_canonical_url',
+		'get_hreflang_links',
+		'get_open_graph_data',
+		'get_schema_graph',
+		'PLL_Frontend_Links',
+		'WPSEO_VERSION',
+		'BreadcrumbList',
+		'CollectionPage',
+	]) {
+		assert.equal(seoPhp.includes(symbol), true, `Missing ${symbol} in SeoCompat.php`);
+	}
+
+	const kernelPhp = fs.readFileSync(path.join(themeRoot, 'inc/Core/ThemeKernel.php'), 'utf8');
+	assert.match(kernelPhp, /template_redirect.*maybe_suppress_core_canonical/s);
+	assert.match(kernelPhp, /render_document_head/);
+
+	const phpTest = fs.readFileSync(path.join(themeRoot, 'tests/php/Phase2FoundationTest.php'), 'utf8');
+	assert.match(phpTest, /test_phase_5_seo_compat_emits_canonical_opengraph_hreflang_and_json_ld/);
+
+	const po = fs.readFileSync(path.join(themeRoot, 'languages/fa_IR.po'), 'utf8');
+	const body = po.slice(po.indexOf('\nmsgid '));
+	assert.equal(/\nmsgstr ""\n(?!")/m.test(body), false, 'Untranslated entry in neora-theme fa_IR.po');
+});
+
+test('Phase 6 QA verifies complete template hierarchy, contrast ratios, SEO guards, and Vite manifest', () => {
+	for (const rel of ['index.php', 'archive.php', 'single.php', 'page.php', '404.php', 'search.php']) {
+		assert.equal(fs.existsSync(path.join(themeRoot, rel)), true, `Missing template ${rel}`);
+	}
+
+	const seoPhp = fs.readFileSync(path.join(themeRoot, 'inc/Compat/SeoCompat.php'), 'utf8');
+	for (const guard of ['WPSEO_VERSION', 'RANK_MATH_VERSION', 'SEOPRESS_VERSION', 'AIOSEO_VERSION', 'THE_SEO_FRAMEWORK_VERSION', 'PLL_Frontend_Links']) {
+		assert.equal(seoPhp.includes(guard), true, `Missing SEO guard ${guard}`);
+	}
+
+	const tokens = JSON.parse(fs.readFileSync(path.join(themeRoot, 'design-system/tokens.default.json'), 'utf8'));
+	const lum = (hex) => {
+		const [r, g, b] = [1, 3, 5].map((i) => {
+			const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+			return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+		});
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
+	const contrast = (a, b) => {
+		const la = lum(a);
+		const lb = lum(b);
+		return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+	};
+	const dark = tokens.themes?.dark || {};
+	assert.ok(contrast(dark['color-text'], dark['color-surface']) >= 7.0, 'Parent dark text contrast must meet WCAG AAA');
+	assert.ok(contrast(dark['color-text-muted'], dark['color-surface']) >= 4.5, 'Parent dark muted contrast must meet WCAG AA');
+	assert.ok(contrast(dark['color-primary'], dark['color-surface']) >= 4.5, 'Parent dark primary contrast must meet WCAG AA');
+
+	const manifestPath = path.join(themeRoot, 'dist/.vite/manifest.json');
+	assert.equal(fs.existsSync(manifestPath), true, 'Missing Vite manifest for neora-theme');
+	const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+	assert.ok(manifest['src/main.js']?.file, 'Missing main JS bundle in manifest');
+	assert.ok(manifest['src/styles/main.css']?.file, 'Missing main CSS bundle in manifest');
+});

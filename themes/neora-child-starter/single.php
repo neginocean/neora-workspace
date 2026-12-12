@@ -55,7 +55,18 @@ if ( get_option( 'page_for_posts' ) ) {
 			<div class="ns-container ns-article-container">
 				<?php if ( has_post_thumbnail() ) : ?>
 					<figure class="ns-article-cover">
-						<?php the_post_thumbnail( 'large', [ 'class' => 'ns-article-cover__img' ] ); ?>
+						<?php
+						the_post_thumbnail(
+							'large',
+							[
+								'class'         => 'ns-article-cover__img',
+								'loading'       => 'eager',
+								'fetchpriority' => 'high',
+								'decoding'      => 'async',
+								'sizes'         => '(max-width: 960px) 94vw, 860px',
+							]
+						);
+						?>
 					</figure>
 				<?php endif; ?>
 

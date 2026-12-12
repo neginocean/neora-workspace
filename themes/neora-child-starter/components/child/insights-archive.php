@@ -90,7 +90,8 @@ $ns_post_count = $ns_query instanceof WP_Query ? (int) $ns_query->found_posts : 
 						$ns_pid   = (int) get_the_ID();
 						$ns_cats  = get_the_category( $ns_pid );
 						$ns_cname = ( is_array( $ns_cats ) && ! empty( $ns_cats[0]->name ) ) ? (string) $ns_cats[0]->name : __( 'Insights', 'neora-studio' );
-						$ns_img   = get_the_post_thumbnail_url( $ns_pid, 'medium_large' );
+						$ns_img    = get_the_post_thumbnail_url( $ns_pid, 'medium_large' );
+						$ns_img_id = function_exists( 'get_post_thumbnail_id' ) ? (int) get_post_thumbnail_id( $ns_pid ) : 0;
 
 						echo neora_theme_render_component(
 							'child/article-card',
@@ -101,6 +102,7 @@ $ns_post_count = $ns_query instanceof WP_Query ? (int) $ns_query->found_posts : 
 								'date'      => (string) get_the_date(),
 								'read_time' => neora_child_estimate_reading_time( $ns_pid ),
 								'href'      => (string) get_permalink(),
+								'image_id'  => $ns_img_id,
 								'image_url' => is_string( $ns_img ) ? $ns_img : '',
 							]
 						);

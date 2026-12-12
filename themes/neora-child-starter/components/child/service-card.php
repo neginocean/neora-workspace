@@ -57,6 +57,7 @@ $tag_close = $is_linked ? '</a>' : '</article>';
 						'class'    => 'ns-service__img',
 						'loading'  => 'lazy',
 						'decoding' => 'async',
+						'sizes'    => '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw',
 						'alt'      => '' !== $title ? $title : __( 'Service cover', 'neora-studio' ),
 					]
 				);

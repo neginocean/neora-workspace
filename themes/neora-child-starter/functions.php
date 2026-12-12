@@ -128,7 +128,10 @@ if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
 				NEORA_CHILD_URI . '/dist/' . ltrim( $js_rel, '/' ),
 				[],
 				is_readable( $path ) ? (string) filemtime( $path ) : NEORA_CHILD_VERSION,
-				true
+				[
+					'in_footer' => true,
+					'strategy'  => 'defer',
+				]
 			);
 			if ( function_exists( 'wp_localize_script' ) ) {
 				wp_localize_script(
@@ -150,8 +153,26 @@ if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
 	}
 }
 
+if ( ! function_exists( 'neora_child_preload_rtl_font' ) ) {
+	/**
+	 * Preload self-hosted Vazirmatn WOFF2 on Persian / RTL requests to avoid FOUT.
+	 */
+	function neora_child_preload_rtl_font(): void {
+		if ( ! function_exists( 'is_rtl' ) || ! is_rtl() ) {
+			return;
+		}
+		$fonts = glob( NEORA_CHILD_DIR . '/dist/assets/Vazirmatn*.woff2' );
+		if ( ! is_array( $fonts ) || empty( $fonts[0] ) ) {
+			return;
+		}
+		$font_url = NEORA_CHILD_URI . '/dist/assets/' . basename( (string) $fonts[0] );
+		echo '<link rel="preload" as="font" type="font/woff2" href="' . esc_url( $font_url ) . '" crossorigin="anonymous" />' . "\n";
+	}
+}
+
 add_action( 'after_setup_theme', 'neora_child_setup_textdomain', 12 );
 add_action( 'pll_language_defined', 'neora_child_sync_polylang_textdomain', 10 );
 add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
 add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_shortcodes', 10 );
 add_action( 'wp_enqueue_scripts', 'neora_child_enqueue_assets', 30 );
+add_action( 'wp_head', 'neora_child_preload_rtl_font', 3 );

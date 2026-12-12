@@ -1794,7 +1794,7 @@ msgstr "شروع پروژه"
 #: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:95
 #: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:189
 #: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:235
-msgid "Account"
+msgid "Client Portal"
 msgstr "حساب کاربری"
 
 #: neora-workspace/themes/neora-child-starter/template-parts/site-footer.php:100

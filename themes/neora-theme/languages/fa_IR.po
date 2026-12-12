@@ -196,3 +196,30 @@ msgstr "© %1$s %2$s"
 #: neora-workspace/themes/neora-theme/template-parts/site-header.php:47
 msgid "Menu"
 msgstr "منو"
+
+#: neora-workspace/themes/neora-theme/inc/Compat/SeoCompat.php:375
+msgid "Home"
+msgstr "خانه"
+
+#: neora-workspace/themes/neora-theme/inc/Compat/SeoCompat.php:431
+msgid "Insights"
+msgstr "نوشته‌ها"
+
+#: neora-workspace/themes/neora-theme/404.php:20
+msgid "Page not found"
+msgstr "صفحه پیدا نشد"
+
+#: neora-workspace/themes/neora-theme/404.php:21
+msgid "The requested page could not be found."
+msgstr "صفحه درخواستی یافت نشد."
+
+#: neora-workspace/themes/neora-theme/404.php:31
+msgid "Back to home"
+msgstr "بازگشت به خانه"
+
+#. translators: %s: search query string.
+#: neora-workspace/themes/neora-theme/search.php:22
+#, php-format
+msgid "Search results for: %s"
+msgstr "نتایج جست‌وجو برای: %s"
+

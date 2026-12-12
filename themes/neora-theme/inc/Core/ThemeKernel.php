@@ -66,7 +66,7 @@ final class ThemeKernel {
 		?ThemeMode $theme_mode = null
 	) {
 		$this->i18n          = $i18n ?? new LocaleContext();
-		$this->seo           = $seo ?? new SeoCompat();
+		$this->seo           = $seo ?? new SeoCompat( $this->i18n );
 		$this->templates     = $templates ?? new TemplateLocator();
 		$this->assets        = $assets ?? new AssetManager( $this->i18n );
 		$this->design_system = $design_system ?? new DesignSystemEngine( $this->i18n );
@@ -119,8 +119,9 @@ final class ThemeKernel {
 			add_action( 'neora_core_register_presentation_adapter', [ $this, 'register_core_presentation_adapter' ], 10 );
 			add_action( 'widgets_init', [ $this, 'register_sidebars' ], 10 );
 			add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ], 20 );
+			add_action( 'template_redirect', [ $this->seo, 'maybe_suppress_core_canonical' ], 10 );
 			add_action( 'wp_head', [ $this->theme_mode, 'render_head_bootstrap' ], 0 );
-			add_action( 'wp_head', [ $this->seo, 'render_meta_description' ], 1 );
+			add_action( 'wp_head', [ $this->seo, 'render_document_head' ], 1 );
 			add_action( 'wp_head', [ $this->assets, 'render_module_preloads' ], 2 );
 		}
 

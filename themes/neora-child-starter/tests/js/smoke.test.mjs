@@ -218,18 +218,27 @@ test('Phase 2 header navigation upgrade, un-trapped account shell, and Core draw
 
   const fakeRoot = {
     documentElement: {
+      style: { overflow: '' },
       setAttribute: (k, v) => docAttrs.set(k, v),
       removeAttribute: (k) => docAttrs.delete(k),
     },
+    body: {
+      style: {
+        getPropertyValue: () => '',
+        setProperty: () => {},
+        removeProperty: () => {},
+      },
+    },
     defaultView: {
       scrollY: 40,
+      scrollTo: () => {},
       addEventListener: (t, fn) => { if (t === 'scroll') scrollHandler = fn; },
       removeEventListener: () => {},
       matchMedia: () => ({ addEventListener: () => {}, removeEventListener: () => {} }),
     },
     querySelector: (sel) => {
       if (sel === '[data-neora-header]') return { setAttribute: (k, v) => headerAttrs.set(k, v), removeAttribute: (k) => headerAttrs.delete(k) };
-      if (sel === '[data-neora-nav]') return { getAttribute: (k) => navAttrs.get(k) || '', removeAttribute: (k) => navAttrs.delete(k), addEventListener: () => {}, removeEventListener: () => {} };
+      if (sel === '[data-neora-nav]') return { getAttribute: (k) => navAttrs.get(k) || '', setAttribute: (k, v) => navAttrs.set(k, v), removeAttribute: (k) => navAttrs.delete(k), querySelectorAll: () => [], addEventListener: () => {}, removeEventListener: () => {} };
       if (sel === '[data-neora-nav-toggle]') return { setAttribute: (k, v) => toggleAttrs.set(k, v), focus: () => { toggleFocused = true; } };
       if (sel === '[data-ns-nav-backdrop]') return { setAttribute: (k, v) => backdropAttrs.set(k, v), removeAttribute: (k) => backdropAttrs.delete(k), addEventListener: () => {}, removeEventListener: () => {} };
       if (sel === '[data-neora-nav-close]') return { addEventListener: (_t, fn) => { closeHandler = fn; }, removeEventListener: () => {} };
@@ -414,4 +423,81 @@ test('Phase 4 Persian localization, Polylang sync, and RTL styles exist', () => 
   assert.equal(formStatusAttrs.has('hidden'), false);
 });
 
+test('Phase 5 SEO filters, Schema.org entities, responsive images, and deferred asset hooks exist', () => {
+  const studioData = fs.readFileSync(path.join(childRoot, 'inc/studio-data.php'), 'utf8');
+  for (const symbol of [
+    'neora_theme_seo_organization',
+    'neora_theme_seo_image',
+    'neora_theme_seo_canonical_url',
+    'neora_theme_fallback_meta_description',
+    'neora_theme_seo_breadcrumbs',
+    'neora_theme_seo_schema_entities',
+    "'Service'",
+    "'CreativeWork'",
+    "'AboutPage'",
+    "'ContactPage'",
+  ]) {
+    assert.equal(studioData.includes(symbol), true, `Missing ${symbol} in inc/studio-data.php`);
+  }
 
+  for (const [rel, patterns] of [
+    ['components/child/service-card.php', [/sizes/]],
+    ['components/child/project-card.php', [/sizes/]],
+    ['components/child/article-card.php', [/wp_get_attachment_image/, /sizes/]],
+    ['components/child/insights-archive.php', [/image_id/]],
+    ['components/child/project-single.php', [/fetchpriority/, /decoding/, /sizes/]],
+    ['single-service.php', [/fetchpriority/, /decoding/, /sizes/]],
+    ['single.php', [/fetchpriority/, /decoding/, /sizes/]],
+    ['functions.php', [/'strategy'\s*=>\s*'defer'/, /neora_child_preload_rtl_font/]],
+  ]) {
+    const src = fs.readFileSync(path.join(childRoot, rel), 'utf8');
+    for (const pat of patterns) {
+      assert.match(src, pat, `Expected ${pat} in ${rel}`);
+    }
+  }
+});
+
+test('Phase 6 QA verifies child starter templates, light/dark contrast, RTL tokens, and built manifest', () => {
+  for (const rel of [
+    'home.php',
+    'archive.php',
+    'single.php',
+    'archive-service.php',
+    'single-service.php',
+    'taxonomy-service_category.php',
+    'archive-neora_portfolio.php',
+    'single-neora_portfolio.php',
+    'taxonomy-portfolio_category.php',
+    'page-templates/template-neora-home.php',
+    'page-templates/template-client-showcase.php',
+  ]) {
+    assert.equal(fs.existsSync(path.join(childRoot, rel)), true, `Missing child template ${rel}`);
+  }
+
+  const tokens = JSON.parse(fs.readFileSync(path.join(childRoot, 'design-system/tokens.json'), 'utf8'));
+  const lum = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => {
+    const la = lum(a);
+    const lb = lum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  };
+  const dark = tokens.themes?.dark || {};
+  assert.ok(contrast(tokens.primitive['color-ink'], tokens.semantic['surface-primary']) >= 7.0, 'Child light ink contrast must meet WCAG AAA');
+  assert.ok(contrast(dark['color-text'], dark['color-surface']) >= 7.0, 'Child dark text contrast must meet WCAG AAA');
+  assert.ok(contrast(dark['color-text-muted'], dark['color-surface']) >= 4.5, 'Child dark muted contrast must meet WCAG AA');
+  assert.ok(contrast(dark['color-primary'], dark['color-primary-contrast']) >= 7.0, 'Child dark primary button contrast must meet WCAG AAA');
+
+  const manifestPath = path.join(childRoot, 'dist/.vite/manifest.json');
+  assert.equal(fs.existsSync(manifestPath), true, 'Missing Vite manifest for neora-child-starter');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.ok(manifest['src/main.js']?.file, 'Missing child main JS bundle in manifest');
+  assert.ok(manifest['src/styles/main.css']?.file, 'Missing child main CSS bundle in manifest');
+  const assets = fs.readdirSync(path.join(childRoot, 'dist/assets'));
+  assert.equal(assets.some((f) => /^Vazirmatn.*\.woff2$/.test(f)), true, 'Missing built Vazirmatn WOFF2 asset');
+});

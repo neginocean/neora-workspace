@@ -47,5 +47,11 @@ return array (
     'It seems we cannot find what you are looking for. Try another search.' => 'متاسفانه محتوای مورد نظر شما پیدا نشد. جست‌وجوی دیگری را امتحان کنید.',
     '© %1$s %2$s' => '© %1$s %2$s',
     'Menu' => 'منو',
+    'Home' => 'خانه',
+    'Insights' => 'نوشته‌ها',
+    'Page not found' => 'صفحه پیدا نشد',
+    'The requested page could not be found.' => 'صفحه درخواستی یافت نشد.',
+    'Back to home' => 'بازگشت به خانه',
+    'Search results for: %s' => 'نتایج جست‌وجو برای: %s',
   ),
 );
