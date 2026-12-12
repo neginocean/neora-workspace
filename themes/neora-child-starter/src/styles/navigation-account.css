@@ -268,7 +268,7 @@
 
 	.ns-nav {
 		z-index: 70;
-		max-block-size: calc(100dvb - 4.5rem);
+		max-width: fit-content;
 		overflow-block: auto;
 		overscroll-behavior: contain;
 	}
@@ -446,7 +446,7 @@
     overscroll-behavior: contain;
     padding: 1rem;
     border: 1px solid rgb(214 227 244 / 90%);
-    border-radius: 18px;
+    border-radius: 4rem;
     background: rgb(255 255 255 / 98%);
     box-shadow: 0 22px 54px rgb(20 36 59 / 16%);
     -webkit-backdrop-filter: blur(22px);
