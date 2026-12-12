@@ -1,0 +1,157 @@
+diff --git a/themes/neora-child-starter/src/styles/main.css b/themes/neora-child-starter/src/styles/main.css
+index 5cc844d..0ab70ff 100644
+--- a/themes/neora-child-starter/src/styles/main.css
++++ b/themes/neora-child-starter/src/styles/main.css
+@@ -1320,6 +1320,7 @@ html body .neora-ui,
+   --neora-font-sans: var(--ns-font-body, "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif);
+   --neora-font-heading: var(--ns-font-heading, "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif);
+   font-family: var(--neora-font-sans);
++  font-size: 0.8125rem;
+ }
+ 
+ html body .neora-ui :is(
+@@ -1339,3 +1340,130 @@ html body .neora-ui :is(button, input, select, textarea):not(.neora-ui-otp-digit
+   font-family: var(--neora-font-sans);
+ }
+ 
++/* Standard compact dashboard font-size scale for User Panel & Auth (.neora-ui) */
++html body .neora-ui .neora-ui-card__title,
++html body .neora-ui .neora-auth-title,
++html body .neora-ui .neora-auth-brand {
++  font-size: 1rem;
++}
++
++html body .neora-ui .neora-ui-modal__title {
++  font-size: 0.9375rem;
++}
++
++html body .neora-ui .neora-order-card__total strong {
++  font-size: 0.9375rem;
++}
++
++html body .neora-ui .neora-account-stat__value,
++html body .neora-ui .neora-account-stat-card__value {
++  font-size: 1.0625rem;
++}
++
++html body .neora-ui .neora-account-subpanel__title,
++html body .neora-ui .neora-ui-empty__title,
++html body .neora-ui .neora-ui-drawer__title,
++html body .neora-ui .neora-ui-btn--lg {
++  font-size: 0.875rem;
++}
++
++html body .neora-ui .neora-ui-card__subtitle,
++html body .neora-ui .neora-auth-subtitle,
++html body .neora-ui .neora-account-subpanel__desc,
++html body .neora-ui .neora-ui-label,
++html body .neora-ui .neora-ui-tab,
++html body .neora-ui .neora-ui-alert,
++html body .neora-ui .neora-ui-empty__desc,
++html body .neora-ui .neora-ui-toast,
++html body .neora-ui .neora-account-table,
++html body .neora-ui .neora-order-card__summary,
++html body .neora-ui .neora-ticket-context-item__value,
++html body .neora-ui .neora-ticket-history__summary,
++html body .neora-ui .neora-ui-phone-group__country {
++  font-size: 0.78125rem;
++}
++
++html body .neora-ui .neora-ui-nav__item,
++html body .neora-ui .neora-ui-nav a.neora-ui-nav__item,
++html body .neora-ui .neora-ui-nav a.neora-ui-nav__item:visited,
++html body .neora-ui .neora-ui-btn,
++html body .neora-ui .neora-ui-input,
++html body .neora-ui .neora-ui-select,
++html body .neora-ui .neora-ui-textarea,
++html body .neora-ui .neora-ui-switch__label,
++html body .neora-ui .neora-account-user__name,
++html body .neora-ui .neora-account-topbar__title,
++html body .neora-ui .neora-account-list-item__title,
++html body .neora-ui .neora-account-order__id,
++html body .neora-ui .neora-account-switch__title,
++html body .neora-ui .neora-ticket-msg__body,
++html body .neora-ui .neora-invoice-row,
++html body .neora-ui .neora-invoice-row--total,
++html body .neora-ui .neora-invoice-panel__title,
++html body .neora-ui .neora-auth-target__number,
++html body .neora-ui .neora-ui-phone-group__input,
++html body .neora-ui .neora-auth-method-tab,
++html body .neora-ui .neora-auth-google-btn {
++  font-size: 0.8125rem;
++}
++
++html body .neora-ui .neora-ui-btn--sm,
++html body .neora-ui .neora-ui-hint,
++html body .neora-ui .neora-ui-error,
++html body .neora-ui .neora-ui-switch__desc,
++html body .neora-ui .neora-ui-file__trigger,
++html body .neora-ui .neora-ui-file__name,
++html body .neora-ui .neora-ui-modal__subtitle,
++html body .neora-ui .neora-account-stat__label,
++html body .neora-ui .neora-account-stat-card__label,
++html body .neora-ui .neora-account-list-item__meta,
++html body .neora-ui .neora-account-order__meta,
++html body .neora-ui .neora-account-switch__desc,
++html body .neora-ui .neora-account-table th,
++html body .neora-ui .neora-ticket-file-chip,
++html body .neora-ui .neora-ticket-att-chip,
++html body .neora-ui .neora-ticket-history__item,
++html body .neora-ui .neora-order-pill,
++html body .neora-ui .neora-orders-total,
++html body .neora-ui .neora-order-card__total-label,
++html body .neora-ui .neora-order-timeline__step,
++html body .neora-ui .neora-invoice-panel p,
++html body .neora-ui .neora-auth-timer,
++html body .neora-ui .neora-auth-divider {
++  font-size: 0.75rem;
++}
++
++html body .neora-ui .neora-account-user__mobile,
++html body .neora-ui .neora-account-user__email,
++html body .neora-ui .neora-ui-badge,
++html body .neora-ui .neora-ticket-context-item__label,
++html body .neora-ui .neora-ticket-history__meta,
++html body .neora-ui .neora-invoice-product__meta small,
++html body .neora-ui .neora-order-thumb--more {
++  font-size: 0.71875rem;
++}
++
++html body .neora-ui .neora-ui-nav__group-label,
++html body .neora-ui .neora-account-topbar__eyebrow,
++html body .neora-ui .neora-account-nav__badge,
++html body .neora-ui .neora-ticket-msg__role,
++html body .neora-ui .neora-order-pill__count,
++html body .neora-ui .neora-order-timeline__dot {
++  font-size: 0.6875rem;
++}
++
++html body .neora-ui .neora-ui-otp-digit {
++  font-size: 1.125rem;
++}
++
++@media (max-width: 600px) {
++  html body .neora-ui,
++  :root .neora-ui,
++  .ns-account-shell .neora-ui,
++  .neora-account-drawer.neora-ui,
++  .neora-ui-modal.neora-ui,
++  .neora-ui[data-neora-surface] {
++    font-size: 0.78125rem;
++  }
++}
++
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index 4ef797c..5e18766 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -522,6 +522,9 @@ test('Local font unification covers userpanel (.neora-ui) unlayered, titles, tok
+   assert.doesNotMatch(unlayeredTail, /^\s*@layer\b/m);
+   assert.match(unlayeredTail, /html body \.neora-ui/);
+   assert.match(unlayeredTail, /\.ns-account-shell \.neora-ui/);
++  assert.match(unlayeredTail, /font-size:\s*0\.8125rem/);
++  assert.match(unlayeredTail, /\.neora-ui-card__title[\s\S]*?font-size:\s*1rem/);
++  assert.match(unlayeredTail, /\.neora-ui-nav__item[\s\S]*?font-size:\s*0\.8125rem/);
+ 
+   const manifest = JSON.parse(fs.readFileSync(path.join(childRoot, 'dist/.vite/manifest.json'), 'utf8'));
+   const builtCssRel = manifest['src/styles/main.css']?.file;

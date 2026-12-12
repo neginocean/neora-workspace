@@ -257,6 +257,125 @@ export function initHeaderEnhancements(root = document) {
 	return cleanups;
 }
 
+export function initSearchModal(root = document) {
+	if (!root || typeof root.querySelector !== 'function' || typeof root.querySelectorAll !== 'function') {
+		return [];
+	}
+
+	const modal = root.querySelector('[data-ns-search-modal]');
+	const triggers = Array.from(root.querySelectorAll('[data-ns-search-open]'));
+	if (!modal || !triggers.length) {
+		return [];
+	}
+
+	const cleanups = [];
+	const input = modal.querySelector('[data-ns-search-input], input[type="search"]');
+	const closers = Array.from(modal.querySelectorAll('[data-ns-search-close]'));
+	const dialog = modal.querySelector('.ns-search-modal__dialog');
+	let lastTrigger = null;
+
+	const isOpen = () => modal.getAttribute('data-ns-search-open-state') === '1';
+
+	const setExpanded = (expanded) => {
+		triggers.forEach((btn) => {
+			btn.setAttribute?.('aria-expanded', expanded ? 'true' : 'false');
+		});
+	};
+
+	const closeModal = (restoreFocus = true) => {
+		if (!isOpen() && modal.getAttribute('aria-hidden') === 'true') return;
+		modal.removeAttribute('data-ns-search-open-state');
+		modal.setAttribute('aria-hidden', 'true');
+		modal.setAttribute('hidden', 'hidden');
+		setExpanded(false);
+		if (restoreFocus) {
+			lastTrigger?.focus?.();
+			lastTrigger = null;
+		}
+	};
+
+	const openModal = (trigger = null) => {
+		lastTrigger = trigger || lastTrigger || triggers[0];
+		const nav = root.querySelector('[data-neora-nav]');
+		if (nav && nav.getAttribute('data-neora-nav-open') === '1') {
+			nav.removeAttribute('data-neora-nav-open');
+			root.querySelector('[data-neora-nav-toggle]')?.setAttribute?.('aria-expanded', 'false');
+			root.documentElement?.removeAttribute?.('data-ns-mobile-nav-open');
+			root.querySelector('[data-ns-nav-backdrop]')?.setAttribute?.('hidden', 'hidden');
+		}
+		modal.removeAttribute('hidden');
+		modal.setAttribute('aria-hidden', 'false');
+		modal.setAttribute('data-ns-search-open-state', '1');
+		setExpanded(true);
+		input?.focus?.();
+	};
+
+	triggers.forEach((btn) => {
+		const onTriggerClick = (event) => {
+			event?.preventDefault?.();
+			openModal(btn);
+		};
+		btn.addEventListener?.('click', onTriggerClick);
+		cleanups.push(() => btn.removeEventListener?.('click', onTriggerClick));
+	});
+
+	closers.forEach((el) => {
+		const onCloseClick = (event) => {
+			event?.preventDefault?.();
+			closeModal(true);
+		};
+		el.addEventListener?.('click', onCloseClick);
+		cleanups.push(() => el.removeEventListener?.('click', onCloseClick));
+	});
+
+	const getFocusableItems = () => {
+		if (!dialog || typeof dialog.querySelectorAll !== 'function') return [];
+		return Array.from(dialog.querySelectorAll(
+			'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+		));
+	};
+
+	const onKeyDown = (event) => {
+		if (!event) return;
+		if ((event.metaKey || event.ctrlKey) && String(event.key).toLowerCase() === 'k') {
+			const tag = String(event.target?.tagName || '').toLowerCase();
+			if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+				event.preventDefault?.();
+				if (isOpen()) closeModal(true);
+				else openModal(triggers[0]);
+				return;
+			}
+		}
+
+		if (!isOpen()) return;
+
+		if (event.key === 'Escape') {
+			event.preventDefault?.();
+			closeModal(true);
+			return;
+		}
+
+		if (event.key === 'Tab') {
+			const items = getFocusableItems();
+			if (!items.length) return;
+			const first = items[0];
+			const last = items[items.length - 1];
+			if (event.shiftKey && root.activeElement === first) {
+				event.preventDefault?.();
+				last.focus?.();
+			} else if (!event.shiftKey && root.activeElement === last) {
+				event.preventDefault?.();
+				first.focus?.();
+			}
+		}
+	};
+
+	root.addEventListener?.('keydown', onKeyDown);
+	cleanups.push(() => root.removeEventListener?.('keydown', onKeyDown));
+
+	return cleanups;
+}
+
 export function bootNeoraChild(root = document) {
 	if (!root || !root.documentElement) return false;
 	root.documentElement.setAttribute('data-neora-child-ready', '1');
@@ -280,6 +399,7 @@ export function bootNeoraChild(root = document) {
 	}
 
 	initHeaderEnhancements(root);
+	initSearchModal(root);
 	initPortfolioFilters(root);
 	initContactFormValidation(root);
 	return true;

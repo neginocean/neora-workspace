@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NEORA_CHILD_VERSION, bootNeoraChild, initContactFormValidation, initHeaderEnhancements, initPortfolioFilters } from '../../src/main.js';
+import { NEORA_CHILD_VERSION, bootNeoraChild, initContactFormValidation, initHeaderEnhancements, initPortfolioFilters, initSearchModal } from '../../src/main.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const childRoot = path.resolve(__dirname, '../..');
@@ -500,4 +500,110 @@ test('Phase 6 QA verifies child starter templates, light/dark contrast, RTL toke
   assert.ok(manifest['src/styles/main.css']?.file, 'Missing child main CSS bundle in manifest');
   const assets = fs.readdirSync(path.join(childRoot, 'dist/assets'));
   assert.equal(assets.some((f) => /^Vazirmatn.*\.woff2$/.test(f)), true, 'Missing built Vazirmatn WOFF2 asset');
+});
+
+test('Local font unification covers userpanel (.neora-ui) unlayered, titles, tokens, Core token filter, and unconditional preload', () => {
+  const tokens = JSON.parse(fs.readFileSync(path.join(childRoot, 'design-system/tokens.json'), 'utf8'));
+  assert.match(tokens.primitive?.['font-family-sans'] || '', /Neora Vazirmatn/);
+  assert.match(tokens.primitive?.['font-family-heading'] || '', /Neora Vazirmatn/);
+  assert.match(tokens.directions?.rtl?.['font-sans'] || '', /Neora Vazirmatn/);
+
+  const mainCss = fs.readFileSync(path.join(childRoot, 'src/styles/main.css'), 'utf8');
+  assert.doesNotMatch(mainCss, /Georgia,serif/);
+  assert.match(mainCss, /--neora-font-sans:\s*"Neora Vazirmatn"/);
+  assert.match(mainCss, /--neora-font-heading:\s*"Neora Vazirmatn"/);
+  assert.match(mainCss, /:root \.neora-ui/);
+  assert.match(mainCss, /\.neora-account-drawer\.neora-ui/);
+
+  const unlayeredMarker = 'Unlayered Typography Lock';
+  const markerIdx = mainCss.indexOf(unlayeredMarker);
+  assert.ok(markerIdx > mainCss.lastIndexOf('@layer neora.overrides'), 'Unlayered Typography Lock must follow all @layer blocks');
+  const unlayeredTail = mainCss.slice(markerIdx);
+  assert.doesNotMatch(unlayeredTail, /^\s*@layer\b/m);
+  assert.match(unlayeredTail, /html body \.neora-ui/);
+  assert.match(unlayeredTail, /\.ns-account-shell \.neora-ui/);
+  assert.match(unlayeredTail, /font-size:\s*0\.8125rem/);
+  assert.match(unlayeredTail, /\.neora-ui-card__title[\s\S]*?font-size:\s*1rem/);
+  assert.match(unlayeredTail, /\.neora-ui-nav__item[\s\S]*?font-size:\s*0\.8125rem/);
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(childRoot, 'dist/.vite/manifest.json'), 'utf8'));
+  const builtCssRel = manifest['src/styles/main.css']?.file;
+  assert.ok(builtCssRel, 'Missing built CSS entry in manifest');
+  const builtCss = fs.readFileSync(path.join(childRoot, 'dist', builtCssRel), 'utf8');
+  const builtIdx = builtCss.lastIndexOf('html body .neora-ui');
+  assert.ok(builtIdx > 0, 'Missing unlayered html body .neora-ui override in built CSS');
+  assert.ok(builtIdx > builtCss.lastIndexOf('@layer '), 'Built .neora-ui font lock must appear outside @layer blocks');
+
+  const functionsPhp = fs.readFileSync(path.join(childRoot, 'functions.php'), 'utf8');
+  const preloadBlock = functionsPhp.slice(functionsPhp.indexOf('function neora_child_preload_rtl_font'));
+  assert.doesNotMatch(preloadBlock.slice(0, preloadBlock.indexOf('glob(')), /is_rtl\(\)/);
+  assert.match(functionsPhp, /neora_core_frontend_design_tokens.*neora_child_filter_core_design_tokens/);
+});
+
+test('Styled searchform, search results template, header search trigger, and popup modal work accessibly', () => {
+  for (const rel of ['searchform.php', 'search.php', 'template-parts/search-modal.php']) {
+    assert.equal(fs.existsSync(path.join(childRoot, rel)), true, `Missing ${rel}`);
+  }
+
+  const headerPhp = fs.readFileSync(path.join(childRoot, 'template-parts/site-header.php'), 'utf8');
+  assert.match(headerPhp, /data-ns-search-open="1"/);
+  assert.match(headerPhp, /aria-controls="ns-search-modal"/);
+
+  const functionsPhp = fs.readFileSync(path.join(childRoot, 'functions.php'), 'utf8');
+  assert.match(functionsPhp, /wp_footer.*neora_child_render_search_modal/);
+
+  const navCss = fs.readFileSync(path.join(childRoot, 'src/styles/navigation-account.css'), 'utf8');
+  assert.match(navCss, /\.ns-search-modal\[data-ns-search-open-state="1"\]/);
+  assert.match(navCss, /\.ns-search-form__field/);
+
+  const modalAttrs = new Map([['aria-hidden', 'true'], ['hidden', 'hidden']]);
+  const triggerAttrs = new Map([['aria-expanded', 'false']]);
+  let inputFocused = false;
+  let triggerFocused = false;
+  let triggerClick = null;
+  let closeClick = null;
+  let docKeydown = null;
+
+  const inputEl = { focus: () => { inputFocused = true; } };
+  const triggerEl = {
+    setAttribute: (k, v) => triggerAttrs.set(k, v),
+    addEventListener: (_t, fn) => { triggerClick = fn; },
+    removeEventListener: () => {},
+    focus: () => { triggerFocused = true; },
+  };
+  const closeEl = {
+    addEventListener: (_t, fn) => { closeClick = fn; },
+    removeEventListener: () => {},
+  };
+  const modalEl = {
+    getAttribute: (k) => modalAttrs.get(k) ?? null,
+    setAttribute: (k, v) => modalAttrs.set(k, v),
+    removeAttribute: (k) => modalAttrs.delete(k),
+    querySelector: (sel) => (sel.includes('search') ? inputEl : null),
+    querySelectorAll: (sel) => (sel.includes('data-ns-search-close') ? [closeEl] : []),
+  };
+  const fakeRoot = {
+    querySelector: (sel) => (sel === '[data-ns-search-modal]' ? modalEl : null),
+    querySelectorAll: (sel) => (sel === '[data-ns-search-open]' ? [triggerEl] : []),
+    addEventListener: (t, fn) => { if (t === 'keydown') docKeydown = fn; },
+    removeEventListener: () => {},
+  };
+
+  initSearchModal(fakeRoot);
+  triggerClick({ preventDefault: () => {} });
+  assert.equal(modalAttrs.has('hidden'), false);
+  assert.equal(modalAttrs.get('aria-hidden'), 'false');
+  assert.equal(modalAttrs.get('data-ns-search-open-state'), '1');
+  assert.equal(triggerAttrs.get('aria-expanded'), 'true');
+  assert.equal(inputFocused, true);
+
+  docKeydown({ key: 'Escape', preventDefault: () => {} });
+  assert.equal(modalAttrs.get('hidden'), 'hidden');
+  assert.equal(modalAttrs.get('aria-hidden'), 'true');
+  assert.equal(triggerAttrs.get('aria-expanded'), 'false');
+  assert.equal(triggerFocused, true);
+
+  triggerClick({ preventDefault: () => {} });
+  closeClick({ preventDefault: () => {} });
+  assert.equal(modalAttrs.get('hidden'), 'hidden');
 });

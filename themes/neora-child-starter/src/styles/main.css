@@ -43,7 +43,7 @@
   .ns-button:hover { transform:translateY(-3px); }
   .ns-button--dark { color:#fff; background:var(--ns-ink); box-shadow:0 12px 28px #14243b20; }
   .ns-button--dark:hover { color:#fff; background:#263f61; }
-  .ns-button span { font-size:17px; }
+  .ns-button span { font-size:14px; }
   .ns-text-link { display:inline-flex; align-items:center; gap:18px; color:var(--ns-ink); font-size:13px; font-weight:600; text-decoration:none; }
   .ns-text-link span { color:var(--ns-blue); font-size:17px; transition:transform .25s; }
   .ns-text-link:hover span { transform:translate(3px,-3px); }
@@ -62,8 +62,8 @@
   .ns-hero__foot span:last-child { margin-left:auto; }
   .ns-work { background:#fff; }
   .ns-project-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:52px 28px; align-items:start; }
-  .ns-project { display:block; min-width:0; color:inherit; text-decoration:none; }
-  .ns-project__visual { position:relative; display:grid; min-height:420px; aspect-ratio:1.18; place-items:center; overflow:hidden; border-radius:5px; }
+  .ns-project { display:block; min-width:0; color:inherit; text-decoration:none;}
+  .ns-project__visual { position:relative; display:grid; min-height:420px; aspect-ratio:1.18; place-items:center; overflow:hidden; border-radius:5px;}
   .ns-project__visual--aurora { background:radial-gradient(circle at 70% 25%,#c4dfff,#739bd4 40%,#1b3455 100%); }
   .ns-project__visual--atelier { background:#e9e4dc; }
   .ns-project__visual--commerce { background:#dfe8e5; }
@@ -79,10 +79,10 @@
   .ns-art-atelier { position:relative; width:72%; height:76%; padding:10%; background:#f6f2eb; box-shadow:20px 30px 60px #544a3b22; color:#2e3836; }
   .ns-art-atelier span { font-size:9px; letter-spacing:.3em; }
   .ns-art-atelier i { position:absolute; top:18%; right:13%; width:43%; aspect-ratio:.78; border-radius:48% 48% 5% 5%; background:linear-gradient(140deg,#c9b49b,#806b57); box-shadow:inset 10px 5px 25px #fff8; }
-  .ns-art-atelier b { position:absolute; bottom:12%; left:12%; font-family:Georgia,serif; font-size:clamp(28px,4vw,48px); font-weight:400; line-height:.95; }
+  .ns-art-atelier b { position:absolute; bottom:12%; left:12%; font-family:var(--ns-font-heading, "Neora Vazirmatn", sans-serif); font-size:clamp(28px,4vw,48px); font-weight:400; line-height:.95; }
   .ns-art-commerce { position:relative; width:76%; height:70%; padding:7%; background:#f6f8f5; color:#273a34; }
   .ns-art-commerce span,.ns-art-commerce small { font-size:8px; letter-spacing:.18em; }
-  .ns-art-commerce b { position:absolute; top:27%; left:9%; z-index:2; font-family:Georgia,serif; font-size:clamp(36px,4.5vw,60px); font-weight:400; line-height:.9; }
+  .ns-art-commerce b { position:absolute; top:27%; left:9%; z-index:2; font-family:var(--ns-font-heading, "Neora Vazirmatn", sans-serif); font-size:clamp(36px,4.5vw,60px); font-weight:400; line-height:.9; }
   .ns-art-commerce i { position:absolute; right:8%; bottom:12%; width:36%; aspect-ratio:.72; background:linear-gradient(135deg,#d5ded7,#83998d); border-radius:45% 45% 8% 8%; box-shadow:15px 20px 35px #344b3b25; }
   .ns-art-commerce small { position:absolute; bottom:8%; left:8%; }
   .ns-project__meta { display:flex; justify-content:space-between; align-items:end; gap:18px; padding-top:18px; }
@@ -349,11 +349,7 @@
     transition:background .25s,color .25s,border-color .25s,transform .25s;
   }
   .ns-filter-btn:hover { border-color:var(--ns-blue); transform:translateY(-1px); }
-  .ns-filter-btn.is-active { background:var(--ns-ink); border-color:var(--ns-ink); color:#fff; }
-  /* .ns-portfolio-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:48px 28px; } */
-  /* .ns-portfolio-grid .ns-project:nth-child(2),
-  .ns-portfolio-grid .ns-project:nth-child(3) { width:100%; margin-top:0; }
-  .ns-portfolio-item:nth-child(even) { margin-block-start:56px; } */
+  .ns-filter-btn.is-active { background:var(--ns-ink); border-color:var(--ns-ink); color:#fff; } 
   .ns-project__img { inline-size:100%; block-size:100%; object-fit:cover; display:block; }
 
   /* Project Details Case Study */
@@ -805,6 +801,8 @@
     --ns-radius: 20px;
     --ns-font-body: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
     --ns-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+    --neora-font-sans: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+    --neora-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
     --ns-space-section: clamp(3.5rem, 7vw, 6rem);
   }
 
@@ -819,6 +817,33 @@
     line-height: 1.85;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+  }
+
+  :where(
+    h1, h2, h3, h4, h5, h6,
+    .ns-display,
+    .ns-heading,
+    .ns-page-hero__title,
+    .ns-brand__link,
+    .ns-project__meta h3,
+    .ns-project-monogram__title,
+    .ns-service h3,
+    .ns-service-item h3,
+    .ns-feature-item h3,
+    .ns-process-step h3,
+    .ns-value-card h3,
+    .ns-article-card__title,
+    .ns-editorial-body h2,
+    .ns-editorial-body h3,
+    .ns-final-cta h2,
+    .ns-account-fallback h2,
+    .neora-entry__title,
+    .neora-page-header__title,
+    .neora-empty-state__title,
+    .neora-card__title,
+    .neora-modal__title
+  ) {
+    font-family: var(--ns-font-heading);
   }
 
   :where(button, input, select, textarea) { font: inherit; }
@@ -1065,7 +1090,7 @@
     inset: 0;
     z-index: 70;
     display: block;
-    background: rgb(12 22 38 / 44%);
+    background: rgba(12, 22, 38, 0.152);
     -webkit-backdrop-filter: blur(5px);
     backdrop-filter: blur(5px);
     opacity: 1;
@@ -1268,3 +1293,45 @@
 @media (prefers-reduced-motion: reduce) {
   .ns-nav { transition: none !important; transform: none !important; }
 }
+
+/* ============================================================================
+   Unlayered Typography Lock — must stay outside @layer so unlayered Core CSS
+   (.neora-ui in plugins/neora-core/assets/frontend/neora-ui.css) cannot beat
+   child theme fonts regardless of Cascade Layer precedence or footer order.
+   ============================================================================ */
+
+html:root {
+  --ns-font-body: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+  --ns-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+  --neora-font-sans: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+  --neora-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+}
+
+html body .neora-ui,
+:root .neora-ui,
+.ns-account-shell .neora-ui,
+.neora-account-drawer.neora-ui,
+.neora-ui-modal.neora-ui,
+.neora-ui[data-neora-surface] {
+  --neora-font-sans: var(--ns-font-body, "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif);
+  --neora-font-heading: var(--ns-font-heading, "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif);
+  font-family: var(--neora-font-sans);
+}
+
+html body .neora-ui :is(
+  h1, h2, h3, h4, h5, h6,
+  .neora-auth-title,
+  .neora-panel-title,
+  .neora-card-title,
+  .neora-ui-card__title,
+  .neora-ui-drawer__title,
+  .neora-account-welcome__title,
+  .neora-account-user__name
+) {
+  font-family: var(--neora-font-heading);
+}
+
+html body .neora-ui :is(button, input, select, textarea):not(.neora-ui-otp-digit) {
+  font-family: var(--neora-font-sans);
+}
+

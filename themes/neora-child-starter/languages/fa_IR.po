@@ -1862,3 +1862,78 @@ msgstr "باز و بسته کردن منو"
 #: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:252
 msgid "Menu"
 msgstr "منو"
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:159
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:219
+msgid "Open search"
+msgstr "باز کردن جست‌وجو"
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:162
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:222
+#: neora-workspace/themes/neora-child-starter/searchform.php:34
+msgid "Search"
+msgstr "جست‌وجو"
+
+#: neora-workspace/themes/neora-child-starter/searchform.php:21
+msgid "Search for:"
+msgstr "جست‌وجو برای:"
+
+#: neora-workspace/themes/neora-child-starter/searchform.php:29
+msgid "Search services, work, and insights…"
+msgstr "جست‌وجوی خدمات، نمونه‌کارها و نوشته‌ها…"
+
+#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:52
+msgid "SITE SEARCH"
+msgstr "جست‌وجو در سایت"
+
+#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:55
+msgid "Find anything across the studio."
+msgstr "هر موضوعی را در استودیو پیدا کنید."
+
+#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:62
+msgid "Close search"
+msgstr "بستن جست‌وجو"
+
+#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:73
+msgid "Quick destinations"
+msgstr "بخش‌های پرکاربرد"
+
+#. translators: %s: search query.
+#: neora-workspace/themes/neora-child-starter/search.php:22
+#, php-format
+msgid "Results for “%s”"
+msgstr "نتایج برای «%s»"
+
+#: neora-workspace/themes/neora-child-starter/search.php:25
+msgid "Search the studio."
+msgstr "جست‌وجو در استودیو."
+
+#: neora-workspace/themes/neora-child-starter/search.php:32
+msgid "SEARCH RESULTS"
+msgstr "نتایج جست‌وجو"
+
+#: neora-workspace/themes/neora-child-starter/search.php:34
+msgid "Browse matching services, portfolio case studies, and studio notes."
+msgstr "خدمات، مطالعات موردی و یادداشت‌های مرتبط را مرور کنید."
+
+#. translators: %d: matching search result count.
+#: neora-workspace/themes/neora-child-starter/search.php:37
+#, php-format
+msgid "%02d RESULTS"
+msgstr "%02d نتیجه"
+
+#: neora-workspace/themes/neora-child-starter/search.php:89
+msgid "Search pagination"
+msgstr "صفحه‌بندی نتایج جست‌وجو"
+
+#: neora-workspace/themes/neora-child-starter/search.php:106
+msgid "NO MATCHES"
+msgstr "موردی یافت نشد"
+
+#: neora-workspace/themes/neora-child-starter/search.php:107
+msgid "No matching results found."
+msgstr "نتیجه منطبقی یافت نشد."
+
+#: neora-workspace/themes/neora-child-starter/search.php:109
+msgid "Try another keyword or explore our Services, Selected Work, and Insights."
+msgstr "کلیدواژه دیگری را امتحان کنید یا خدمات، نمونه‌کارها و نوشته‌ها را ببینید."

@@ -155,12 +155,9 @@ if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
 
 if ( ! function_exists( 'neora_child_preload_rtl_font' ) ) {
 	/**
-	 * Preload self-hosted Vazirmatn WOFF2 on Persian / RTL requests to avoid FOUT.
+	 * Preload self-hosted Vazirmatn WOFF2 across the child theme to prevent FOUT.
 	 */
 	function neora_child_preload_rtl_font(): void {
-		if ( ! function_exists( 'is_rtl' ) || ! is_rtl() ) {
-			return;
-		}
 		$fonts = glob( NEORA_CHILD_DIR . '/dist/assets/Vazirmatn*.woff2' );
 		if ( ! is_array( $fonts ) || empty( $fonts[0] ) ) {
 			return;
@@ -170,9 +167,42 @@ if ( ! function_exists( 'neora_child_preload_rtl_font' ) ) {
 	}
 }
 
+if ( ! function_exists( 'neora_child_render_search_modal' ) ) {
+	/**
+	 * Output the accessible search popup modal outside the sticky header.
+	 */
+	function neora_child_render_search_modal(): void {
+		if ( function_exists( 'neora_theme_render_template' ) ) {
+			neora_theme_render_template( 'template-parts/search-modal', [], '', true );
+			return;
+		}
+		$modal_file = NEORA_CHILD_DIR . '/template-parts/search-modal.php';
+		if ( is_readable( $modal_file ) ) {
+			include $modal_file;
+		}
+	}
+}
+
+if ( ! function_exists( 'neora_child_filter_core_design_tokens' ) ) {
+	/**
+	 * Align Neora Core's inline `.neora-ui` typography tokens with the child theme font.
+	 *
+	 * @param array<string, string> $tokens Resolved Core design tokens.
+	 * @return array<string, string>
+	 */
+	function neora_child_filter_core_design_tokens( array $tokens ): array {
+		$font                           = '"Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif';
+		$tokens['--neora-font-sans']    = $font;
+		$tokens['--neora-font-heading'] = $font;
+		return $tokens;
+	}
+}
+
 add_action( 'after_setup_theme', 'neora_child_setup_textdomain', 12 );
 add_action( 'pll_language_defined', 'neora_child_sync_polylang_textdomain', 10 );
 add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
 add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_shortcodes', 10 );
 add_action( 'wp_enqueue_scripts', 'neora_child_enqueue_assets', 30 );
 add_action( 'wp_head', 'neora_child_preload_rtl_font', 3 );
+add_action( 'wp_footer', 'neora_child_render_search_modal', 20 );
+add_filter( 'neora_core_frontend_design_tokens', 'neora_child_filter_core_design_tokens', 10 );

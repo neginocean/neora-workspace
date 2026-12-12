@@ -1,7 +1,7 @@
 /* Neora Studio — Persian & Bilingual RTL Typography, Mirroring & Craftsmanship */
 
 [dir="rtl"] body {
-	font-family: var(--neora-font-sans, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+	font-family: var(--neora-font-sans, "Neora Vazirmatn", "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
 	line-height: var(--neora-leading-normal, 1.9);
 }
 
@@ -63,7 +63,7 @@
 [dir="rtl"] .ns-article-card__title,
 [dir="rtl"] .ns-editorial-body h2,
 [dir="rtl"] .ns-editorial-body h3 {
-	font-family: var(--neora-font-heading, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+	font-family: var(--neora-font-heading, "Neora Vazirmatn", "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
 }
 
 [dir="rtl"] .ns-display,
@@ -78,7 +78,7 @@
 [dir="rtl"] .ns-art-aurora b,
 [dir="rtl"] .ns-art-atelier b,
 [dir="rtl"] .ns-art-commerce b {
-	font-family: var(--neora-font-heading, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+	font-family: var(--neora-font-heading, "Neora Vazirmatn", "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
 	line-height: 1.25;
 }
 

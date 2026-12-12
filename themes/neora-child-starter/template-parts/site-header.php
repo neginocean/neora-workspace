@@ -151,6 +151,19 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
 				<div class="ns-nav__mobile-tools">
 					<button
 						type="button"
+						class="ns-search-trigger ns-search-trigger--labeled"
+						data-ns-search-open="1"
+						aria-haspopup="dialog"
+						aria-expanded="false"
+						aria-controls="ns-search-modal"
+						aria-label="<?php esc_attr_e( 'Open search', 'neora-studio' ); ?>"
+					>
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+						<span><?php esc_html_e( 'Search', 'neora-studio' ); ?></span>
+					</button>
+
+					<button
+						type="button"
 						class="ns-theme-toggle"
 						data-neora-theme-toggle="1"
 						aria-pressed="false"
@@ -197,6 +210,19 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
 		</nav>
 
 		<div class="ns-header__actions">
+			<button
+				type="button"
+				class="ns-search-trigger"
+				data-ns-search-open="1"
+				aria-haspopup="dialog"
+				aria-expanded="false"
+				aria-controls="ns-search-modal"
+				aria-label="<?php esc_attr_e( 'Open search', 'neora-studio' ); ?>"
+			>
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+				<span class="ns-sr-only"><?php esc_html_e( 'Search', 'neora-studio' ); ?></span>
+			</button>
+
 			<button
 				type="button"
 				class="ns-theme-toggle"

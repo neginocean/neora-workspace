@@ -1,0 +1,1504 @@
+From 8ccc6b1644ce0ddea422630a6f331837871b65d8 Mon Sep 17 00:00:00 2001
+From: Neora Workspace <dev@neora.studio>
+Date: Sat, 12 Dec 2026 09:15:50 +0000
+Subject: [PATCH] Fix child theme local font unification and add header search
+ popup modal
+
+---
+ .../design-system/tokens.json                 |   8 +-
+ themes/neora-child-starter/functions.php      |  22 +-
+ .../languages/fa_IR.l10n.php                  | Bin 49337 -> 50717 bytes
+ themes/neora-child-starter/languages/fa_IR.mo | Bin 53638 -> 55182 bytes
+ themes/neora-child-starter/languages/fa_IR.po |  75 ++++
+ .../languages/neora-studio.pot                |  75 ++++
+ themes/neora-child-starter/search.php         | 120 ++++++
+ themes/neora-child-starter/searchform.php     |  43 +++
+ themes/neora-child-starter/src/main.js        | 120 ++++++
+ .../neora-child-starter/src/styles/main.css   |  44 ++-
+ .../src/styles/navigation-account.css         | 347 ++++++++++++++++++
+ .../src/styles/rtl-i18n.css                   |   6 +-
+ .../template-parts/search-modal.php           |  89 +++++
+ .../template-parts/site-header.php            |  26 ++
+ .../tests/js/smoke.test.mjs                   |  88 ++++-
+ 15 files changed, 1051 insertions(+), 12 deletions(-)
+ create mode 100644 themes/neora-child-starter/search.php
+ create mode 100644 themes/neora-child-starter/searchform.php
+ create mode 100644 themes/neora-child-starter/template-parts/search-modal.php
+
+diff --git a/themes/neora-child-starter/design-system/tokens.json b/themes/neora-child-starter/design-system/tokens.json
+index ab18782..7b1e78c 100644
+--- a/themes/neora-child-starter/design-system/tokens.json
++++ b/themes/neora-child-starter/design-system/tokens.json
+@@ -7,6 +7,8 @@
+     "color-ink": "#14243b",
+     "color-ice": "#edf5ff",
+     "color-surface": "#f7faff",
++    "font-family-sans": "\"Neora Vazirmatn\", \"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
++    "font-family-heading": "\"Neora Vazirmatn\", \"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+     "radius-sm": "0.5rem",
+     "radius-md": "1rem",
+     "radius-lg": "1.5rem"
+@@ -14,6 +16,8 @@
+   "semantic": {
+     "container-max": "77.5rem",
+     "focus-ring-color": "{primitive.color-brand-600}",
++    "font-sans": "{primitive.font-family-sans}",
++    "font-heading": "{primitive.font-family-heading}",
+     "text-primary": "{primitive.color-ink}",
+     "surface-primary": "#ffffff"
+   },
+@@ -33,8 +37,8 @@
+   },
+   "directions": {
+     "rtl": {
+-      "font-sans": "\"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+-      "font-heading": "\"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
++      "font-sans": "\"Neora Vazirmatn\", \"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
++      "font-heading": "\"Neora Vazirmatn\", \"Vazirmatn\", \"IRANSansX\", \"Vazir\", \"Tahoma\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+       "leading-tight": "1.45",
+       "leading-normal": "1.9"
+     }
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index e2c7e0e..cbca4ca 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -155,12 +155,9 @@ if ( ! function_exists( 'neora_child_enqueue_assets' ) ) {
+ 
+ if ( ! function_exists( 'neora_child_preload_rtl_font' ) ) {
+ 	/**
+-	 * Preload self-hosted Vazirmatn WOFF2 on Persian / RTL requests to avoid FOUT.
++	 * Preload self-hosted Vazirmatn WOFF2 across the child theme to prevent FOUT.
+ 	 */
+ 	function neora_child_preload_rtl_font(): void {
+-		if ( ! function_exists( 'is_rtl' ) || ! is_rtl() ) {
+-			return;
+-		}
+ 		$fonts = glob( NEORA_CHILD_DIR . '/dist/assets/Vazirmatn*.woff2' );
+ 		if ( ! is_array( $fonts ) || empty( $fonts[0] ) ) {
+ 			return;
+@@ -170,9 +167,26 @@ if ( ! function_exists( 'neora_child_preload_rtl_font' ) ) {
+ 	}
+ }
+ 
++if ( ! function_exists( 'neora_child_render_search_modal' ) ) {
++	/**
++	 * Output the accessible search popup modal outside the sticky header.
++	 */
++	function neora_child_render_search_modal(): void {
++		if ( function_exists( 'neora_theme_render_template' ) ) {
++			neora_theme_render_template( 'template-parts/search-modal', [], '', true );
++			return;
++		}
++		$modal_file = NEORA_CHILD_DIR . '/template-parts/search-modal.php';
++		if ( is_readable( $modal_file ) ) {
++			include $modal_file;
++		}
++	}
++}
++
+ add_action( 'after_setup_theme', 'neora_child_setup_textdomain', 12 );
+ add_action( 'pll_language_defined', 'neora_child_sync_polylang_textdomain', 10 );
+ add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
+ add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_shortcodes', 10 );
+ add_action( 'wp_enqueue_scripts', 'neora_child_enqueue_assets', 30 );
+ add_action( 'wp_head', 'neora_child_preload_rtl_font', 3 );
++add_action( 'wp_footer', 'neora_child_render_search_modal', 20 );
+diff --git a/themes/neora-child-starter/languages/fa_IR.l10n.php b/themes/neora-child-starter/languages/fa_IR.l10n.php
+index 85cce59c604b72f60cbe8a3a62f751419f9715e7..033bf0603a187f21eb74e61fb4ac4a9f0c2d4281 100644
+GIT binary patch
+delta 1291
+zcmaJ=&ui0A90zx@hk+n^(8KpK%b*O=gD_FpMr8xtu&sC*NJz3Ztmcip)Y(%uacvJh
+zIC}BmuBMCA8aEt67-N5c=l9y%{t`d0NxIfm3oS{S_x*l;9&e59HpadmoO(p*rFGLL
+zZfcHROw*&slol=Fiyze46QO9!Dv5n@AcFJFhOCQySx;wDgiks@c;tVt&<b;=<I%(K
+z(K2?0!tXYwho=IM^TyImo}mrqtYt{E4YF)*trlH=zWI6Nv~GjMHz3{y{6I8l=k%sW
+zvQDxJ;D;iRHN~MOd^I2;u~5iTK0A|}n;$uoL|cRe{=g`L<kS-ja5TH(7A<>~G~HpG
+zlUp>2yJf>-Q_(1_@<Ni^*!~mWV}%c7<B`4+6_49p=t}Yg^V|5dvnQ+Saw^$1S7IE4
+z2gPpnj{eh_=VeP@Bg5pb<=L8RF`LKSTF~b(76EAFi3s7c4^+yAcCs>O@^Z=L$~QXS
+z{4@c@cVkLbD66E{r`{1<(%F{@e)cOl8>J!<!@E%9uM~|^q0c!ogmT&Zi>HPB<<-L}
+zN><N0Yy(og)?B^k3o<kthiIKS?g}eejC4(@sccf=Qn89WBb&J<kDVKgQ8PHcbw$>j
+z*T!!wE6ui{Q~>fvk(ufqE{2zlo49+=7^cvBA|as?P}UOMkz~zR<98km$UB<j;u1ZZ
+zDa_4h6IE2Y!sdtD*S%!iBD;{l={s4rjU<+R04keRaU@#u9hd=>FSkU1zMw4^0W3Hb
+z=)@3jht|vr`e+b>VZL22F~=lUb|{awdQn~TX35lD)1a6A-Y&$wjrSwr?^VJ9-0ysp
+zH6)?i=%8l65cR`{sDbzjIMu$aJ$S?YMz6shzpB@ro!?jQk8FE9v?W?-+CaA^GpWgk
+FsXvuoXV3ru
+
+delta 16
+XcmbQ+!@RSRdBf%dY??Y;n$}zZI2r|D
+
+diff --git a/themes/neora-child-starter/languages/fa_IR.mo b/themes/neora-child-starter/languages/fa_IR.mo
+index 3c53f6c4da09582eae852a8982ed5fd30d989b0a..27076cd6d451392132912c15607b8b521d9809d1 100644
+GIT binary patch
+delta 10901
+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
+
+delta 9479
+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
+
+diff --git a/themes/neora-child-starter/languages/fa_IR.po b/themes/neora-child-starter/languages/fa_IR.po
+index 31e7432..9666d5d 100644
+--- a/themes/neora-child-starter/languages/fa_IR.po
++++ b/themes/neora-child-starter/languages/fa_IR.po
+@@ -1862,3 +1862,78 @@ msgstr "باز و بسته کردن منو"
+ #: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:252
+ msgid "Menu"
+ msgstr "منو"
++
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:159
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:219
++msgid "Open search"
++msgstr "باز کردن جست‌وجو"
++
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:162
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:222
++#: neora-workspace/themes/neora-child-starter/searchform.php:34
++msgid "Search"
++msgstr "جست‌وجو"
++
++#: neora-workspace/themes/neora-child-starter/searchform.php:21
++msgid "Search for:"
++msgstr "جست‌وجو برای:"
++
++#: neora-workspace/themes/neora-child-starter/searchform.php:29
++msgid "Search services, work, and insights…"
++msgstr "جست‌وجوی خدمات، نمونه‌کارها و نوشته‌ها…"
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:52
++msgid "SITE SEARCH"
++msgstr "جست‌وجو در سایت"
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:55
++msgid "Find anything across the studio."
++msgstr "هر موضوعی را در استودیو پیدا کنید."
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:62
++msgid "Close search"
++msgstr "بستن جست‌وجو"
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:73
++msgid "Quick destinations"
++msgstr "بخش‌های پرکاربرد"
++
++#. translators: %s: search query.
++#: neora-workspace/themes/neora-child-starter/search.php:22
++#, php-format
++msgid "Results for “%s”"
++msgstr "نتایج برای «%s»"
++
++#: neora-workspace/themes/neora-child-starter/search.php:25
++msgid "Search the studio."
++msgstr "جست‌وجو در استودیو."
++
++#: neora-workspace/themes/neora-child-starter/search.php:32
++msgid "SEARCH RESULTS"
++msgstr "نتایج جست‌وجو"
++
++#: neora-workspace/themes/neora-child-starter/search.php:34
++msgid "Browse matching services, portfolio case studies, and studio notes."
++msgstr "خدمات، مطالعات موردی و یادداشت‌های مرتبط را مرور کنید."
++
++#. translators: %d: matching search result count.
++#: neora-workspace/themes/neora-child-starter/search.php:37
++#, php-format
++msgid "%02d RESULTS"
++msgstr "%02d نتیجه"
++
++#: neora-workspace/themes/neora-child-starter/search.php:89
++msgid "Search pagination"
++msgstr "صفحه‌بندی نتایج جست‌وجو"
++
++#: neora-workspace/themes/neora-child-starter/search.php:106
++msgid "NO MATCHES"
++msgstr "موردی یافت نشد"
++
++#: neora-workspace/themes/neora-child-starter/search.php:107
++msgid "No matching results found."
++msgstr "نتیجه منطبقی یافت نشد."
++
++#: neora-workspace/themes/neora-child-starter/search.php:109
++msgid "Try another keyword or explore our Services, Selected Work, and Insights."
++msgstr "کلیدواژه دیگری را امتحان کنید یا خدمات، نمونه‌کارها و نوشته‌ها را ببینید."
+diff --git a/themes/neora-child-starter/languages/neora-studio.pot b/themes/neora-child-starter/languages/neora-studio.pot
+index d394d2b..66fa3ae 100644
+--- a/themes/neora-child-starter/languages/neora-studio.pot
++++ b/themes/neora-child-starter/languages/neora-studio.pot
+@@ -1991,3 +1991,78 @@ msgstr ""
+ #: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:252
+ msgid "Menu"
+ msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:159
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:219
++msgid "Open search"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:162
++#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php:222
++#: neora-workspace/themes/neora-child-starter/searchform.php:34
++msgid "Search"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/searchform.php:21
++msgid "Search for:"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/searchform.php:29
++msgid "Search services, work, and insights…"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:52
++msgid "SITE SEARCH"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:55
++msgid "Find anything across the studio."
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:62
++msgid "Close search"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/template-parts/search-modal.php:73
++msgid "Quick destinations"
++msgstr ""
++
++#. translators: %s: search query.
++#: neora-workspace/themes/neora-child-starter/search.php:22
++#, php-format
++msgid "Results for “%s”"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/search.php:25
++msgid "Search the studio."
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/search.php:32
++msgid "SEARCH RESULTS"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/search.php:34
++msgid "Browse matching services, portfolio case studies, and studio notes."
++msgstr ""
++
++#. translators: %d: matching search result count.
++#: neora-workspace/themes/neora-child-starter/search.php:37
++#, php-format
++msgid "%02d RESULTS"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/search.php:89
++msgid "Search pagination"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/search.php:106
++msgid "NO MATCHES"
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/search.php:107
++msgid "No matching results found."
++msgstr ""
++
++#: neora-workspace/themes/neora-child-starter/search.php:109
++msgid "Try another keyword or explore our Services, Selected Work, and Insights."
++msgstr ""
+diff --git a/themes/neora-child-starter/search.php b/themes/neora-child-starter/search.php
+new file mode 100644
+index 0000000..e421d99
+--- /dev/null
++++ b/themes/neora-child-starter/search.php
+@@ -0,0 +1,120 @@
++<?php
++/**
++ * Neora Studio — Search Results Template.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header();
++
++global $wp_query;
++
++$ns_search_term = function_exists( 'get_search_query' ) ? wp_strip_all_tags( (string) get_search_query() ) : '';
++$ns_found_count = $wp_query instanceof WP_Query ? (int) $wp_query->found_posts : 0;
++$ns_hero_title  = '' !== $ns_search_term
++	? sprintf(
++		/* translators: %s: search query. */
++		__( 'Results for “%s”', 'neora-studio' ),
++		esc_html( $ns_search_term )
++	)
++	: __( 'Search the studio.', 'neora-studio' );
++?>
++<main id="primary" class="ns-home ns-subpage ns-page-search" tabindex="-1">
++	<?php
++	echo neora_theme_render_component(
++		'child/page-hero',
++		[
++			'eyebrow'    => __( 'SEARCH RESULTS', 'neora-studio' ),
++			'title'      => $ns_hero_title,
++			'copy'       => __( 'Browse matching services, portfolio case studies, and studio notes.', 'neora-studio' ),
++			'meta_label' => sprintf(
++				/* translators: %d: matching search result count. */
++				__( '%02d RESULTS', 'neora-studio' ),
++				$ns_found_count
++			),
++		]
++	);
++	?>
++
++	<section class="ns-section ns-search-results">
++		<div class="ns-container">
++			<div class="ns-search-results__bar">
++				<?php get_search_form(); ?>
++			</div>
++
++			<?php if ( have_posts() ) : ?>
++				<div class="ns-insights-grid">
++					<?php
++					while ( have_posts() ) :
++						the_post();
++						$ns_pid       = (int) get_the_ID();
++						$ns_post_type = function_exists( 'get_post_type' ) ? (string) get_post_type( $ns_pid ) : 'post';
++						$ns_type_obj  = function_exists( 'get_post_type_object' ) ? get_post_type_object( $ns_post_type ) : null;
++						$ns_category  = ( is_object( $ns_type_obj ) && ! empty( $ns_type_obj->labels->singular_name ) )
++							? (string) $ns_type_obj->labels->singular_name
++							: __( 'Insights', 'neora-studio' );
++						$ns_img_id    = function_exists( 'get_post_thumbnail_id' ) ? (int) get_post_thumbnail_id( $ns_pid ) : 0;
++						$ns_img_url   = function_exists( 'get_the_post_thumbnail_url' ) ? get_the_post_thumbnail_url( $ns_pid, 'medium_large' ) : '';
++
++						echo neora_theme_render_component(
++							'child/article-card',
++							[
++								'title'     => (string) get_the_title(),
++								'excerpt'   => wp_trim_words( wp_strip_all_tags( (string) get_the_excerpt() ), 24, '…' ),
++								'category'  => $ns_category,
++								'date'      => (string) get_the_date(),
++								'read_time' => neora_child_estimate_reading_time( $ns_pid ),
++								'href'      => (string) get_permalink(),
++								'image_id'  => $ns_img_id,
++								'image_url' => is_string( $ns_img_url ) ? $ns_img_url : '',
++							]
++						);
++					endwhile;
++					?>
++				</div>
++
++				<?php
++				$ns_total_pages = $wp_query instanceof WP_Query ? (int) $wp_query->max_num_pages : 1;
++				if ( $ns_total_pages > 1 ) :
++					$ns_paged     = max( 1, (int) get_query_var( 'paged' ) );
++					$ns_is_rtl    = function_exists( 'is_rtl' ) && is_rtl();
++					$ns_prev_icon = $ns_is_rtl ? '→' : '←';
++					$ns_next_icon = $ns_is_rtl ? '←' : '→';
++					?>
++					<nav class="ns-pagination" aria-label="<?php esc_attr_e( 'Search pagination', 'neora-studio' ); ?>">
++						<?php
++						echo wp_kses_post(
++							(string) paginate_links(
++								[
++									'total'     => $ns_total_pages,
++									'current'   => $ns_paged,
++									'prev_text' => $ns_prev_icon . ' ' . __( 'Previous', 'neora-studio' ),
++									'next_text' => __( 'Next', 'neora-studio' ) . ' ' . $ns_next_icon,
++								]
++							)
++						);
++						?>
++					</nav>
++				<?php endif; ?>
++			<?php else : ?>
++				<div class="ns-glass-panel ns-empty-insights">
++					<p class="ns-eyebrow"><span class="ns-eyebrow__dot"></span><?php esc_html_e( 'NO MATCHES', 'neora-studio' ); ?></p>
++					<h2 class="ns-heading"><?php esc_html_e( 'No matching results found.', 'neora-studio' ); ?></h2>
++					<p class="ns-section-heading__copy">
++						<?php esc_html_e( 'Try another keyword or explore our Services, Selected Work, and Insights.', 'neora-studio' ); ?>
++					</p>
++				</div>
++			<?php endif; ?>
++		</div>
++	</section>
++
++	<?php echo neora_theme_render_component( 'child/final-cta', [] ); ?>
++</main>
++<?php
++get_footer();
+diff --git a/themes/neora-child-starter/searchform.php b/themes/neora-child-starter/searchform.php
+new file mode 100644
+index 0000000..7a6cff3
+--- /dev/null
++++ b/themes/neora-child-starter/searchform.php
+@@ -0,0 +1,43 @@
++<?php
++/**
++ * Neora Studio — Styled Search Form Template.
++ *
++ * Used by WordPress `get_search_form()` inside the header search modal,
++ * search results page, 404 page, and empty archive states.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$ns_input_id = function_exists( 'wp_unique_id' ) ? wp_unique_id( 'ns-search-field-' ) : 'ns-search-field';
++$ns_query    = function_exists( 'get_search_query' ) ? (string) get_search_query() : '';
++?>
++<form role="search" method="get" class="search-form ns-search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
++	<label class="ns-sr-only" for="<?php echo esc_attr( $ns_input_id ); ?>">
++		<?php esc_html_e( 'Search for:', 'neora-studio' ); ?>
++	</label>
++	<div class="ns-search-form__field">
++		<span class="ns-search-form__icon" aria-hidden="true">
++			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
++		</span>
++		<input
++			id="<?php echo esc_attr( $ns_input_id ); ?>"
++			type="search"
++			class="search-field ns-search-form__input"
++			placeholder="<?php echo esc_attr__( 'Search services, work, and insights…', 'neora-studio' ); ?>"
++			value="<?php echo esc_attr( $ns_query ); ?>"
++			name="s"
++			autocomplete="off"
++			data-ns-search-input="1"
++		/>
++		<button type="submit" class="search-submit ns-search-form__submit">
++			<span><?php esc_html_e( 'Search', 'neora-studio' ); ?></span>
++			<span class="ns-dir-arrow" aria-hidden="true">→</span>
++		</button>
++	</div>
++</form>
+diff --git a/themes/neora-child-starter/src/main.js b/themes/neora-child-starter/src/main.js
+index 293a35d..0999479 100644
+--- a/themes/neora-child-starter/src/main.js
++++ b/themes/neora-child-starter/src/main.js
+@@ -257,6 +257,125 @@ export function initHeaderEnhancements(root = document) {
+ 	return cleanups;
+ }
+ 
++export function initSearchModal(root = document) {
++	if (!root || typeof root.querySelector !== 'function' || typeof root.querySelectorAll !== 'function') {
++		return [];
++	}
++
++	const modal = root.querySelector('[data-ns-search-modal]');
++	const triggers = Array.from(root.querySelectorAll('[data-ns-search-open]'));
++	if (!modal || !triggers.length) {
++		return [];
++	}
++
++	const cleanups = [];
++	const input = modal.querySelector('[data-ns-search-input], input[type="search"]');
++	const closers = Array.from(modal.querySelectorAll('[data-ns-search-close]'));
++	const dialog = modal.querySelector('.ns-search-modal__dialog');
++	let lastTrigger = null;
++
++	const isOpen = () => modal.getAttribute('data-ns-search-open-state') === '1';
++
++	const setExpanded = (expanded) => {
++		triggers.forEach((btn) => {
++			btn.setAttribute?.('aria-expanded', expanded ? 'true' : 'false');
++		});
++	};
++
++	const closeModal = (restoreFocus = true) => {
++		if (!isOpen() && modal.getAttribute('aria-hidden') === 'true') return;
++		modal.removeAttribute('data-ns-search-open-state');
++		modal.setAttribute('aria-hidden', 'true');
++		modal.setAttribute('hidden', 'hidden');
++		setExpanded(false);
++		if (restoreFocus) {
++			lastTrigger?.focus?.();
++			lastTrigger = null;
++		}
++	};
++
++	const openModal = (trigger = null) => {
++		lastTrigger = trigger || lastTrigger || triggers[0];
++		const nav = root.querySelector('[data-neora-nav]');
++		if (nav && nav.getAttribute('data-neora-nav-open') === '1') {
++			nav.removeAttribute('data-neora-nav-open');
++			root.querySelector('[data-neora-nav-toggle]')?.setAttribute?.('aria-expanded', 'false');
++			root.documentElement?.removeAttribute?.('data-ns-mobile-nav-open');
++			root.querySelector('[data-ns-nav-backdrop]')?.setAttribute?.('hidden', 'hidden');
++		}
++		modal.removeAttribute('hidden');
++		modal.setAttribute('aria-hidden', 'false');
++		modal.setAttribute('data-ns-search-open-state', '1');
++		setExpanded(true);
++		input?.focus?.();
++	};
++
++	triggers.forEach((btn) => {
++		const onTriggerClick = (event) => {
++			event?.preventDefault?.();
++			openModal(btn);
++		};
++		btn.addEventListener?.('click', onTriggerClick);
++		cleanups.push(() => btn.removeEventListener?.('click', onTriggerClick));
++	});
++
++	closers.forEach((el) => {
++		const onCloseClick = (event) => {
++			event?.preventDefault?.();
++			closeModal(true);
++		};
++		el.addEventListener?.('click', onCloseClick);
++		cleanups.push(() => el.removeEventListener?.('click', onCloseClick));
++	});
++
++	const getFocusableItems = () => {
++		if (!dialog || typeof dialog.querySelectorAll !== 'function') return [];
++		return Array.from(dialog.querySelectorAll(
++			'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
++		));
++	};
++
++	const onKeyDown = (event) => {
++		if (!event) return;
++		if ((event.metaKey || event.ctrlKey) && String(event.key).toLowerCase() === 'k') {
++			const tag = String(event.target?.tagName || '').toLowerCase();
++			if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
++				event.preventDefault?.();
++				if (isOpen()) closeModal(true);
++				else openModal(triggers[0]);
++				return;
++			}
++		}
++
++		if (!isOpen()) return;
++
++		if (event.key === 'Escape') {
++			event.preventDefault?.();
++			closeModal(true);
++			return;
++		}
++
++		if (event.key === 'Tab') {
++			const items = getFocusableItems();
++			if (!items.length) return;
++			const first = items[0];
++			const last = items[items.length - 1];
++			if (event.shiftKey && root.activeElement === first) {
++				event.preventDefault?.();
++				last.focus?.();
++			} else if (!event.shiftKey && root.activeElement === last) {
++				event.preventDefault?.();
++				first.focus?.();
++			}
++		}
++	};
++
++	root.addEventListener?.('keydown', onKeyDown);
++	cleanups.push(() => root.removeEventListener?.('keydown', onKeyDown));
++
++	return cleanups;
++}
++
+ export function bootNeoraChild(root = document) {
+ 	if (!root || !root.documentElement) return false;
+ 	root.documentElement.setAttribute('data-neora-child-ready', '1');
+@@ -280,6 +399,7 @@ export function bootNeoraChild(root = document) {
+ 	}
+ 
+ 	initHeaderEnhancements(root);
++	initSearchModal(root);
+ 	initPortfolioFilters(root);
+ 	initContactFormValidation(root);
+ 	return true;
+diff --git a/themes/neora-child-starter/src/styles/main.css b/themes/neora-child-starter/src/styles/main.css
+index 583af5a..bd7a2ce 100644
+--- a/themes/neora-child-starter/src/styles/main.css
++++ b/themes/neora-child-starter/src/styles/main.css
+@@ -79,10 +79,10 @@
+   .ns-art-atelier { position:relative; width:72%; height:76%; padding:10%; background:#f6f2eb; box-shadow:20px 30px 60px #544a3b22; color:#2e3836; }
+   .ns-art-atelier span { font-size:9px; letter-spacing:.3em; }
+   .ns-art-atelier i { position:absolute; top:18%; right:13%; width:43%; aspect-ratio:.78; border-radius:48% 48% 5% 5%; background:linear-gradient(140deg,#c9b49b,#806b57); box-shadow:inset 10px 5px 25px #fff8; }
+-  .ns-art-atelier b { position:absolute; bottom:12%; left:12%; font-family:Georgia,serif; font-size:clamp(28px,4vw,48px); font-weight:400; line-height:.95; }
++  .ns-art-atelier b { position:absolute; bottom:12%; left:12%; font-family:var(--ns-font-heading, "Neora Vazirmatn", sans-serif); font-size:clamp(28px,4vw,48px); font-weight:400; line-height:.95; }
+   .ns-art-commerce { position:relative; width:76%; height:70%; padding:7%; background:#f6f8f5; color:#273a34; }
+   .ns-art-commerce span,.ns-art-commerce small { font-size:8px; letter-spacing:.18em; }
+-  .ns-art-commerce b { position:absolute; top:27%; left:9%; z-index:2; font-family:Georgia,serif; font-size:clamp(36px,4.5vw,60px); font-weight:400; line-height:.9; }
++  .ns-art-commerce b { position:absolute; top:27%; left:9%; z-index:2; font-family:var(--ns-font-heading, "Neora Vazirmatn", sans-serif); font-size:clamp(36px,4.5vw,60px); font-weight:400; line-height:.9; }
+   .ns-art-commerce i { position:absolute; right:8%; bottom:12%; width:36%; aspect-ratio:.72; background:linear-gradient(135deg,#d5ded7,#83998d); border-radius:45% 45% 8% 8%; box-shadow:15px 20px 35px #344b3b25; }
+   .ns-art-commerce small { position:absolute; bottom:8%; left:8%; }
+   .ns-project__meta { display:flex; justify-content:space-between; align-items:end; gap:18px; padding-top:18px; }
+@@ -805,6 +805,8 @@
+     --ns-radius: 20px;
+     --ns-font-body: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+     --ns-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
++    --neora-font-sans: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
++    --neora-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
+     --ns-space-section: clamp(3.5rem, 7vw, 6rem);
+   }
+ 
+@@ -821,6 +823,44 @@
+     text-rendering: optimizeLegibility;
+   }
+ 
++  :where(
++    h1, h2, h3, h4, h5, h6,
++    .ns-display,
++    .ns-heading,
++    .ns-page-hero__title,
++    .ns-brand__link,
++    .ns-project__meta h3,
++    .ns-project-monogram__title,
++    .ns-service h3,
++    .ns-service-item h3,
++    .ns-feature-item h3,
++    .ns-process-step h3,
++    .ns-value-card h3,
++    .ns-article-card__title,
++    .ns-editorial-body h2,
++    .ns-editorial-body h3,
++    .ns-final-cta h2,
++    .ns-account-fallback h2,
++    .neora-entry__title,
++    .neora-page-header__title,
++    .neora-empty-state__title,
++    .neora-card__title,
++    .neora-modal__title
++  ) {
++    font-family: var(--ns-font-heading);
++  }
++
++  :root .neora-ui,
++  .ns-account-shell .neora-ui,
++  .neora-account-drawer.neora-ui {
++    --neora-font-sans: var(--ns-font-body);
++    --neora-font-heading: var(--ns-font-heading);
++    font-family: var(--ns-font-body);
++  }
++  :root .neora-ui :is(h1, h2, h3, h4, h5, h6, .neora-auth-title, .neora-panel-title, .neora-card-title) {
++    font-family: var(--ns-font-heading);
++  }
++  :root .neora-ui :where(button, input, select, textarea) { font-family: var(--ns-font-body); }
+   :where(button, input, select, textarea) { font: inherit; }
+ 
+   .ns-container {
+diff --git a/themes/neora-child-starter/src/styles/navigation-account.css b/themes/neora-child-starter/src/styles/navigation-account.css
+index 20ee84f..971e5c5 100644
+--- a/themes/neora-child-starter/src/styles/navigation-account.css
++++ b/themes/neora-child-starter/src/styles/navigation-account.css
+@@ -506,3 +506,350 @@
+   border-color: var(--neora-studio-line, #263a59);
+   
+ }
++
++/* Header Search Trigger, Styled Search Form & Accessible Popup Modal */
++.ns-search-trigger {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 0.45rem;
++  min-block-size: 2.5rem;
++  min-inline-size: 2.5rem;
++  padding-block: 0.4rem;
++  padding-inline: 0.65rem;
++  border: 1px solid var(--neora-color-border, #d7e4f3);
++  border-radius: 999px;
++  background: var(--neora-color-surface, #fff);
++  color: var(--neora-color-text, #14243b);
++  font: inherit;
++  font-size: 0.75rem;
++  font-weight: 600;
++  white-space: nowrap;
++  cursor: pointer;
++  transition:
++    border-color 0.2s var(--neora-easing-standard, ease),
++    background-color 0.2s var(--neora-easing-standard, ease),
++    color 0.2s var(--neora-easing-standard, ease),
++    transform 0.2s var(--neora-easing-standard, ease);
++}
++
++.ns-search-trigger:hover {
++  border-color: var(--neora-color-primary, #4f8df7);
++  color: var(--neora-color-primary, #4f8df7);
++}
++
++.ns-search-trigger:focus-visible,
++.ns-search-modal__close:focus-visible,
++.ns-search-modal__chip:focus-visible,
++.ns-search-form__submit:focus-visible {
++  outline: 2px solid var(--neora-color-primary, #4f8df7);
++  outline-offset: 2px;
++}
++
++.ns-search-trigger--labeled {
++  padding-inline: 0.85rem;
++}
++
++.ns-search-modal {
++  position: fixed;
++  inset: 0;
++  z-index: 220;
++  display: grid;
++  place-items: start center;
++  padding-block: clamp(3.5rem, 11vh, 7.5rem) 2rem;
++  padding-inline: 1rem;
++  overflow-y: auto;
++  opacity: 0;
++  visibility: hidden;
++  pointer-events: none;
++  transition: opacity 0.22s ease, visibility 0.22s ease;
++}
++
++.ns-search-modal[hidden] {
++  display: none !important;
++}
++
++.ns-search-modal[data-ns-search-open-state="1"] {
++  opacity: 1;
++  visibility: visible;
++  pointer-events: auto;
++}
++
++.ns-search-modal__backdrop {
++  position: fixed;
++  inset: 0;
++  background: rgb(12 22 38 / 48%);
++  -webkit-backdrop-filter: blur(8px);
++  backdrop-filter: blur(8px);
++}
++
++.ns-search-modal__dialog {
++  position: relative;
++  z-index: 1;
++  display: grid;
++  gap: 1.35rem;
++  inline-size: min(100%, 40rem);
++  padding: clamp(1.35rem, 3vw, 2rem);
++  border: 1px solid rgb(214 227 244 / 92%);
++  border-radius: 1.5rem;
++  background: linear-gradient(180deg, rgb(255 255 255 / 98%) 0%, rgb(246 250 255 / 98%) 100%);
++  box-shadow: 0 28px 72px rgb(15 28 48 / 22%), inset 0 1px 0 rgb(255 255 255 / 90%);
++  transform: translateY(-10px) scale(0.985);
++  transition: transform 0.22s cubic-bezier(0.2, 0.75, 0.25, 1);
++}
++
++.ns-search-modal[data-ns-search-open-state="1"] .ns-search-modal__dialog {
++  transform: translateY(0) scale(1);
++}
++
++.ns-search-modal__head {
++  display: flex;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 1rem;
++}
++
++.ns-search-modal__eyebrow {
++  margin-block-end: 0.45rem;
++}
++
++.ns-search-modal__title {
++  margin: 0;
++  color: var(--ns-ink, #14243b);
++  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
++  font-weight: 600;
++  line-height: 1.35;
++}
++
++.ns-search-modal__close {
++  flex: 0 0 auto;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  inline-size: 2.5rem;
++  block-size: 2.5rem;
++  border: 1px solid var(--neora-color-border, #dce6f3);
++  border-radius: 999px;
++  background: #fff;
++  color: var(--ns-ink, #14243b);
++  cursor: pointer;
++  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
++}
++
++.ns-search-modal__close:hover {
++  border-color: var(--neora-color-primary, #4f8df7);
++  color: var(--neora-color-primary, #4f8df7);
++}
++
++.ns-search-form {
++  inline-size: 100%;
++  margin: 0;
++}
++
++.ns-search-form__field {
++  display: flex;
++  align-items: center;
++  gap: 0.55rem;
++  min-block-size: 3.5rem;
++  padding-block: 0.35rem;
++  padding-inline: 1rem 0.4rem;
++  border: 1px solid #d5e2f2;
++  border-radius: 999px;
++  background: #fff;
++  box-shadow: 0 8px 24px rgb(20 36 59 / 5%);
++  transition: border-color 0.2s ease, box-shadow 0.2s ease;
++}
++
++.ns-search-form__field:focus-within {
++  border-color: var(--neora-color-primary, #4f8df7);
++  box-shadow: 0 0 0 4px rgb(79 141 247 / 14%), 0 10px 28px rgb(20 36 59 / 8%);
++}
++
++.ns-search-form__icon {
++  flex: 0 0 auto;
++  display: inline-flex;
++  align-items: center;
++  color: #6d7f96;
++}
++
++.ns-search-form__input {
++  flex: 1 1 auto;
++  min-inline-size: 0;
++  border: 0;
++  background: transparent;
++  color: var(--ns-ink, #14243b);
++  font-family: var(--ns-font-body, inherit);
++  font-size: 0.95rem;
++  line-height: 1.5;
++  outline: none;
++}
++
++.ns-search-form__input::placeholder {
++  color: #7d8da3;
++}
++
++.ns-search-form__input::-webkit-search-cancel-button {
++  cursor: pointer;
++}
++
++.ns-search-form__submit {
++  flex: 0 0 auto;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 0.45rem;
++  min-block-size: 2.75rem;
++  padding-inline: 1.2rem;
++  border: 0;
++  border-radius: 999px;
++  background: var(--ns-ink, #14243b);
++  color: #fff;
++  font-family: var(--ns-font-body, inherit);
++  font-size: 0.85rem;
++  font-weight: 600;
++  cursor: pointer;
++  transition: background-color 0.2s ease, transform 0.2s ease;
++}
++
++.ns-search-form__submit:hover {
++  background: #243c5e;
++  transform: translateY(-1px);
++}
++
++.ns-search-modal__foot {
++  display: grid;
++  gap: 0.65rem;
++  padding-block-start: 0.95rem;
++  border-block-start: 1px solid #e4ecf6;
++}
++
++.ns-search-modal__quick-label {
++  color: #6f8096;
++  font-size: 0.78rem;
++  font-weight: 600;
++}
++
++.ns-search-modal__quick-links {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 0.5rem;
++}
++
++.ns-search-modal__chip {
++  display: inline-flex;
++  align-items: center;
++  min-block-size: 2.25rem;
++  padding-inline: 0.9rem;
++  border: 1px solid #dce6f3;
++  border-radius: 999px;
++  background: #fff;
++  color: var(--ns-ink, #14243b);
++  font-size: 0.8125rem;
++  font-weight: 500;
++  text-decoration: none;
++  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
++}
++
++.ns-search-modal__chip:hover {
++  border-color: var(--neora-color-primary, #4f8df7);
++  background: #f1f6ff;
++  color: var(--neora-color-primary, #4f8df7);
++}
++
++.ns-search-results__bar {
++  max-inline-size: 42rem;
++  margin-block-end: 2.5rem;
++}
++
++:root[data-neora-theme="dark"] .ns-search-trigger,
++:root[data-neora-theme="dark"] .ns-search-modal__close {
++  border-color: var(--neora-studio-line, #263a59);
++  background: var(--neora-studio-surface-elevated, #16243b);
++  color: var(--neora-studio-ink, #edf3fc);
++}
++
++:root[data-neora-theme="dark"] .ns-search-trigger:hover,
++:root[data-neora-theme="dark"] .ns-search-modal__close:hover {
++  border-color: var(--neora-studio-blue, #6aa3ff);
++  color: var(--neora-studio-blue, #6aa3ff);
++}
++
++:root[data-neora-theme="dark"] .ns-search-modal__backdrop {
++  background: rgb(5 10 20 / 68%);
++}
++
++:root[data-neora-theme="dark"] .ns-search-modal__dialog {
++  border-color: var(--neora-studio-line, #263a59);
++  background: linear-gradient(180deg, rgb(16 27 46 / 98%) 0%, rgb(11 19 34 / 98%) 100%);
++  box-shadow: 0 30px 76px rgb(0 0 0 / 55%), inset 0 1px 0 rgb(255 255 255 / 6%);
++}
++
++:root[data-neora-theme="dark"] .ns-search-modal__title {
++  color: var(--neora-studio-ink, #edf3fc);
++}
++
++:root[data-neora-theme="dark"] .ns-search-form__field {
++  border-color: var(--neora-studio-line, #263a59);
++  background: #0d1626;
++  box-shadow: 0 10px 26px rgb(0 0 0 / 28%);
++}
++
++:root[data-neora-theme="dark"] .ns-search-form__field:focus-within {
++  border-color: var(--neora-studio-blue, #6aa3ff);
++  box-shadow: 0 0 0 4px rgb(106 163 255 / 18%), 0 10px 26px rgb(0 0 0 / 36%);
++}
++
++:root[data-neora-theme="dark"] .ns-search-form__input {
++  color: var(--neora-studio-ink, #edf3fc);
++}
++
++:root[data-neora-theme="dark"] .ns-search-form__input::placeholder,
++:root[data-neora-theme="dark"] .ns-search-form__icon,
++:root[data-neora-theme="dark"] .ns-search-modal__quick-label {
++  color: var(--neora-studio-muted, #97abca);
++}
++
++:root[data-neora-theme="dark"] .ns-search-form__submit {
++  background: var(--neora-studio-blue, #6aa3ff);
++  color: #09111e;
++}
++
++:root[data-neora-theme="dark"] .ns-search-form__submit:hover {
++  background: #92bdff;
++}
++
++:root[data-neora-theme="dark"] .ns-search-modal__foot {
++  border-block-start-color: var(--neora-studio-line, #263a59);
++}
++
++:root[data-neora-theme="dark"] .ns-search-modal__chip {
++  border-color: var(--neora-studio-line, #263a59);
++  background: var(--neora-studio-surface-elevated, #16243b);
++  color: var(--neora-studio-ink, #edf3fc);
++}
++
++:root[data-neora-theme="dark"] .ns-search-modal__chip:hover {
++  border-color: var(--neora-studio-blue, #6aa3ff);
++  color: var(--neora-studio-blue, #6aa3ff);
++}
++
++@media (max-width: 640px) {
++  .ns-search-form__field {
++    min-block-size: 3.15rem;
++    padding-inline: 0.85rem 0.3rem;
++  }
++
++  .ns-search-form__submit {
++    min-block-size: 2.5rem;
++    padding-inline: 0.95rem;
++    font-size: 0.8125rem;
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .ns-search-modal,
++  .ns-search-modal__dialog {
++    transition: none !important;
++  }
++}
++
+diff --git a/themes/neora-child-starter/src/styles/rtl-i18n.css b/themes/neora-child-starter/src/styles/rtl-i18n.css
+index 9c4164a..9146b92 100644
+--- a/themes/neora-child-starter/src/styles/rtl-i18n.css
++++ b/themes/neora-child-starter/src/styles/rtl-i18n.css
+@@ -1,7 +1,7 @@
+ /* Neora Studio — Persian & Bilingual RTL Typography, Mirroring & Craftsmanship */
+ 
+ [dir="rtl"] body {
+-	font-family: var(--neora-font-sans, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
++	font-family: var(--neora-font-sans, "Neora Vazirmatn", "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+ 	line-height: var(--neora-leading-normal, 1.9);
+ }
+ 
+@@ -63,7 +63,7 @@
+ [dir="rtl"] .ns-article-card__title,
+ [dir="rtl"] .ns-editorial-body h2,
+ [dir="rtl"] .ns-editorial-body h3 {
+-	font-family: var(--neora-font-heading, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
++	font-family: var(--neora-font-heading, "Neora Vazirmatn", "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+ }
+ 
+ [dir="rtl"] .ns-display,
+@@ -78,7 +78,7 @@
+ [dir="rtl"] .ns-art-aurora b,
+ [dir="rtl"] .ns-art-atelier b,
+ [dir="rtl"] .ns-art-commerce b {
+-	font-family: var(--neora-font-heading, "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
++	font-family: var(--neora-font-heading, "Neora Vazirmatn", "Vazirmatn", "IRANSansX", "Vazir", "Tahoma", system-ui, sans-serif);
+ 	line-height: 1.25;
+ }
+ 
+diff --git a/themes/neora-child-starter/template-parts/search-modal.php b/themes/neora-child-starter/template-parts/search-modal.php
+new file mode 100644
+index 0000000..19d8aa9
+--- /dev/null
++++ b/themes/neora-child-starter/template-parts/search-modal.php
+@@ -0,0 +1,89 @@
++<?php
++/**
++ * Neora Studio — Global Header Search Modal Partial.
++ *
++ * Rendered via `wp_footer` outside `<header>` so sticky header `backdrop-filter`
++ * never creates a containing block that clips the full-viewport modal.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$ns_page_url = static function ( string $template, string $fallback ): string {
++	return function_exists( 'neora_child_get_page_url_by_template' )
++		? neora_child_get_page_url_by_template( $template, $fallback )
++		: home_url( $fallback );
++};
++
++$ns_quick_links = [
++	[
++		'label' => __( 'Services', 'neora-studio' ),
++		'url'   => $ns_page_url( 'page-templates/template-neora-services.php', '/services/' ),
++	],
++	[
++		'label' => __( 'Work', 'neora-studio' ),
++		'url'   => $ns_page_url( 'page-templates/template-neora-portfolio.php', '/portfolio/' ),
++	],
++	[
++		'label' => __( 'Insights', 'neora-studio' ),
++		'url'   => $ns_page_url( 'page-templates/template-neora-insights.php', '/insights/' ),
++	],
++	[
++		'label' => __( 'Contact', 'neora-studio' ),
++		'url'   => $ns_page_url( 'page-templates/template-neora-contact.php', '/contact/' ),
++	],
++];
++?>
++<div
++	id="ns-search-modal"
++	class="ns-search-modal"
++	data-ns-search-modal="1"
++	role="dialog"
++	aria-modal="true"
++	aria-labelledby="ns-search-modal-title"
++	aria-hidden="true"
++	hidden="hidden"
++>
++	<div class="ns-search-modal__backdrop" data-ns-search-close="1" aria-hidden="true"></div>
++	<div class="ns-search-modal__dialog" role="document">
++		<div class="ns-search-modal__head">
++			<div class="ns-search-modal__title-wrap">
++				<span class="ns-eyebrow ns-search-modal__eyebrow">
++					<span class="ns-eyebrow__dot" aria-hidden="true"></span>
++					<?php esc_html_e( 'SITE SEARCH', 'neora-studio' ); ?>
++				</span>
++				<h2 id="ns-search-modal-title" class="ns-search-modal__title">
++					<?php esc_html_e( 'Find anything across the studio.', 'neora-studio' ); ?>
++				</h2>
++			</div>
++			<button
++				type="button"
++				class="ns-search-modal__close"
++				data-ns-search-close="1"
++				aria-label="<?php esc_attr_e( 'Close search', 'neora-studio' ); ?>"
++			>
++				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
++			</button>
++		</div>
++
++		<div class="ns-search-modal__body">
++			<?php get_search_form(); ?>
++		</div>
++
++		<div class="ns-search-modal__foot">
++			<span class="ns-search-modal__quick-label"><?php esc_html_e( 'Quick destinations', 'neora-studio' ); ?></span>
++			<div class="ns-search-modal__quick-links">
++				<?php foreach ( $ns_quick_links as $ns_link ) : ?>
++					<a class="ns-search-modal__chip" href="<?php echo esc_url( $ns_link['url'] ); ?>">
++						<?php echo esc_html( $ns_link['label'] ); ?>
++					</a>
++				<?php endforeach; ?>
++			</div>
++		</div>
++	</div>
++</div>
+diff --git a/themes/neora-child-starter/template-parts/site-header.php b/themes/neora-child-starter/template-parts/site-header.php
+index 392b3f7..6a1e98b 100644
+--- a/themes/neora-child-starter/template-parts/site-header.php
++++ b/themes/neora-child-starter/template-parts/site-header.php
+@@ -149,6 +149,19 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
+ 
+ 			<div class="ns-nav__mobile-actions">
+ 				<div class="ns-nav__mobile-tools">
++					<button
++						type="button"
++						class="ns-search-trigger ns-search-trigger--labeled"
++						data-ns-search-open="1"
++						aria-haspopup="dialog"
++						aria-expanded="false"
++						aria-controls="ns-search-modal"
++						aria-label="<?php esc_attr_e( 'Open search', 'neora-studio' ); ?>"
++					>
++						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
++						<span><?php esc_html_e( 'Search', 'neora-studio' ); ?></span>
++					</button>
++
+ 					<button
+ 						type="button"
+ 						class="ns-theme-toggle"
+@@ -197,6 +210,19 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
+ 		</nav>
+ 
+ 		<div class="ns-header__actions">
++			<button
++				type="button"
++				class="ns-search-trigger"
++				data-ns-search-open="1"
++				aria-haspopup="dialog"
++				aria-expanded="false"
++				aria-controls="ns-search-modal"
++				aria-label="<?php esc_attr_e( 'Open search', 'neora-studio' ); ?>"
++			>
++				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
++				<span class="ns-sr-only"><?php esc_html_e( 'Search', 'neora-studio' ); ?></span>
++			</button>
++
+ 			<button
+ 				type="button"
+ 				class="ns-theme-toggle"
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index b6c26cc..bb245a5 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+-import { NEORA_CHILD_VERSION, bootNeoraChild, initContactFormValidation, initHeaderEnhancements, initPortfolioFilters } from '../../src/main.js';
++import { NEORA_CHILD_VERSION, bootNeoraChild, initContactFormValidation, initHeaderEnhancements, initPortfolioFilters, initSearchModal } from '../../src/main.js';
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+ const childRoot = path.resolve(__dirname, '../..');
+@@ -501,3 +501,89 @@ test('Phase 6 QA verifies child starter templates, light/dark contrast, RTL toke
+   const assets = fs.readdirSync(path.join(childRoot, 'dist/assets'));
+   assert.equal(assets.some((f) => /^Vazirmatn.*\.woff2$/.test(f)), true, 'Missing built Vazirmatn WOFF2 asset');
+ });
++
++test('Local font unification covers userpanel (.neora-ui), titles, tokens, and unconditional preload', () => {
++  const tokens = JSON.parse(fs.readFileSync(path.join(childRoot, 'design-system/tokens.json'), 'utf8'));
++  assert.match(tokens.primitive?.['font-family-sans'] || '', /Neora Vazirmatn/);
++  assert.match(tokens.primitive?.['font-family-heading'] || '', /Neora Vazirmatn/);
++  assert.match(tokens.directions?.rtl?.['font-sans'] || '', /Neora Vazirmatn/);
++
++  const mainCss = fs.readFileSync(path.join(childRoot, 'src/styles/main.css'), 'utf8');
++  assert.doesNotMatch(mainCss, /Georgia,serif/);
++  assert.match(mainCss, /--neora-font-sans:\s*"Neora Vazirmatn"/);
++  assert.match(mainCss, /--neora-font-heading:\s*"Neora Vazirmatn"/);
++  assert.match(mainCss, /:root \.neora-ui/);
++  assert.match(mainCss, /\.neora-account-drawer\.neora-ui/);
++
++  const functionsPhp = fs.readFileSync(path.join(childRoot, 'functions.php'), 'utf8');
++  const preloadBlock = functionsPhp.slice(functionsPhp.indexOf('function neora_child_preload_rtl_font'));
++  assert.doesNotMatch(preloadBlock.slice(0, preloadBlock.indexOf('glob(')), /is_rtl\(\)/);
++});
++
++test('Styled searchform, search results template, header search trigger, and popup modal work accessibly', () => {
++  for (const rel of ['searchform.php', 'search.php', 'template-parts/search-modal.php']) {
++    assert.equal(fs.existsSync(path.join(childRoot, rel)), true, `Missing ${rel}`);
++  }
++
++  const headerPhp = fs.readFileSync(path.join(childRoot, 'template-parts/site-header.php'), 'utf8');
++  assert.match(headerPhp, /data-ns-search-open="1"/);
++  assert.match(headerPhp, /aria-controls="ns-search-modal"/);
++
++  const functionsPhp = fs.readFileSync(path.join(childRoot, 'functions.php'), 'utf8');
++  assert.match(functionsPhp, /wp_footer.*neora_child_render_search_modal/);
++
++  const navCss = fs.readFileSync(path.join(childRoot, 'src/styles/navigation-account.css'), 'utf8');
++  assert.match(navCss, /\.ns-search-modal\[data-ns-search-open-state="1"\]/);
++  assert.match(navCss, /\.ns-search-form__field/);
++
++  const modalAttrs = new Map([['aria-hidden', 'true'], ['hidden', 'hidden']]);
++  const triggerAttrs = new Map([['aria-expanded', 'false']]);
++  let inputFocused = false;
++  let triggerFocused = false;
++  let triggerClick = null;
++  let closeClick = null;
++  let docKeydown = null;
++
++  const inputEl = { focus: () => { inputFocused = true; } };
++  const triggerEl = {
++    setAttribute: (k, v) => triggerAttrs.set(k, v),
++    addEventListener: (_t, fn) => { triggerClick = fn; },
++    removeEventListener: () => {},
++    focus: () => { triggerFocused = true; },
++  };
++  const closeEl = {
++    addEventListener: (_t, fn) => { closeClick = fn; },
++    removeEventListener: () => {},
++  };
++  const modalEl = {
++    getAttribute: (k) => modalAttrs.get(k) ?? null,
++    setAttribute: (k, v) => modalAttrs.set(k, v),
++    removeAttribute: (k) => modalAttrs.delete(k),
++    querySelector: (sel) => (sel.includes('search') ? inputEl : null),
++    querySelectorAll: (sel) => (sel.includes('data-ns-search-close') ? [closeEl] : []),
++  };
++  const fakeRoot = {
++    querySelector: (sel) => (sel === '[data-ns-search-modal]' ? modalEl : null),
++    querySelectorAll: (sel) => (sel === '[data-ns-search-open]' ? [triggerEl] : []),
++    addEventListener: (t, fn) => { if (t === 'keydown') docKeydown = fn; },
++    removeEventListener: () => {},
++  };
++
++  initSearchModal(fakeRoot);
++  triggerClick({ preventDefault: () => {} });
++  assert.equal(modalAttrs.has('hidden'), false);
++  assert.equal(modalAttrs.get('aria-hidden'), 'false');
++  assert.equal(modalAttrs.get('data-ns-search-open-state'), '1');
++  assert.equal(triggerAttrs.get('aria-expanded'), 'true');
++  assert.equal(inputFocused, true);
++
++  docKeydown({ key: 'Escape', preventDefault: () => {} });
++  assert.equal(modalAttrs.get('hidden'), 'hidden');
++  assert.equal(modalAttrs.get('aria-hidden'), 'true');
++  assert.equal(triggerAttrs.get('aria-expanded'), 'false');
++  assert.equal(triggerFocused, true);
++
++  triggerClick({ preventDefault: () => {} });
++  closeClick({ preventDefault: () => {} });
++  assert.equal(modalAttrs.get('hidden'), 'hidden');
++});
+-- 
+2.34.1
+

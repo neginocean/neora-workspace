@@ -1,0 +1,139 @@
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index cbca4ca..477c1c4 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -183,6 +183,21 @@ if ( ! function_exists( 'neora_child_render_search_modal' ) ) {
+ 	}
+ }
+ 
++if ( ! function_exists( 'neora_child_filter_core_design_tokens' ) ) {
++	/**
++	 * Align Neora Core's inline `.neora-ui` typography tokens with the child theme font.
++	 *
++	 * @param array<string, string> $tokens Resolved Core design tokens.
++	 * @return array<string, string>
++	 */
++	function neora_child_filter_core_design_tokens( array $tokens ): array {
++		$font                           = '"Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif';
++		$tokens['--neora-font-sans']    = $font;
++		$tokens['--neora-font-heading'] = $font;
++		return $tokens;
++	}
++}
++
+ add_action( 'after_setup_theme', 'neora_child_setup_textdomain', 12 );
+ add_action( 'pll_language_defined', 'neora_child_sync_polylang_textdomain', 10 );
+ add_action( 'neora_theme_register_components', 'neora_child_register_components', 10 );
+@@ -190,3 +205,4 @@ add_filter( 'neora_theme_shortcode_allowed_components', 'neora_child_allow_short
+ add_action( 'wp_enqueue_scripts', 'neora_child_enqueue_assets', 30 );
+ add_action( 'wp_head', 'neora_child_preload_rtl_font', 3 );
+ add_action( 'wp_footer', 'neora_child_render_search_modal', 20 );
++add_filter( 'neora_core_frontend_design_tokens', 'neora_child_filter_core_design_tokens', 10 );
+diff --git a/themes/neora-child-starter/src/styles/main.css b/themes/neora-child-starter/src/styles/main.css
+index bd7a2ce..5cc844d 100644
+--- a/themes/neora-child-starter/src/styles/main.css
++++ b/themes/neora-child-starter/src/styles/main.css
+@@ -850,17 +850,6 @@
+     font-family: var(--ns-font-heading);
+   }
+ 
+-  :root .neora-ui,
+-  .ns-account-shell .neora-ui,
+-  .neora-account-drawer.neora-ui {
+-    --neora-font-sans: var(--ns-font-body);
+-    --neora-font-heading: var(--ns-font-heading);
+-    font-family: var(--ns-font-body);
+-  }
+-  :root .neora-ui :is(h1, h2, h3, h4, h5, h6, .neora-auth-title, .neora-panel-title, .neora-card-title) {
+-    font-family: var(--ns-font-heading);
+-  }
+-  :root .neora-ui :where(button, input, select, textarea) { font-family: var(--ns-font-body); }
+   :where(button, input, select, textarea) { font: inherit; }
+ 
+   .ns-container {
+@@ -1308,3 +1297,45 @@
+ @media (prefers-reduced-motion: reduce) {
+   .ns-nav { transition: none !important; transform: none !important; }
+ }
++
++/* ============================================================================
++   Unlayered Typography Lock — must stay outside @layer so unlayered Core CSS
++   (.neora-ui in plugins/neora-core/assets/frontend/neora-ui.css) cannot beat
++   child theme fonts regardless of Cascade Layer precedence or footer order.
++   ============================================================================ */
++
++html:root {
++  --ns-font-body: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
++  --ns-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
++  --neora-font-sans: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
++  --neora-font-heading: "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif;
++}
++
++html body .neora-ui,
++:root .neora-ui,
++.ns-account-shell .neora-ui,
++.neora-account-drawer.neora-ui,
++.neora-ui-modal.neora-ui,
++.neora-ui[data-neora-surface] {
++  --neora-font-sans: var(--ns-font-body, "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif);
++  --neora-font-heading: var(--ns-font-heading, "Neora Vazirmatn", "Vazirmatn", Tahoma, sans-serif);
++  font-family: var(--neora-font-sans);
++}
++
++html body .neora-ui :is(
++  h1, h2, h3, h4, h5, h6,
++  .neora-auth-title,
++  .neora-panel-title,
++  .neora-card-title,
++  .neora-ui-card__title,
++  .neora-ui-drawer__title,
++  .neora-account-welcome__title,
++  .neora-account-user__name
++) {
++  font-family: var(--neora-font-heading);
++}
++
++html body .neora-ui :is(button, input, select, textarea):not(.neora-ui-otp-digit) {
++  font-family: var(--neora-font-sans);
++}
++
+diff --git a/themes/neora-child-starter/tests/js/smoke.test.mjs b/themes/neora-child-starter/tests/js/smoke.test.mjs
+index bb245a5..4ef797c 100644
+--- a/themes/neora-child-starter/tests/js/smoke.test.mjs
++++ b/themes/neora-child-starter/tests/js/smoke.test.mjs
+@@ -502,7 +502,7 @@ test('Phase 6 QA verifies child starter templates, light/dark contrast, RTL toke
+   assert.equal(assets.some((f) => /^Vazirmatn.*\.woff2$/.test(f)), true, 'Missing built Vazirmatn WOFF2 asset');
+ });
+ 
+-test('Local font unification covers userpanel (.neora-ui), titles, tokens, and unconditional preload', () => {
++test('Local font unification covers userpanel (.neora-ui) unlayered, titles, tokens, Core token filter, and unconditional preload', () => {
+   const tokens = JSON.parse(fs.readFileSync(path.join(childRoot, 'design-system/tokens.json'), 'utf8'));
+   assert.match(tokens.primitive?.['font-family-sans'] || '', /Neora Vazirmatn/);
+   assert.match(tokens.primitive?.['font-family-heading'] || '', /Neora Vazirmatn/);
+@@ -515,9 +515,26 @@ test('Local font unification covers userpanel (.neora-ui), titles, tokens, and u
+   assert.match(mainCss, /:root \.neora-ui/);
+   assert.match(mainCss, /\.neora-account-drawer\.neora-ui/);
+ 
++  const unlayeredMarker = 'Unlayered Typography Lock';
++  const markerIdx = mainCss.indexOf(unlayeredMarker);
++  assert.ok(markerIdx > mainCss.lastIndexOf('@layer neora.overrides'), 'Unlayered Typography Lock must follow all @layer blocks');
++  const unlayeredTail = mainCss.slice(markerIdx);
++  assert.doesNotMatch(unlayeredTail, /^\s*@layer\b/m);
++  assert.match(unlayeredTail, /html body \.neora-ui/);
++  assert.match(unlayeredTail, /\.ns-account-shell \.neora-ui/);
++
++  const manifest = JSON.parse(fs.readFileSync(path.join(childRoot, 'dist/.vite/manifest.json'), 'utf8'));
++  const builtCssRel = manifest['src/styles/main.css']?.file;
++  assert.ok(builtCssRel, 'Missing built CSS entry in manifest');
++  const builtCss = fs.readFileSync(path.join(childRoot, 'dist', builtCssRel), 'utf8');
++  const builtIdx = builtCss.lastIndexOf('html body .neora-ui');
++  assert.ok(builtIdx > 0, 'Missing unlayered html body .neora-ui override in built CSS');
++  assert.ok(builtIdx > builtCss.lastIndexOf('@layer '), 'Built .neora-ui font lock must appear outside @layer blocks');
++
+   const functionsPhp = fs.readFileSync(path.join(childRoot, 'functions.php'), 'utf8');
+   const preloadBlock = functionsPhp.slice(functionsPhp.indexOf('function neora_child_preload_rtl_font'));
+   assert.doesNotMatch(preloadBlock.slice(0, preloadBlock.indexOf('glob(')), /is_rtl\(\)/);
++  assert.match(functionsPhp, /neora_core_frontend_design_tokens.*neora_child_filter_core_design_tokens/);
+ });
+ 
+ test('Styled searchform, search results template, header search trigger, and popup modal work accessibly', () => {
