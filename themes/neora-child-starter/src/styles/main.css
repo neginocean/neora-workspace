@@ -350,10 +350,10 @@
   }
   .ns-filter-btn:hover { border-color:var(--ns-blue); transform:translateY(-1px); }
   .ns-filter-btn.is-active { background:var(--ns-ink); border-color:var(--ns-ink); color:#fff; }
-  .ns-portfolio-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:48px 28px; }
-  .ns-portfolio-grid .ns-project:nth-child(2),
+  /* .ns-portfolio-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:48px 28px; } */
+  /* .ns-portfolio-grid .ns-project:nth-child(2),
   .ns-portfolio-grid .ns-project:nth-child(3) { width:100%; margin-top:0; }
-  .ns-portfolio-item:nth-child(even) { margin-block-start:56px; }
+  .ns-portfolio-item:nth-child(even) { margin-block-start:56px; } */
   .ns-project__img { inline-size:100%; block-size:100%; object-fit:cover; display:block; }
 
   /* Project Details Case Study */
