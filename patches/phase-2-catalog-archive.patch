@@ -1,0 +1,1799 @@
+diff --git a/themes/neora-child-starter/components/child/commerce-filter-bar.php b/themes/neora-child-starter/components/child/commerce-filter-bar.php
+new file mode 100644
+index 0000000..65bbdde
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/commerce-filter-bar.php
+@@ -0,0 +1,92 @@
++<?php
++/**
++ * Neora Studio — Progressive WooCommerce Catalog Filter & Sort Bar.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$shop_url        = (string) ( $neora_args['shop_url'] ?? home_url( '/shop/' ) );
++$all_cats_url    = (string) ( $neora_args['all_cats_url'] ?? $shop_url );
++$current_url     = (string) ( $neora_args['current_url'] ?? $shop_url );
++$active_category = (string) ( $neora_args['active_category'] ?? '' );
++$active_type     = (string) ( $neora_args['active_type'] ?? 'all' );
++$active_orderby  = (string) ( $neora_args['active_orderby'] ?? 'menu_order' );
++$search_query    = (string) ( $neora_args['search_query'] ?? '' );
++$categories      = is_array( $neora_args['categories'] ?? null ) ? $neora_args['categories'] : [];
++$archetypes      = is_array( $neora_args['archetypes'] ?? null ) ? $neora_args['archetypes'] : [];
++$orderby_options = is_array( $neora_args['orderby_options'] ?? null ) ? $neora_args['orderby_options'] : [];
++?>
++<div class="ns-catalog-toolbar" data-neora-catalog-toolbar="1">
++	<?php if ( ! empty( $categories ) ) : ?>
++		<nav class="ns-filter-bar ns-catalog-toolbar__cats" aria-label="<?php esc_attr_e( 'Filter offerings by category', 'neora-studio' ); ?>">
++			<a
++				class="ns-filter-btn<?php echo '' === $active_category ? ' is-active' : ''; ?>"
++				href="<?php echo esc_url( $all_cats_url ); ?>"
++				<?php echo '' === $active_category ? 'aria-current="page"' : ''; ?>
++			>
++				<?php esc_html_e( 'All Categories', 'neora-studio' ); ?>
++			</a>
++			<?php foreach ( $categories as $cat ) : ?>
++				<?php $is_cur = ! empty( $cat['current'] ); ?>
++				<a
++					class="ns-filter-btn<?php echo $is_cur ? ' is-active' : ''; ?>"
++					href="<?php echo esc_url( (string) $cat['url'] ); ?>"
++					<?php echo $is_cur ? 'aria-current="page"' : ''; ?>
++				>
++					<?php echo esc_html( (string) $cat['name'] ); ?>
++				</a>
++			<?php endforeach; ?>
++		</nav>
++	<?php endif; ?>
++
++	<div class="ns-catalog-toolbar__meta-row">
++		<?php if ( count( $archetypes ) > 1 ) : ?>
++			<nav class="ns-catalog-types" aria-label="<?php esc_attr_e( 'Filter by offering format', 'neora-studio' ); ?>">
++				<?php foreach ( $archetypes as $type_item ) : ?>
++					<?php $is_type_cur = ! empty( $type_item['current'] ); ?>
++					<a
++						class="ns-catalog-type-link<?php echo $is_type_cur ? ' is-active' : ''; ?>"
++						href="<?php echo esc_url( (string) $type_item['url'] ); ?>"
++						<?php echo $is_type_cur ? 'aria-current="page"' : ''; ?>
++					>
++						<?php echo esc_html( (string) $type_item['label'] ); ?>
++					</a>
++				<?php endforeach; ?>
++			</nav>
++		<?php endif; ?>
++
++		<?php if ( ! empty( $orderby_options ) ) : ?>
++			<form class="ns-catalog-sort" method="get" action="<?php echo esc_url( $current_url ); ?>">
++				<?php if ( 'all' !== $active_type && '' !== $active_type ) : ?>
++					<input type="hidden" name="neora_type" value="<?php echo esc_attr( $active_type ); ?>" />
++				<?php endif; ?>
++				<?php if ( '' !== $search_query ) : ?>
++					<input type="hidden" name="s" value="<?php echo esc_attr( $search_query ); ?>" />
++					<input type="hidden" name="post_type" value="product" />
++				<?php endif; ?>
++				<label class="ns-sr-only" for="ns-catalog-orderby"><?php esc_html_e( 'Sort offerings', 'neora-studio' ); ?></label>
++				<select
++					id="ns-catalog-orderby"
++					name="orderby"
++					class="ns-catalog-sort__select"
++					data-neora-catalog-sort="1"
++				>
++					<?php foreach ( $orderby_options as $val => $label ) : ?>
++						<option value="<?php echo esc_attr( (string) $val ); ?>" <?php selected( $active_orderby, (string) $val ); ?>>
++							<?php echo esc_html( (string) $label ); ?>
++						</option>
++					<?php endforeach; ?>
++				</select>
++				<noscript>
++					<button type="submit" class="ns-filter-btn"><?php esc_html_e( 'Apply', 'neora-studio' ); ?></button>
++				</noscript>
++			</form>
++		<?php endif; ?>
++	</div>
++</div>
+diff --git a/themes/neora-child-starter/components/child/product-card.php b/themes/neora-child-starter/components/child/product-card.php
+new file mode 100644
+index 0000000..91035bf
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/product-card.php
+@@ -0,0 +1,109 @@
++<?php
++/**
++ * Neora Studio — Dual-Axis Commerce Product Card Component.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$product_id         = (int) ( $neora_args['id'] ?? 0 );
++$title              = (string) ( $neora_args['title'] ?? '' );
++$href               = (string) ( $neora_args['href'] ?? '#' );
++$price_html         = (string) ( $neora_args['price_html'] ?? '' );
++$excerpt            = (string) ( $neora_args['excerpt'] ?? '' );
++$image_id           = (int) ( $neora_args['image_id'] ?? 0 );
++$category           = (string) ( $neora_args['category'] ?? '' );
++$archetype          = sanitize_key( (string) ( $neora_args['archetype'] ?? 'digital' ) );
++$archetype_label    = (string) ( $neora_args['archetype_label'] ?? '' );
++$is_in_stock        = array_key_exists( 'is_in_stock', $neora_args ) ? (bool) $neora_args['is_in_stock'] : true;
++$is_on_sale         = ! empty( $neora_args['is_on_sale'] );
++$supports_quick_add = ! empty( $neora_args['supports_quick_add'] );
++$add_to_cart_url    = (string) ( $neora_args['add_to_cart_url'] ?? $href );
++$add_to_cart_text   = (string) ( $neora_args['add_to_cart_text'] ?? __( 'View Details', 'neora-studio' ) );
++?>
++<article class="ns-product-card ns-product-card--<?php echo esc_attr( $archetype ); ?>" data-neora-product-id="<?php echo esc_attr( (string) $product_id ); ?>">
++	<a class="ns-product-card__visual" href="<?php echo esc_url( $href ); ?>">
++		<?php if ( '' !== $archetype_label ) : ?>
++			<span class="ns-product-card__badge"><?php echo esc_html( $archetype_label ); ?></span>
++		<?php endif; ?>
++
++		<?php if ( ! $is_in_stock ) : ?>
++			<span class="ns-product-card__flag ns-product-card__flag--muted"><?php esc_html_e( 'Unavailable', 'neora-studio' ); ?></span>
++		<?php elseif ( $is_on_sale ) : ?>
++			<span class="ns-product-card__flag"><?php esc_html_e( 'Special', 'neora-studio' ); ?></span>
++		<?php endif; ?>
++
++		<?php if ( $image_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
++			<?php
++			echo wp_get_attachment_image(
++				$image_id,
++				'medium_large',
++				false,
++				[
++					'class'    => 'ns-product-card__img',
++					'loading'  => 'lazy',
++					'decoding' => 'async',
++					'sizes'    => '(max-width: 640px) 100vw, (max-width: 1080px) 50vw, 31vw',
++					'alt'      => $title,
++				]
++			);
++			?>
++		<?php else : ?>
++			<div class="ns-project-monogram ns-product-card__monogram" aria-hidden="true">
++				<?php if ( '' !== $category ) : ?>
++					<span class="ns-project-monogram__cat"><?php echo esc_html( $category ); ?></span>
++				<?php endif; ?>
++				<strong class="ns-project-monogram__title"><?php echo esc_html( $title ); ?></strong>
++			</div>
++		<?php endif; ?>
++	</a>
++
++	<div class="ns-product-card__body">
++		<?php if ( '' !== $category ) : ?>
++			<p class="ns-product-card__cat"><?php echo esc_html( $category ); ?></p>
++		<?php endif; ?>
++
++		<h2 class="ns-product-card__title">
++			<a href="<?php echo esc_url( $href ); ?>"><?php echo esc_html( $title ); ?></a>
++		</h2>
++
++		<?php if ( '' !== $excerpt ) : ?>
++			<p class="ns-product-card__excerpt"><?php echo esc_html( $excerpt ); ?></p>
++		<?php endif; ?>
++	</div>
++
++	<footer class="ns-product-card__foot">
++		<div class="ns-product-card__price">
++			<?php
++			if ( '' !== $price_html ) {
++				echo wp_kses_post( $price_html );
++			} else {
++				esc_html_e( 'Custom Scope', 'neora-studio' );
++			}
++			?>
++		</div>
++
++		<?php if ( $supports_quick_add && $product_id > 0 ) : ?>
++			<a
++				class="ns-button ns-button--dark ns-product-card__cta"
++				href="<?php echo esc_url( $add_to_cart_url ); ?>"
++				data-neora-add-to-cart="1"
++				data-product-id="<?php echo esc_attr( (string) $product_id ); ?>"
++				data-product-name="<?php echo esc_attr( $title ); ?>"
++				aria-label="<?php echo esc_attr( sprintf( /* translators: %s: product title. */ __( 'Add %s to bag', 'neora-studio' ), $title ) ); ?>"
++			>
++				<span data-neora-add-label="1"><?php echo esc_html( $add_to_cart_text ); ?></span>
++			</a>
++		<?php else : ?>
++			<a class="ns-button ns-button--ghost ns-product-card__cta" href="<?php echo esc_url( $href ); ?>">
++				<span><?php echo esc_html( $add_to_cart_text ); ?></span>
++				<span class="ns-dir-arrow" aria-hidden="true">↗</span>
++			</a>
++		<?php endif; ?>
++	</footer>
++</article>
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index df5ec57..5692526 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -21,6 +21,11 @@ if ( is_readable( $neora_child_commerce_file ) ) {
+ 	require_once $neora_child_commerce_file;
+ }
+ 
++$neora_child_catalog_file = NEORA_CHILD_DIR . '/inc/commerce-catalog.php';
++if ( is_readable( $neora_child_catalog_file ) ) {
++	require_once $neora_child_catalog_file;
++}
++
+ if ( ! function_exists( 'neora_child_setup_textdomain' ) ) {
+ 	function neora_child_setup_textdomain(): void {
+ 		if ( function_exists( 'load_child_theme_textdomain' ) ) {
+@@ -58,8 +63,10 @@ if ( ! function_exists( 'neora_child_register_components' ) ) {
+ 			'child/feature-item'      => 'feature-item',
+ 			'child/process-step'      => 'process-step',
+ 			'child/final-cta'         => 'final-cta',
+-			'child/cta-banner'        => 'cta-banner',
+-			'child/mini-cart-drawer'  => 'mini-cart-drawer',
++			'child/cta-banner'          => 'cta-banner',
++			'child/mini-cart-drawer'    => 'mini-cart-drawer',
++			'child/product-card'        => 'product-card',
++			'child/commerce-filter-bar' => 'commerce-filter-bar',
+ 		];
+ 		foreach ( $components as $slug => $file ) {
+ 			$registry->register(
+@@ -90,6 +97,8 @@ if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
+ 			'child/process-step',
+ 			'child/final-cta',
+ 			'child/cta-banner',
++			'child/product-card',
++			'child/commerce-filter-bar',
+ 		] as $slug ) {
+ 			if ( ! in_array( $slug, $allowed, true ) ) { $allowed[] = $slug; }
+ 		}
+diff --git a/themes/neora-child-starter/inc/commerce-catalog.php b/themes/neora-child-starter/inc/commerce-catalog.php
+new file mode 100644
+index 0000000..2d171c6
+--- /dev/null
++++ b/themes/neora-child-starter/inc/commerce-catalog.php
+@@ -0,0 +1,584 @@
++<?php
++/**
++ * Neora Studio — Phase 2 WooCommerce Catalog, Archetype Resolution & Archive Hooks.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++if ( ! function_exists( 'neora_child_is_catalog_archive_request' ) ) {
++	/**
++	 * Determine whether the current frontend request is a WooCommerce shop or taxonomy archive.
++	 */
++	function neora_child_is_catalog_archive_request(): bool {
++		if ( ! function_exists( 'neora_child_is_woocommerce_active' ) || ! neora_child_is_woocommerce_active() ) {
++			return false;
++		}
++		if ( function_exists( 'is_admin' ) && is_admin() ) {
++			return false;
++		}
++		if ( function_exists( 'is_shop' ) && is_shop() ) {
++			return true;
++		}
++		if ( function_exists( 'is_product_taxonomy' ) && is_product_taxonomy() ) {
++			return true;
++		}
++		if ( function_exists( 'is_post_type_archive' ) && is_post_type_archive( 'product' ) ) {
++			return true;
++		}
++		if ( function_exists( 'is_search' ) && is_search() && function_exists( 'get_query_var' ) && 'product' === get_query_var( 'post_type' ) ) {
++			return true;
++		}
++		return false;
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_supported_archetypes' ) ) {
++	/**
++	 * Return supported Neora presentation archetypes and their localized labels.
++	 *
++	 * @return array<string, string>
++	 */
++	function neora_child_get_supported_archetypes(): array {
++		return [
++			'service'      => __( 'Service', 'neora-studio' ),
++			'digital'      => __( 'Digital Kit', 'neora-studio' ),
++			'subscription' => __( 'Subscription', 'neora-studio' ),
++			'package'      => __( 'Package', 'neora-studio' ),
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_resolve_product_archetype' ) ) {
++	/**
++	 * Resolve a product's visual presentation archetype using native WooCommerce properties
++	 * and portable filter hooks before falling back to optional post meta.
++	 *
++	 * @param mixed $product WooCommerce product object or null.
++	 */
++	function neora_child_resolve_product_archetype( mixed $product ): string {
++		$supported = array_keys( neora_child_get_supported_archetypes() );
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered = apply_filters( 'neora_commerce_product_archetype', null, $product );
++			if ( is_string( $filtered ) ) {
++				$filtered_key = sanitize_key( $filtered );
++				if ( in_array( $filtered_key, $supported, true ) ) {
++					return $filtered_key;
++				}
++			}
++		}
++
++		if ( is_object( $product ) ) {
++			$product_id = method_exists( $product, 'get_id' ) ? (int) $product->get_id() : 0;
++
++			if ( $product_id > 0 && function_exists( 'get_post_meta' ) ) {
++				$meta_archetype = sanitize_key( (string) get_post_meta( $product_id, '_neora_archetype', true ) );
++				if ( in_array( $meta_archetype, $supported, true ) ) {
++					return $meta_archetype;
++				}
++			}
++
++			$product_type = method_exists( $product, 'get_type' ) ? sanitize_key( (string) $product->get_type() ) : 'simple';
++			if ( in_array( $product_type, [ 'subscription', 'variable-subscription' ], true ) ) {
++				return 'subscription';
++			}
++
++			if ( method_exists( $product, 'is_downloadable' ) && $product->is_downloadable() ) {
++				return 'digital';
++			}
++
++			if ( 'grouped' === $product_type ) {
++				return 'package';
++			}
++
++			if ( method_exists( $product, 'is_virtual' ) && $product->is_virtual() ) {
++				return 'service';
++			}
++
++			if ( 'variable' === $product_type ) {
++				return 'package';
++			}
++		}
++
++		return 'digital';
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_archetype_label' ) ) {
++	/**
++	 * Map archetype key to a localized human-readable label.
++	 */
++	function neora_child_get_archetype_label( string $archetype ): string {
++		$labels = neora_child_get_supported_archetypes();
++		$key    = sanitize_key( $archetype );
++		return $labels[ $key ] ?? __( 'Studio Offering', 'neora-studio' );
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_product_card_data' ) ) {
++	/**
++	 * Extract presentation arguments for child/product-card from a WooCommerce product.
++	 *
++	 * @param mixed $product WooCommerce product object.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_get_product_card_data( mixed $product ): array {
++		if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
++			return [];
++		}
++
++		$product_id   = (int) $product->get_id();
++		$title        = method_exists( $product, 'get_name' ) ? (string) $product->get_name() : '';
++		$permalink    = method_exists( $product, 'get_permalink' ) ? (string) $product->get_permalink() : '';
++		$price_html   = method_exists( $product, 'get_price_html' ) ? (string) $product->get_price_html() : '';
++		$short_desc   = method_exists( $product, 'get_short_description' ) ? (string) $product->get_short_description() : '';
++		$image_id     = method_exists( $product, 'get_image_id' ) ? (int) $product->get_image_id() : 0;
++		$product_type = method_exists( $product, 'get_type' ) ? (string) $product->get_type() : 'simple';
++		$archetype    = neora_child_resolve_product_archetype( $product );
++
++		$excerpt = '';
++		if ( '' !== trim( $short_desc ) ) {
++			$stripped = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $short_desc ) : strip_tags( $short_desc );
++			$excerpt  = function_exists( 'wp_trim_words' ) ? (string) wp_trim_words( $stripped, 18, '…' ) : trim( $stripped );
++		}
++
++		$category_name = __( 'Catalog', 'neora-studio' );
++		if ( function_exists( 'get_the_terms' ) ) {
++			$terms = get_the_terms( $product_id, 'product_cat' );
++			if ( is_array( $terms ) && ! empty( $terms ) ) {
++				foreach ( $terms as $term ) {
++					if ( isset( $term->slug ) && 'uncategorized' !== $term->slug && ! empty( $term->name ) ) {
++						$category_name = (string) $term->name;
++						break;
++					}
++				}
++				if ( __( 'Catalog', 'neora-studio' ) === $category_name && ! empty( $terms[0]->name ) ) {
++					$category_name = (string) $terms[0]->name;
++				}
++			}
++		}
++
++		$is_purchasable = method_exists( $product, 'is_purchasable' ) && $product->is_purchasable();
++		$is_in_stock    = method_exists( $product, 'is_in_stock' ) && $product->is_in_stock();
++		$is_on_sale     = method_exists( $product, 'is_on_sale' ) && $product->is_on_sale();
++		$supports_ajax  = method_exists( $product, 'supports' ) && $product->supports( 'ajax_add_to_cart' );
++		$quick_add      = ( 'simple' === $product_type && $is_purchasable && $is_in_stock && $supports_ajax );
++
++		$add_to_cart_url  = method_exists( $product, 'add_to_cart_url' ) ? (string) $product->add_to_cart_url() : $permalink;
++		$add_to_cart_text = $quick_add
++			? ( method_exists( $product, 'add_to_cart_text' ) ? (string) $product->add_to_cart_text() : __( 'Add to Bag', 'neora-studio' ) )
++			: ( $is_in_stock ? __( 'View Options', 'neora-studio' ) : __( 'View Details', 'neora-studio' ) );
++
++		return [
++			'id'                => $product_id,
++			'title'             => $title,
++			'href'              => $permalink,
++			'price_html'        => $price_html,
++			'excerpt'           => $excerpt,
++			'image_id'          => $image_id,
++			'category'          => $category_name,
++			'archetype'         => $archetype,
++			'archetype_label'   => neora_child_get_archetype_label( $archetype ),
++			'is_purchasable'    => $is_purchasable,
++			'is_in_stock'       => $is_in_stock,
++			'is_on_sale'        => $is_on_sale,
++			'supports_quick_add'=> $quick_add,
++			'add_to_cart_url'   => $add_to_cart_url,
++			'add_to_cart_text'  => $add_to_cart_text,
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_catalog_filter_state' ) ) {
++	/**
++	 * Build category, archetype, and ordering state for child/commerce-filter-bar.
++	 *
++	 * @return array<string, mixed>
++	 */
++	function neora_child_get_catalog_filter_state(): array {
++		$shop_id  = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'shop' ) : 0;
++		$shop_url = ( $shop_id > 0 && function_exists( 'get_permalink' ) )
++			? (string) get_permalink( $shop_id )
++			: ( function_exists( 'home_url' ) ? (string) home_url( '/shop/' ) : '/shop/' );
++		if ( '' === $shop_url ) {
++			$shop_url = '/shop/';
++		}
++
++		$active_cat = '';
++		if ( function_exists( 'is_product_category' ) && is_product_category() && function_exists( 'get_queried_object' ) ) {
++			$queried = get_queried_object();
++			if ( is_object( $queried ) && isset( $queried->slug ) ) {
++				$active_cat = sanitize_title( (string) $queried->slug );
++			}
++		}
++
++		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public GET catalog filter parameter.
++		$raw_type    = isset( $_GET['neora_type'] ) ? sanitize_key( wp_unslash( (string) $_GET['neora_type'] ) ) : '';
++		$supported   = array_keys( neora_child_get_supported_archetypes() );
++		$active_type = in_array( $raw_type, $supported, true ) ? $raw_type : 'all';
++
++		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public GET catalog ordering parameter.
++		$raw_orderby = isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( (string) $_GET['orderby'] ) ) : 'menu_order';
++		$orderby_map = [
++			'menu_order' => __( 'Default sorting', 'neora-studio' ),
++			'popularity' => __( 'Sort by popularity', 'neora-studio' ),
++			'date'       => __( 'Sort by latest', 'neora-studio' ),
++			'price'      => __( 'Price: low to high', 'neora-studio' ),
++			'price-desc' => __( 'Price: high to low', 'neora-studio' ),
++		];
++		$active_orderby = array_key_exists( $raw_orderby, $orderby_map ) ? $raw_orderby : 'menu_order';
++
++		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public GET product search parameter.
++		$search_query = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['s'] ) ) : '';
++
++		$categories = [];
++		if ( function_exists( 'get_terms' ) ) {
++			$terms = get_terms(
++				[
++					'taxonomy'   => 'product_cat',
++					'hide_empty' => true,
++					'parent'     => 0,
++				]
++			);
++			if ( is_array( $terms ) ) {
++				foreach ( $terms as $term ) {
++					if ( ! is_object( $term ) || empty( $term->slug ) || empty( $term->name ) ) {
++						continue;
++					}
++					if ( 'uncategorized' === $term->slug || false !== stripos( (string) $term->name, 'uncategorized' ) ) {
++						continue;
++					}
++					$link = function_exists( 'get_term_link' ) ? get_term_link( $term ) : '';
++					if ( ! is_string( $link ) ) {
++						continue;
++					}
++					$categories[] = [
++						'slug'    => (string) $term->slug,
++						'name'    => (string) $term->name,
++						'count'   => (int) ( $term->count ?? 0 ),
++						'url'     => $link,
++						'current' => ( $active_cat === (string) $term->slug ),
++					];
++				}
++			}
++		}
++
++		$base_current_url = $shop_url;
++		if ( '' !== $active_cat && function_exists( 'get_term_link' ) ) {
++			$cat_link = get_term_link( $active_cat, 'product_cat' );
++			if ( is_string( $cat_link ) ) {
++				$base_current_url = $cat_link;
++			}
++		}
++
++		$build_url = static function ( string $base_url, string $type_key ) use ( $active_orderby, $search_query ): string {
++			$args = [];
++			if ( 'all' !== $type_key ) {
++				$args['neora_type'] = $type_key;
++			}
++			if ( 'menu_order' !== $active_orderby ) {
++				$args['orderby'] = $active_orderby;
++			}
++			if ( '' !== $search_query ) {
++				$args['s']         = $search_query;
++				$args['post_type'] = 'product';
++			}
++			if ( empty( $args ) || ! function_exists( 'add_query_arg' ) ) {
++				return $base_url;
++			}
++			return (string) add_query_arg( $args, $base_url );
++		};
++
++		$archetype_links = [
++			[
++				'key'     => 'all',
++				'label'   => __( 'All Formats', 'neora-studio' ),
++				'url'     => $build_url( $base_current_url, 'all' ),
++				'current' => ( 'all' === $active_type ),
++			],
++		];
++		foreach ( neora_child_get_supported_archetypes() as $type_key => $type_label ) {
++			$archetype_links[] = [
++				'key'     => $type_key,
++				'label'   => $type_label,
++				'url'     => $build_url( $base_current_url, $type_key ),
++				'current' => ( $active_type === $type_key ),
++			];
++		}
++
++		$total_found = 0;
++		if ( function_exists( 'wc_get_loop_prop' ) ) {
++			$total_found = (int) wc_get_loop_prop( 'total', 0 );
++		}
++
++		return [
++			'shop_url'        => $shop_url,
++			'all_cats_url'    => $build_url( $shop_url, $active_type ),
++			'current_url'     => $base_current_url,
++			'active_category' => $active_cat,
++			'active_type'     => $active_type,
++			'active_orderby'  => $active_orderby,
++			'search_query'    => $search_query,
++			'categories'      => $categories,
++			'archetypes'      => $archetype_links,
++			'orderby_options' => $orderby_map,
++			'total_found'     => $total_found,
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_apply_catalog_filters' ) ) {
++	/**
++	 * Apply portable `?neora_type=` GET filtering on main WooCommerce catalog queries.
++	 *
++	 * @param object $query WP_Query instance.
++	 */
++	function neora_child_apply_catalog_filters( object $query ): void {
++		if ( ! function_exists( 'neora_child_is_woocommerce_active' ) || ! neora_child_is_woocommerce_active() ) {
++			return;
++		}
++		if ( function_exists( 'is_admin' ) && is_admin() ) {
++			return;
++		}
++		if ( ! method_exists( $query, 'is_main_query' ) || ! $query->is_main_query() ) {
++			return;
++		}
++
++		$is_product_archive = (
++			( function_exists( 'is_shop' ) && is_shop() )
++			|| ( function_exists( 'is_product_taxonomy' ) && is_product_taxonomy() )
++			|| ( method_exists( $query, 'is_post_type_archive' ) && $query->is_post_type_archive( 'product' ) )
++		);
++		if ( ! $is_product_archive ) {
++			return;
++		}
++
++		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public GET catalog filter parameter.
++		$raw_type  = isset( $_GET['neora_type'] ) ? sanitize_key( wp_unslash( (string) $_GET['neora_type'] ) ) : '';
++		$supported = array_keys( neora_child_get_supported_archetypes() );
++		if ( ! in_array( $raw_type, $supported, true ) ) {
++			return;
++		}
++
++		if ( function_exists( 'apply_filters' ) && true === apply_filters( 'neora_commerce_apply_type_query', false, $query, $raw_type ) ) {
++			return;
++		}
++
++		$meta_query = (array) $query->get( 'meta_query' );
++		$tax_query  = (array) $query->get( 'tax_query' );
++
++		if ( 'digital' === $raw_type ) {
++			$meta_query[] = [
++				'relation' => 'OR',
++				[
++					'key'   => '_downloadable',
++					'value' => 'yes',
++				],
++				[
++					'key'   => '_neora_archetype',
++					'value' => 'digital',
++				],
++			];
++		} elseif ( 'service' === $raw_type ) {
++			$meta_query[] = [
++				'relation' => 'OR',
++				[
++					'relation' => 'AND',
++					[
++						'key'   => '_virtual',
++						'value' => 'yes',
++					],
++					[
++						'relation' => 'OR',
++						[
++							'key'     => '_downloadable',
++							'value'   => 'yes',
++							'compare' => '!=',
++						],
++						[
++							'key'     => '_downloadable',
++							'compare' => 'NOT EXISTS',
++						],
++					],
++				],
++				[
++					'key'   => '_neora_archetype',
++					'value' => 'service',
++				],
++			];
++		} elseif ( 'subscription' === $raw_type ) {
++			$has_wc_sub_term = function_exists( 'get_term_by' ) && (
++				false !== get_term_by( 'slug', 'subscription', 'product_type' )
++				|| false !== get_term_by( 'slug', 'variable-subscription', 'product_type' )
++			);
++			if ( $has_wc_sub_term ) {
++				$tax_query[] = [
++					'taxonomy' => 'product_type',
++					'field'    => 'slug',
++					'terms'    => [ 'subscription', 'variable-subscription' ],
++				];
++			} else {
++				$meta_query[] = [
++					'key'   => '_neora_archetype',
++					'value' => 'subscription',
++				];
++			}
++		} elseif ( 'package' === $raw_type ) {
++			$tax_query[] = [
++				'taxonomy' => 'product_type',
++				'field'    => 'slug',
++				'terms'    => [ 'grouped', 'variable' ],
++			];
++		}
++
++		if ( ! empty( $meta_query ) ) {
++			$query->set( 'meta_query', $meta_query );
++		}
++		if ( ! empty( $tax_query ) ) {
++			$query->set( 'tax_query', $tax_query );
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_archive_hero_args' ) ) {
++	/**
++	 * Build editorial page-hero arguments for the active shop or taxonomy archive.
++	 *
++	 * @return array<string, string>
++	 */
++	function neora_child_get_archive_hero_args(): array {
++		$eyebrow = __( 'NEORA STUDIO STORE', 'neora-studio' );
++		$title   = function_exists( 'woocommerce_page_title' ) ? (string) woocommerce_page_title( false ) : __( 'Store', 'neora-studio' );
++		$copy    = __( 'Design systems, creative service packages, and digital resources crafted for modern brands.', 'neora-studio' );
++
++		if ( function_exists( 'is_product_taxonomy' ) && is_product_taxonomy() && function_exists( 'get_queried_object' ) ) {
++			$term = get_queried_object();
++			if ( is_object( $term ) ) {
++				$eyebrow = __( 'COLLECTION', 'neora-studio' );
++				if ( ! empty( $term->description ) ) {
++					$copy = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $term->description ) : strip_tags( (string) $term->description );
++				}
++			}
++		}
++
++		$total      = function_exists( 'wc_get_loop_prop' ) ? (int) wc_get_loop_prop( 'total', 0 ) : 0;
++		$meta_label = sprintf(
++			/* translators: %d: number of catalog products. */
++			_n( '%d Offering', '%d Offerings', $total, 'neora-studio' ),
++			$total
++		);
++
++		$shop_id  = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'shop' ) : 0;
++		$shop_url = ( $shop_id > 0 && function_exists( 'get_permalink' ) ) ? (string) get_permalink( $shop_id ) : '';
++
++		return [
++			'eyebrow'    => $eyebrow,
++			'title'      => $title,
++			'copy'       => $copy,
++			'meta_label' => $meta_label,
++			'back_label' => ( function_exists( 'is_product_taxonomy' ) && is_product_taxonomy() && '' !== $shop_url ) ? __( 'All Offerings', 'neora-studio' ) : '',
++			'back_href'  => ( function_exists( 'is_product_taxonomy' ) && is_product_taxonomy() ) ? $shop_url : '',
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_catalog_wc_styles' ) ) {
++	/**
++	 * Dequeue default WooCommerce stylesheets on catalog archive pages styled by catalog.css.
++	 */
++	function neora_child_filter_catalog_wc_styles( bool $dequeue ): bool {
++		if ( neora_child_is_catalog_archive_request() ) {
++			return true;
++		}
++		return $dequeue;
++	}
++}
++
++if ( ! function_exists( 'neora_child_configure_catalog_wrappers' ) ) {
++	/**
++	 * Prevent WooCommerce default #container/#content wrappers on custom shop archives.
++	 */
++	function neora_child_configure_catalog_wrappers( bool $use_wrappers ): bool {
++		if ( neora_child_is_catalog_archive_request() ) {
++			if ( function_exists( 'remove_action' ) ) {
++				remove_action( 'woocommerce_before_main_content', 'woocommerce_output_content_wrapper', 10 );
++				remove_action( 'woocommerce_after_main_content', 'woocommerce_output_content_wrapper_end', 10 );
++				remove_action( 'woocommerce_no_products_found', 'wc_no_products_found', 10 );
++			}
++			return false;
++		}
++		return $use_wrappers;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_catalog_frontend_config' ) ) {
++	/**
++	 * Append catalog Store API endpoints & i18n strings onto NeoraThemeConfig['commerce'].
++	 *
++	 * @param array<string, mixed> $config Parent theme frontend configuration.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_filter_catalog_frontend_config( array $config ): array {
++		if ( ! function_exists( 'neora_child_is_woocommerce_active' ) || ! neora_child_is_woocommerce_active() ) {
++			return $config;
++		}
++		if ( ! isset( $config['commerce'] ) || ! is_array( $config['commerce'] ) ) {
++			return $config;
++		}
++
++		$store_cart_url = (string) ( $config['commerce']['storeCartUrl'] ?? '/wp-json/wc/store/v1/cart' );
++		$config['commerce']['storeAddItemUrl'] = rtrim( $store_cart_url, '/' ) . '/add-item';
++		$config['commerce']['catalogI18n']     = [
++			'adding'   => __( 'Adding…', 'neora-studio' ),
++			'added'    => __( 'Added to Bag', 'neora-studio' ),
++			'addError' => __( 'Could not add item. Redirecting to product…', 'neora-studio' ),
++		];
++
++		return $config;
++	}
++}
++
++if ( ! function_exists( 'neora_child_request_catalog_assets' ) ) {
++	/**
++	 * Enqueue catalog CSS & JS strictly on WooCommerce shop/category/tag/search archives.
++	 */
++	function neora_child_request_catalog_assets( object $assets ): void {
++		if ( ! neora_child_is_catalog_archive_request() ) {
++			return;
++		}
++
++		if ( method_exists( $assets, 'request_style' ) ) {
++			$assets->request_style(
++				'neora-child-catalog',
++				'src/components/catalog.css',
++				[ 'neora-child-styles' ],
++				NEORA_CHILD_DIR,
++				NEORA_CHILD_URI
++			);
++		}
++
++		if ( method_exists( $assets, 'request_script' ) ) {
++			$assets->request_script(
++				'neora-child-catalog',
++				'src/components/catalog.js',
++				[ 'neora-theme-main', 'neora-child-mini-cart' ],
++				true,
++				'defer',
++				NEORA_CHILD_DIR,
++				NEORA_CHILD_URI
++			);
++		}
++	}
++}
++
++add_action( 'pre_get_posts', 'neora_child_apply_catalog_filters', 20 );
++add_filter( 'neora_theme_dequeue_woocommerce_styles', 'neora_child_filter_catalog_wc_styles', 10 );
++add_filter( 'neora_theme_use_woocommerce_wrappers', 'neora_child_configure_catalog_wrappers', 10 );
++add_filter( 'neora_theme_frontend_config', 'neora_child_filter_catalog_frontend_config', 20 );
++add_action( 'neora_theme_enqueue_assets', 'neora_child_request_catalog_assets', 15 );
+diff --git a/themes/neora-child-starter/src/components/catalog.css b/themes/neora-child-starter/src/components/catalog.css
+new file mode 100644
+index 0000000..b7ec263
+--- /dev/null
++++ b/themes/neora-child-starter/src/components/catalog.css
+@@ -0,0 +1,418 @@
++@layer neora.overrides {
++  .ns-shop-archive {
++    background: var(--neora-studio-bg, #fff);
++    color: var(--neora-studio-text, #384962);
++  }
++
++  .ns-catalog-section {
++    padding-block: clamp(40px, 5vi, 72px) clamp(64px, 7vi, 108px);
++  }
++
++  .ns-catalog-notices .woocommerce-notices-wrapper:empty {
++    display: none;
++  }
++
++  /* Toolbar: Category Filter Bar + Format Sub-Filters + Sort Select */
++  .ns-catalog-toolbar {
++    display: grid;
++    gap: 18px;
++    margin-block-end: 36px;
++  }
++
++  .ns-catalog-toolbar__cats {
++    margin-block-end: 0;
++  }
++
++  .ns-catalog-toolbar__meta-row {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    justify-content: space-between;
++    gap: 16px;
++    padding-block-start: 16px;
++    border-block-start: 1px solid var(--neora-studio-line, #e6edf5);
++  }
++
++  .ns-catalog-types {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    gap: 8px;
++  }
++
++  .ns-catalog-type-link {
++    display: inline-flex;
++    align-items: center;
++    min-block-size: 34px;
++    padding-block: 4px;
++    padding-inline: 14px;
++    border: 1px solid transparent;
++    border-radius: 999px;
++    background: transparent;
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12px;
++    font-weight: 600;
++    text-decoration: none;
++    transition: border-color 0.2s var(--neora-motion-easing, ease),
++      background-color 0.2s var(--neora-motion-easing, ease),
++      color 0.2s var(--neora-motion-easing, ease);
++  }
++
++  .ns-catalog-type-link:hover {
++    border-color: var(--neora-studio-line, #dce6f3);
++    background: var(--neora-studio-ice, #edf5ff);
++    color: var(--neora-studio-ink, #14243b);
++  }
++
++  .ns-catalog-type-link.is-active {
++    border-color: rgb(79 141 247 / 28%);
++    background: var(--neora-studio-ice, #edf5ff);
++    color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-catalog-sort {
++    display: inline-flex;
++    align-items: center;
++    gap: 8px;
++    margin-inline-start: auto;
++  }
++
++  .ns-catalog-sort__select {
++    min-block-size: 38px;
++    padding-block: 6px;
++    padding-inline: 14px 28px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: var(--neora-studio-surface-elevated, #fff);
++    color: var(--neora-studio-ink, #14243b);
++    font: inherit;
++    font-size: 12px;
++    font-weight: 600;
++    cursor: pointer;
++  }
++
++  /* Responsive Product Grid */
++  .ns-product-grid {
++    display: grid;
++    grid-template-columns: repeat(3, minmax(0, 1fr));
++    gap: 28px 24px;
++    margin: 0;
++    padding: 0;
++    list-style: none;
++  }
++
++  .ns-product-grid__item {
++    display: flex;
++    min-inline-size: 0;
++  }
++
++  /* Neora Studio Product Card */
++  .ns-product-card {
++    display: flex;
++    flex-direction: column;
++    inline-size: 100%;
++    overflow: hidden;
++    border: 1px solid var(--neora-studio-line, #e6edf5);
++    border-radius: var(--neora-radius-md, 20px);
++    background: var(--neora-studio-surface-elevated, #fff);
++    box-shadow: 0 12px 32px rgb(20 36 59 / 5%);
++    transition: transform 0.25s var(--neora-motion-easing, ease),
++      border-color 0.25s var(--neora-motion-easing, ease),
++      box-shadow 0.25s var(--neora-motion-easing, ease);
++  }
++
++  .ns-product-card:hover {
++    transform: translateY(-3px);
++    border-color: rgb(79 141 247 / 32%);
++    box-shadow: 0 18px 42px rgb(20 36 59 / 9%);
++  }
++
++  .ns-product-card__visual {
++    position: relative;
++    display: block;
++    aspect-ratio: 16 / 10;
++    overflow: hidden;
++    background: linear-gradient(155deg, var(--neora-studio-ice, #edf5ff) 0%, #dbeafe 100%);
++    text-decoration: none;
++  }
++
++  .ns-product-card__img {
++    display: block;
++    inline-size: 100%;
++    block-size: 100%;
++    object-fit: cover;
++    transition: transform 0.45s var(--neora-motion-easing, ease);
++  }
++
++  .ns-product-card:hover .ns-product-card__img {
++    transform: scale(1.03);
++  }
++
++  .ns-product-card__monogram {
++    block-size: 100%;
++    padding-block: 24px;
++    padding-inline: 24px;
++  }
++
++  .ns-product-card__badge {
++    position: absolute;
++    inset-block-start: 14px;
++    inset-inline-start: 14px;
++    z-index: 2;
++    display: inline-flex;
++    align-items: center;
++    padding-block: 5px;
++    padding-inline: 11px;
++    border: 1px solid rgb(20 36 59 / 10%);
++    border-radius: 999px;
++    background: rgb(255 255 255 / 90%);
++    backdrop-filter: blur(8px);
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 11px;
++    font-weight: 600;
++    letter-spacing: 0.03em;
++  }
++
++  .ns-product-card__flag {
++    position: absolute;
++    inset-block-start: 14px;
++    inset-inline-end: 14px;
++    z-index: 2;
++    display: inline-flex;
++    align-items: center;
++    padding-block: 5px;
++    padding-inline: 10px;
++    border-radius: 999px;
++    background: var(--neora-studio-blue, #4f8df7);
++    color: #fff;
++    font-size: 11px;
++    font-weight: 600;
++  }
++
++  .ns-product-card__flag--muted {
++    background: rgb(20 36 59 / 76%);
++  }
++
++  .ns-product-card__body {
++    display: grid;
++    gap: 8px;
++    flex: 1 1 auto;
++    align-content: start;
++    padding-block: 20px 14px;
++    padding-inline: 22px;
++  }
++
++  .ns-product-card__cat {
++    margin: 0;
++    color: var(--neora-studio-blue, #3977dc);
++    font-size: 11px;
++    font-weight: 700;
++    letter-spacing: 0.08em;
++    text-transform: uppercase;
++  }
++
++  .ns-product-card__title {
++    margin: 0;
++    font-size: 19px;
++    font-weight: 600;
++    letter-spacing: -0.025em;
++    line-height: 1.3;
++  }
++
++  .ns-product-card__title a {
++    color: var(--neora-studio-ink, #14243b);
++    text-decoration: none;
++  }
++
++  .ns-product-card__title a:hover {
++    color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-product-card__excerpt {
++    margin: 0;
++    color: var(--neora-studio-muted, #607089);
++    font-size: 13.5px;
++    line-height: 1.6;
++  }
++
++  .ns-product-card__foot {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    justify-content: space-between;
++    gap: 12px;
++    padding-block: 14px 20px;
++    padding-inline: 22px;
++    border-block-start: 1px solid var(--neora-studio-line, #eef3f9);
++  }
++
++  .ns-product-card__price {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 15px;
++    font-weight: 700;
++    letter-spacing: -0.02em;
++  }
++
++  .ns-product-card__price del {
++    margin-inline-end: 6px;
++    color: var(--neora-studio-muted, #8ca0b8);
++    font-size: 13px;
++    font-weight: 500;
++  }
++
++  .ns-product-card__price ins {
++    text-decoration: none;
++  }
++
++  .ns-product-card__cta {
++    min-block-size: 38px;
++    padding-block: 8px;
++    padding-inline: 16px;
++    font-size: 12.5px;
++  }
++
++  .ns-product-card__cta[aria-busy="true"] {
++    opacity: 0.72;
++    pointer-events: none;
++  }
++
++  .ns-catalog-empty {
++    display: grid;
++    gap: 14px;
++    justify-items: start;
++    padding-block: 40px;
++    padding-inline: clamp(24px, 4vi, 44px);
++    border-radius: var(--neora-radius-md, 20px);
++  }
++
++  .ns-catalog-type-link:focus-visible,
++  .ns-catalog-sort__select:focus-visible,
++  .ns-product-card__visual:focus-visible,
++  .ns-product-card__title a:focus-visible {
++    outline: 2px solid var(--neora-focus-ring-color, #3977dc);
++    outline-offset: 2px;
++  }
++
++  .ns-catalog-section .woocommerce-breadcrumb {
++    margin-block: 0 20px;
++    margin-inline: 0;
++    color: var(--neora-studio-muted, #78869a);
++    font-size: 13px;
++  }
++
++  .ns-catalog-section .woocommerce-breadcrumb a {
++    color: var(--neora-studio-ink, #14243b);
++    text-decoration: none;
++  }
++
++  .ns-catalog-section .woocommerce-breadcrumb a:hover {
++    color: var(--neora-studio-blue, #4f8df7);
++  }
++
++  [dir="rtl"] .ns-product-card__cat,
++  [dir="rtl"] .ns-product-card__badge,
++  [dir="rtl"] .ns-product-card__title,
++  [dir="rtl"] .ns-product-card__price {
++    letter-spacing: 0;
++  }
++
++  /* Dark Mode Parity */
++  :root[data-neora-theme="dark"] .ns-product-card {
++    background: var(--neora-studio-surface-elevated, #16243b);
++    border-color: var(--neora-studio-line, #1e304d);
++    box-shadow: 0 14px 36px rgb(4 9 18 / 32%);
++  }
++
++  :root[data-neora-theme="dark"] .ns-product-card__visual {
++    background: linear-gradient(155deg, #13223a 0%, #1b3154 100%);
++  }
++
++  :root[data-neora-theme="dark"] .ns-product-card__badge {
++    border-color: var(--neora-studio-line, #1e304d);
++    background: rgb(16 27 46 / 88%);
++    color: var(--neora-studio-ink, #edf3fc);
++  }
++
++  :root[data-neora-theme="dark"] .ns-product-card__title a,
++  :root[data-neora-theme="dark"] .ns-product-card__price {
++    color: var(--neora-studio-ink, #edf3fc);
++  }
++
++  :root[data-neora-theme="dark"] .ns-product-card__title a:hover {
++    color: var(--neora-studio-blue, #6aa3ff);
++  }
++
++  :root[data-neora-theme="dark"] .ns-product-card__foot,
++  :root[data-neora-theme="dark"] .ns-catalog-toolbar__meta-row {
++    border-color: var(--neora-studio-line, #1e304d);
++  }
++
++  :root[data-neora-theme="dark"] .ns-catalog-sort__select {
++    background: var(--neora-studio-surface-elevated, #16243b);
++    border-color: var(--neora-studio-line, #1e304d);
++    color: var(--neora-studio-ink, #edf3fc);
++  }
++
++  @media (prefers-color-scheme: dark) {
++    :root:not([data-neora-theme="light"]) .ns-product-card {
++      background: var(--neora-studio-surface-elevated, #16243b);
++      border-color: var(--neora-studio-line, #1e304d);
++      box-shadow: 0 14px 36px rgb(4 9 18 / 32%);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-product-card__visual {
++      background: linear-gradient(155deg, #13223a 0%, #1b3154 100%);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-product-card__badge {
++      border-color: var(--neora-studio-line, #1e304d);
++      background: rgb(16 27 46 / 88%);
++      color: var(--neora-studio-ink, #edf3fc);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-product-card__title a,
++    :root:not([data-neora-theme="light"]) .ns-product-card__price {
++      color: var(--neora-studio-ink, #edf3fc);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-product-card__foot,
++    :root:not([data-neora-theme="light"]) .ns-catalog-toolbar__meta-row {
++      border-color: var(--neora-studio-line, #1e304d);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-catalog-sort__select {
++      background: var(--neora-studio-surface-elevated, #16243b);
++      border-color: var(--neora-studio-line, #1e304d);
++      color: var(--neora-studio-ink, #edf3fc);
++    }
++  }
++
++  @media (width <= 1024px) {
++    .ns-product-grid {
++      grid-template-columns: repeat(2, minmax(0, 1fr));
++    }
++  }
++
++  @media (width <= 640px) {
++    .ns-product-grid {
++      grid-template-columns: minmax(0, 1fr);
++    }
++
++    .ns-catalog-sort {
++      inline-size: 100%;
++      margin-inline-start: 0;
++    }
++
++    .ns-catalog-sort__select {
++      inline-size: 100%;
++    }
++  }
++
++  @media (prefers-reduced-motion: reduce) {
++    .ns-product-card,
++    .ns-product-card__img,
++    .ns-catalog-type-link {
++      transition: none;
++    }
++  }
++}
+diff --git a/themes/neora-child-starter/src/components/catalog.js b/themes/neora-child-starter/src/components/catalog.js
+new file mode 100644
+index 0000000..417a670
+--- /dev/null
++++ b/themes/neora-child-starter/src/components/catalog.js
+@@ -0,0 +1,196 @@
++/**
++ * Neora Studio — Progressive Store API Catalog Quick-Add & Sort Controller.
++ *
++ * Strictly uses safe DOM APIs (textContent / classList), rotates Store API
++ * Nonces cleanly on 403, and dispatches `added_to_cart` for Phase 1 mini-cart sync.
++ */
++
++const DEFAULT_CATALOG_I18N = {
++	adding: 'Adding…',
++	added: 'Added to Bag',
++	addError: 'Could not add item. Redirecting to product…',
++};
++
++function getCatalogConfig(overrideConfig = null) {
++	const commerce =
++		(typeof globalThis !== 'undefined' &&
++			globalThis.NeoraThemeConfig &&
++			typeof globalThis.NeoraThemeConfig.commerce === 'object' &&
++			globalThis.NeoraThemeConfig.commerce) ||
++		{};
++
++	const merged = {
++		...commerce,
++		...(overrideConfig && typeof overrideConfig === 'object' ? overrideConfig : {}),
++	};
++
++	const storeCartUrl = String(merged.storeCartUrl || '/wp-json/wc/store/v1/cart').replace(/\/$/, '');
++	merged.storeCartUrl = storeCartUrl;
++	merged.storeAddItemUrl = String(merged.storeAddItemUrl || `${storeCartUrl}/add-item`);
++	merged.catalogI18n = {
++		...DEFAULT_CATALOG_I18N,
++		...(commerce.catalogI18n && typeof commerce.catalogI18n === 'object' ? commerce.catalogI18n : {}),
++		...(overrideConfig?.catalogI18n && typeof overrideConfig.catalogI18n === 'object'
++			? overrideConfig.catalogI18n
++			: {}),
++	};
++
++	return merged;
++}
++
++export function initCatalog(options = {}) {
++	const doc = options.document || (typeof document !== 'undefined' ? document : null);
++	const win = options.window || (typeof window !== 'undefined' ? window : globalThis);
++	const fetchImpl = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
++
++	if (!doc || typeof doc.querySelector !== 'function') {
++		return null;
++	}
++
++	const grid = doc.querySelector('[data-neora-product-grid="1"]');
++	const sortSelect = doc.querySelector('[data-neora-catalog-sort="1"]');
++	if (!grid && !sortSelect) {
++		return null;
++	}
++
++	const statusEl = doc.querySelector('[data-neora-catalog-status="1"]');
++	const config = getCatalogConfig(options.config);
++	let currentNonce = String(config.nonce || '');
++
++	const announce = (message) => {
++		if (statusEl) {
++			statusEl.textContent = String(message || '');
++		}
++	};
++
++	const captureNonce = (response) => {
++		const nextNonce = response?.headers?.get?.('Nonce') || response?.headers?.get?.('nonce');
++		if (nextNonce) {
++			currentNonce = String(nextNonce);
++		}
++	};
++
++	const addItemViaStoreApi = async (productId, allowRetry = true) => {
++		if (!fetchImpl) {
++			throw new Error('Fetch API unavailable');
++		}
++
++		const headers = {
++			Accept: 'application/json',
++			'Content-Type': 'application/json',
++		};
++		if (currentNonce) {
++			headers.Nonce = currentNonce;
++		}
++
++		const response = await fetchImpl(config.storeAddItemUrl, {
++			method: 'POST',
++			credentials: 'same-origin',
++			headers,
++			body: JSON.stringify({
++				id: Number(productId),
++				quantity: 1,
++			}),
++		});
++
++		captureNonce(response);
++
++		if (response.status === 403 && allowRetry) {
++			const refreshRes = await fetchImpl(config.storeCartUrl, {
++				method: 'GET',
++				credentials: 'same-origin',
++				headers: { Accept: 'application/json' },
++			});
++			captureNonce(refreshRes);
++			return addItemViaStoreApi(productId, false);
++		}
++
++		if (!response.ok) {
++			throw new Error(`Store API add-item failed (${response.status})`);
++		}
++
++		return response.json();
++	};
++
++	const handleQuickAdd = async (triggerEl) => {
++		const productId = Number(triggerEl.getAttribute('data-product-id') || '0');
++		if (productId <= 0 || triggerEl.getAttribute('aria-busy') === 'true') {
++			return false;
++		}
++
++		const labelEl = triggerEl.querySelector('[data-neora-add-label="1"]') || triggerEl;
++		const originalLabel = labelEl.textContent;
++		const productName = triggerEl.getAttribute('data-product-name') || '';
++
++		triggerEl.setAttribute('aria-busy', 'true');
++		labelEl.textContent = config.catalogI18n.adding;
++
++		try {
++			const cart = await addItemViaStoreApi(productId);
++			labelEl.textContent = config.catalogI18n.added;
++			announce(productName ? `${productName}: ${config.catalogI18n.added}` : config.catalogI18n.added);
++
++			if (typeof doc.dispatchEvent === 'function' && typeof win.CustomEvent === 'function') {
++				doc.dispatchEvent(
++					new win.CustomEvent('added_to_cart', {
++						bubbles: true,
++						detail: { productId, cart },
++					})
++				);
++			}
++
++			if (typeof win.setTimeout === 'function') {
++				win.setTimeout(() => {
++					labelEl.textContent = originalLabel;
++				}, 1600);
++			}
++			return true;
++		} catch {
++			labelEl.textContent = originalLabel;
++			announce(config.catalogI18n.addError);
++			const fallbackHref = triggerEl.getAttribute('href');
++			if (fallbackHref && win?.location && typeof win.location.assign === 'function') {
++				win.location.assign(fallbackHref);
++			}
++			return false;
++		} finally {
++			triggerEl.removeAttribute('aria-busy');
++		}
++	};
++
++	const onGridClick = (event) => {
++		const addTrigger = event.target?.closest?.('[data-neora-add-to-cart="1"]');
++		if (!addTrigger) {
++			return;
++		}
++		event.preventDefault();
++		handleQuickAdd(addTrigger);
++	};
++
++	const onSortChange = (event) => {
++		const form = event.currentTarget?.form || event.currentTarget?.closest?.('form');
++		if (form && typeof form.submit === 'function') {
++			form.submit();
++		}
++	};
++
++	grid?.addEventListener('click', onGridClick);
++	sortSelect?.addEventListener('change', onSortChange);
++
++	return {
++		handleQuickAdd,
++		getNonce: () => currentNonce,
++		destroy: () => {
++			grid?.removeEventListener('click', onGridClick);
++			sortSelect?.removeEventListener('change', onSortChange);
++		},
++	};
++}
++
++if (typeof document !== 'undefined') {
++	if (document.readyState === 'loading') {
++		document.addEventListener('DOMContentLoaded', () => initCatalog());
++	} else {
++		initCatalog();
++	}
++}
+diff --git a/themes/neora-child-starter/tests/js/catalog.test.mjs b/themes/neora-child-starter/tests/js/catalog.test.mjs
+new file mode 100644
+index 0000000..c82d43b
+--- /dev/null
++++ b/themes/neora-child-starter/tests/js/catalog.test.mjs
+@@ -0,0 +1,170 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { initCatalog } from '../../src/components/catalog.js';
++
++function createCatalogFixture() {
++	const docListeners = new Map();
++	const dispatched = [];
++	const assignedUrls = [];
++
++	class FakeEl {
++		constructor(tagName = 'div') {
++			this.tagName = tagName.toUpperCase();
++			this.attributes = new Map();
++			this.listeners = new Map();
++			this._textContent = '';
++			this.form = null;
++		}
++		get textContent() { return this._textContent; }
++		set textContent(v) { this._textContent = String(v ?? ''); }
++		setAttribute(k, v) { this.attributes.set(k, String(v)); }
++		getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
++		removeAttribute(k) { this.attributes.delete(k); }
++		addEventListener(type, fn) {
++			if (!this.listeners.has(type)) this.listeners.set(type, new Set());
++			this.listeners.get(type).add(fn);
++		}
++		removeEventListener(type, fn) {
++			this.listeners.get(type)?.delete(fn);
++		}
++		querySelector() { return null; }
++	}
++
++	const labelSpan = new FakeEl('span');
++	labelSpan.setAttribute('data-neora-add-label', '1');
++	labelSpan.textContent = 'Add to Bag';
++
++	const addTrigger = new FakeEl('a');
++	addTrigger.setAttribute('data-neora-add-to-cart', '1');
++	addTrigger.setAttribute('data-product-id', '42');
++	addTrigger.setAttribute('data-product-name', 'Neora UI Kit');
++	addTrigger.setAttribute('href', 'https://example.test/shop/?add-to-cart=42');
++	addTrigger.querySelector = (sel) => (sel === '[data-neora-add-label="1"]' ? labelSpan : null);
++
++	const grid = new FakeEl('ul');
++	grid.setAttribute('data-neora-product-grid', '1');
++
++	const statusEl = new FakeEl('p');
++	statusEl.setAttribute('data-neora-catalog-status', '1');
++
++	let submitted = 0;
++	const sortForm = { submit: () => { submitted += 1; } };
++	const sortSelect = new FakeEl('select');
++	sortSelect.setAttribute('data-neora-catalog-sort', '1');
++	sortSelect.form = sortForm;
++
++	const fakeDoc = {
++		readyState: 'complete',
++		querySelector: (sel) => {
++			if (sel === '[data-neora-product-grid="1"]') return grid;
++			if (sel === '[data-neora-catalog-sort="1"]') return sortSelect;
++			if (sel === '[data-neora-catalog-status="1"]') return statusEl;
++			return null;
++		},
++		addEventListener: (t, fn) => {
++			if (!docListeners.has(t)) docListeners.set(t, new Set());
++			docListeners.get(t).add(fn);
++		},
++		removeEventListener: (t, fn) => docListeners.get(t)?.delete(fn),
++		dispatchEvent: (ev) => { dispatched.push(ev); return true; },
++	};
++
++	class FakeCustomEvent {
++		constructor(type, init = {}) {
++			this.type = type;
++			this.detail = init.detail || null;
++		}
++	}
++
++	const fakeWin = {
++		CustomEvent: FakeCustomEvent,
++		location: { assign: (url) => assignedUrls.push(url) },
++	};
++
++	return {
++		fakeDoc,
++		fakeWin,
++		addTrigger,
++		labelSpan,
++		statusEl,
++		sortSelect,
++		dispatched,
++		assignedUrls,
++		getSubmitted: () => submitted,
++	};
++}
++
++test('initCatalog performs Store API quick-add with 403 Nonce retry and dispatches added_to_cart', async () => {
++	const { fakeDoc, fakeWin, addTrigger, labelSpan, statusEl, dispatched } = createCatalogFixture();
++	let addAttempts = 0;
++	const requests = [];
++
++	const controller = initCatalog({
++		document: fakeDoc,
++		window: fakeWin,
++		config: {
++			storeCartUrl: 'https://example.test/wp-json/wc/store/v1/cart',
++			storeAddItemUrl: 'https://example.test/wp-json/wc/store/v1/cart/add-item',
++			nonce: 'old-nonce',
++		},
++		fetch: async (url, init) => {
++			requests.push({ url, method: init.method, nonce: init.headers?.Nonce });
++			if (url.endsWith('/add-item')) {
++				addAttempts += 1;
++				if (addAttempts === 1) {
++					return { ok: false, status: 403, headers: new Headers(), json: async () => ({}) };
++				}
++				return {
++					ok: true,
++					status: 200,
++					headers: new Headers({ Nonce: 'fresh-nonce-2' }),
++					json: async () => ({ items_count: 1 }),
++				};
++			}
++			return {
++				ok: true,
++				status: 200,
++				headers: new Headers({ Nonce: 'fresh-nonce-1' }),
++				json: async () => ({ items_count: 0 }),
++			};
++		},
++	});
++
++	const ok = await controller.handleQuickAdd(addTrigger);
++	assert.equal(ok, true);
++	assert.equal(addAttempts, 2);
++	assert.equal(controller.getNonce(), 'fresh-nonce-2');
++	assert.equal(labelSpan.textContent, 'Added to Bag');
++	assert.equal(addTrigger.getAttribute('aria-busy'), null);
++	assert.match(statusEl.textContent, /Neora UI Kit/);
++	assert.equal(dispatched.length, 1);
++	assert.equal(dispatched[0].type, 'added_to_cart');
++	assert.equal(dispatched[0].detail.productId, 42);
++	assert.equal(requests.some((r) => r.nonce === 'fresh-nonce-1'), true);
++	controller.destroy();
++});
++
++test('initCatalog falls back to add-to-cart URL when Store API fails and auto-submits sort select', async () => {
++	const { fakeDoc, fakeWin, addTrigger, sortSelect, assignedUrls, getSubmitted } = createCatalogFixture();
++
++	const controller = initCatalog({
++		document: fakeDoc,
++		window: fakeWin,
++		config: {
++			storeCartUrl: 'https://example.test/wp-json/wc/store/v1/cart',
++			storeAddItemUrl: 'https://example.test/wp-json/wc/store/v1/cart/add-item',
++			nonce: 'n1',
++		},
++		fetch: async () => ({ ok: false, status: 500, headers: new Headers(), json: async () => ({}) }),
++	});
++
++	const ok = await controller.handleQuickAdd(addTrigger);
++	assert.equal(ok, false);
++	assert.deepEqual(assignedUrls, ['https://example.test/shop/?add-to-cart=42']);
++
++	for (const fn of sortSelect.listeners.get('change') || []) {
++		fn({ currentTarget: sortSelect });
++	}
++	assert.equal(getSubmitted(), 1);
++	controller.destroy();
++});
+diff --git a/themes/neora-child-starter/woocommerce/archive-product.php b/themes/neora-child-starter/woocommerce/archive-product.php
+new file mode 100644
+index 0000000..a40ca61
+--- /dev/null
++++ b/themes/neora-child-starter/woocommerce/archive-product.php
+@@ -0,0 +1,116 @@
++<?php
++/**
++ * Neora Studio — WooCommerce Product Archive Override.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++get_header( 'shop' );
++
++$hero_args    = function_exists( 'neora_child_get_archive_hero_args' ) ? neora_child_get_archive_hero_args() : [];
++$filter_state = function_exists( 'neora_child_get_catalog_filter_state' ) ? neora_child_get_catalog_filter_state() : [];
++?>
++<main id="primary" class="ns-shop-archive" tabindex="-1">
++	<?php
++	if ( function_exists( 'neora_theme_render_component' ) ) {
++		echo neora_theme_render_component( 'child/page-hero', $hero_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component escapes its own output.
++	}
++	?>
++
++	<section class="ns-section ns-catalog-section">
++		<div class="ns-container">
++			<?php
++			/**
++			 * Preserve third-party WooCommerce main content hooks (e.g. breadcrumbs/schema)
++			 * while preventing duplicate default wrapper markup via WooCommerceCompat filter.
++			 */
++			do_action( 'woocommerce_before_main_content' );
++			?>
++
++			<div class="ns-catalog-notices">
++				<?php
++				if ( function_exists( 'woocommerce_output_all_notices' ) ) {
++					woocommerce_output_all_notices();
++				}
++				?>
++			</div>
++
++			<?php do_action( 'woocommerce_archive_description' ); ?>
++
++			<?php
++			if ( function_exists( 'neora_theme_render_component' ) ) {
++				echo neora_theme_render_component( 'child/commerce-filter-bar', $filter_state ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component escapes its own output.
++			}
++			?>
++
++			<p class="ns-sr-only" role="status" aria-live="polite" data-neora-catalog-status="1"></p>
++
++			<?php if ( function_exists( 'woocommerce_product_loop' ) && woocommerce_product_loop() ) : ?>
++				<ul class="ns-product-grid" data-neora-product-grid="1">
++					<?php
++					if ( ! function_exists( 'wc_get_loop_prop' ) || wc_get_loop_prop( 'total' ) ) {
++						while ( have_posts() ) {
++							the_post();
++							do_action( 'woocommerce_shop_loop' );
++							wc_get_template_part( 'content', 'product' );
++						}
++					}
++					?>
++				</ul>
++
++				<?php
++				$total_pages = function_exists( 'wc_get_loop_prop' ) ? (int) wc_get_loop_prop( 'total_pages', 1 ) : 1;
++				if ( $total_pages > 1 ) :
++					$current_page = function_exists( 'wc_get_loop_prop' ) ? max( 1, (int) wc_get_loop_prop( 'current_page', 1 ) ) : 1;
++					$is_rtl       = function_exists( 'is_rtl' ) && is_rtl();
++					$prev_icon    = $is_rtl ? '→' : '←';
++					$next_icon    = $is_rtl ? '←' : '→';
++					?>
++					<nav class="ns-pagination" aria-label="<?php esc_attr_e( 'Catalog pagination', 'neora-studio' ); ?>">
++						<?php
++						echo wp_kses_post(
++							(string) paginate_links(
++								[
++									'total'     => $total_pages,
++									'current'   => $current_page,
++									'prev_text' => $prev_icon . ' ' . __( 'Previous', 'neora-studio' ),
++									'next_text' => __( 'Next', 'neora-studio' ) . ' ' . $next_icon,
++								]
++							)
++						);
++						?>
++					</nav>
++				<?php endif; ?>
++			<?php else : ?>
++				<?php do_action( 'woocommerce_no_products_found' ); ?>
++				<div class="ns-glass-panel ns-catalog-empty">
++					<p class="ns-eyebrow"><span class="ns-eyebrow__dot" aria-hidden="true"></span><?php esc_html_e( 'STORE', 'neora-studio' ); ?></p>
++					<h2 class="ns-heading"><?php esc_html_e( 'No offerings match this filter yet.', 'neora-studio' ); ?></h2>
++					<p class="ns-section-heading__copy">
++						<?php esc_html_e( 'Reset active category or format filters to view all Neora Studio services and digital kits.', 'neora-studio' ); ?>
++					</p>
++					<a class="ns-button ns-button--dark" href="<?php echo esc_url( (string) ( $filter_state['shop_url'] ?? home_url( '/shop/' ) ) ); ?>">
++						<span><?php esc_html_e( 'View All Offerings', 'neora-studio' ); ?></span>
++						<span class="ns-dir-arrow" aria-hidden="true">↗</span>
++					</a>
++				</div>
++			<?php endif; ?>
++
++			<?php do_action( 'woocommerce_after_main_content' ); ?>
++		</div>
++	</section>
++
++	<?php
++	if ( function_exists( 'neora_theme_render_component' ) ) {
++		echo neora_theme_render_component( 'child/final-cta', [] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component escapes its own output.
++	}
++	?>
++</main>
++<?php
++get_footer( 'shop' );
+diff --git a/themes/neora-child-starter/woocommerce/content-product.php b/themes/neora-child-starter/woocommerce/content-product.php
+new file mode 100644
+index 0000000..187f02d
+--- /dev/null
++++ b/themes/neora-child-starter/woocommerce/content-product.php
+@@ -0,0 +1,28 @@
++<?php
++/**
++ * Neora Studio — WooCommerce Product Loop Item Override.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++global $product;
++
++if ( ! is_object( $product ) || ! method_exists( $product, 'is_visible' ) || ! $product->is_visible() ) {
++	return;
++}
++
++$card_args = function_exists( 'neora_child_get_product_card_data' ) ? neora_child_get_product_card_data( $product ) : [];
++?>
++<li <?php wc_product_class( 'ns-product-grid__item', $product ); ?>>
++	<?php
++	if ( function_exists( 'neora_theme_render_component' ) ) {
++		echo neora_theme_render_component( 'child/product-card', $card_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component escapes its own output.
++	}
++	?>
++</li>

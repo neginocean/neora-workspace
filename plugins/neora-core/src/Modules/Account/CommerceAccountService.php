@@ -591,7 +591,7 @@ final class CommerceAccountService {
 	/**
 	 * Collect active user services: digital downloads, subscriptions, LMS/booking extensions.
 	 *
-	 * @return list<array{type: string, title: string, subtitle: string, status: string, action_label?: string, action_url?: string}>
+	 * @return list<array{type: string, title: string, subtitle: string, status: string, status_variant?: string, action_label?: string, action_url?: string}>
 	 */
 	public function get_services_and_content( int $user_id ): array {
 		if ( $user_id <= 0 ) {
@@ -606,13 +606,41 @@ final class CommerceAccountService {
 				if ( ! is_array( $dl ) ) {
 					continue;
 				}
+				$dl_parts     = [];
+				$product_name = self::sanitize_text( $dl['product_name'] ?? '', 140 );
+				if ( '' !== $product_name ) {
+					$dl_parts[] = $product_name;
+				}
+				if ( isset( $dl['downloads_remaining'] ) && '' !== (string) $dl['downloads_remaining'] ) {
+					$remaining = (string) $dl['downloads_remaining'];
+					if ( is_numeric( $remaining ) ) {
+						$dl_parts[] = sprintf(
+							/* translators: %d: remaining download attempts */
+							__( '%d remaining', 'neora-core' ),
+							(int) $remaining
+						);
+					} else {
+						$dl_parts[] = self::sanitize_text( $remaining, 60 );
+					}
+				}
+				if ( ! empty( $dl['access_expires'] ) ) {
+					$expires_str = substr( self::sanitize_text( (string) $dl['access_expires'], 40 ), 0, 10 );
+					if ( '' !== $expires_str && 'never' !== strtolower( $expires_str ) ) {
+						$dl_parts[] = sprintf(
+							/* translators: %s: download expiration date */
+							__( 'Expires %s', 'neora-core' ),
+							$expires_str
+						);
+					}
+				}
 				$items[] = [
-					'type'         => __( 'Digital Product', 'neora-core' ),
-					'title'        => (string) ( $dl['download_name'] ?? $dl['product_name'] ?? __( 'Downloadable File', 'neora-core' ) ),
-					'subtitle'     => (string) ( $dl['product_name'] ?? '' ),
-					'status'       => __( 'Available', 'neora-core' ),
-					'action_label' => __( 'Download', 'neora-core' ),
-					'action_url'   => self::sanitize_action_url( $dl['download_url'] ?? '' ),
+					'type'           => __( 'Digital Product', 'neora-core' ),
+					'title'          => (string) ( $dl['download_name'] ?? $dl['product_name'] ?? __( 'Downloadable File', 'neora-core' ) ),
+					'subtitle'       => implode( ' · ', array_filter( $dl_parts, static fn( string $p ): bool => '' !== $p ) ),
+					'status'         => __( 'Available', 'neora-core' ),
+					'status_variant' => 'success',
+					'action_label'   => __( 'Download', 'neora-core' ),
+					'action_url'     => self::sanitize_action_url( $dl['download_url'] ?? '' ),
 				];
 			}
 		}
@@ -623,18 +651,73 @@ final class CommerceAccountService {
 				if ( ! is_object( $sub ) ) {
 					continue;
 				}
-				$sub_id  = method_exists( $sub, 'get_id' ) ? (int) $sub->get_id() : 0;
-				$status  = method_exists( $sub, 'get_status' ) ? (string) $sub->get_status() : 'active';
-				$items[] = [
-					'type'     => __( 'Subscription', 'neora-core' ),
-					'title'    => sprintf(
+				$sub_id       = method_exists( $sub, 'get_id' ) ? (int) $sub->get_id() : 0;
+				$raw_status   = method_exists( $sub, 'get_status' ) ? (string) $sub->get_status() : 'active';
+				$clean_status = self::normalize_order_status( $raw_status );
+				$plan_names   = [];
+				if ( method_exists( $sub, 'get_items' ) ) {
+					foreach ( (array) $sub->get_items() as $sub_item ) {
+						if ( is_object( $sub_item ) && method_exists( $sub_item, 'get_name' ) ) {
+							$item_name = self::sanitize_text( (string) $sub_item->get_name(), 120 );
+							if ( '' !== $item_name ) {
+								$plan_names[] = $item_name;
+							}
+						}
+					}
+				}
+				$sub_title = ! empty( $plan_names )
+					? sprintf( '%s (#%d)', implode( ', ', array_slice( $plan_names, 0, 2 ) ), $sub_id )
+					: sprintf(
 						/* translators: %d: subscription ID */
 						__( 'Subscription #%d', 'neora-core' ),
 						$sub_id
-					),
-					'subtitle' => method_exists( $sub, 'get_billing_period' ) ? (string) $sub->get_billing_period() : '',
-					'status'   => function_exists( 'wcs_get_subscription_status_name' ) ? (string) wcs_get_subscription_status_name( $status ) : $status,
+					);
+
+				$sub_meta = [];
+				$period   = method_exists( $sub, 'get_billing_period' ) ? self::sanitize_text( (string) $sub->get_billing_period(), 40 ) : '';
+				$interval = method_exists( $sub, 'get_billing_interval' ) ? max( 1, (int) $sub->get_billing_interval() ) : 1;
+				if ( '' !== $period ) {
+					$sub_meta[] = $interval > 1 ? $interval . ' ' . $period : $period;
+				}
+				if ( method_exists( $sub, 'get_formatted_order_total' ) ) {
+					$formatted_total = trim( html_entity_decode( strip_tags( (string) $sub->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' ) );
+					if ( '' !== $formatted_total ) {
+						$sub_meta[] = $formatted_total;
+					}
+				}
+				if ( method_exists( $sub, 'get_date' ) ) {
+					$next_payment = trim( (string) $sub->get_date( 'next_payment' ) );
+					if ( '' !== $next_payment && ! str_starts_with( $next_payment, '0000' ) ) {
+						$sub_meta[] = sprintf(
+							/* translators: %s: next billing date */
+							__( 'Next billing: %s', 'neora-core' ),
+							substr( $next_payment, 0, 10 )
+						);
+					}
+				}
+
+				$sub_variant = match ( $clean_status ) {
+					'active'                                  => 'success',
+					'on-hold', 'pending', 'pending-cancel'      => 'warning',
+					'cancelled', 'expired', 'switched'         => 'danger',
+					default                                   => 'primary',
+				};
+
+				$sub_entry = [
+					'type'           => __( 'Subscription', 'neora-core' ),
+					'title'          => $sub_title,
+					'subtitle'       => implode( ' · ', $sub_meta ),
+					'status'         => function_exists( 'wcs_get_subscription_status_name' ) ? (string) wcs_get_subscription_status_name( $raw_status ) : $raw_status,
+					'status_variant' => $sub_variant,
 				];
+				if ( method_exists( $sub, 'get_view_order_url' ) ) {
+					$sub_url = self::sanitize_action_url( $sub->get_view_order_url() );
+					if ( '' !== $sub_url ) {
+						$sub_entry['action_label'] = __( 'View Order', 'neora-core' );
+						$sub_entry['action_url']   = $sub_url;
+					}
+				}
+				$items[] = $sub_entry;
 			}
 		}
 
@@ -645,7 +728,8 @@ final class CommerceAccountService {
 			}
 		}
 
-		$normalized = [];
+		$allowed_variants = [ 'primary', 'success', 'warning', 'danger', 'neutral' ];
+		$normalized       = [];
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
 				continue;
@@ -654,11 +738,15 @@ final class CommerceAccountService {
 			if ( '' === $title ) {
 				continue;
 			}
+			$raw_variant = isset( $item['status_variant'] ) && is_scalar( $item['status_variant'] )
+				? strtolower( trim( (string) $item['status_variant'] ) )
+				: 'primary';
 			$clean_item = [
-				'type'     => self::sanitize_text( $item['type'] ?? '', 80 ),
-				'title'    => $title,
-				'subtitle' => self::sanitize_text( $item['subtitle'] ?? '', 255 ),
-				'status'   => self::sanitize_text( $item['status'] ?? '', 80 ),
+				'type'           => self::sanitize_text( $item['type'] ?? '', 80 ),
+				'title'          => $title,
+				'subtitle'       => self::sanitize_text( $item['subtitle'] ?? '', 255 ),
+				'status'         => self::sanitize_text( $item['status'] ?? '', 80 ),
+				'status_variant' => in_array( $raw_variant, $allowed_variants, true ) ? $raw_variant : 'primary',
 			];
 			$safe_url = self::sanitize_action_url( $item['action_url'] ?? '' );
 			if ( '' !== $safe_url ) {

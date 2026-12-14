@@ -496,7 +496,6 @@
 .neora-account-subpanel {
 	padding: var(--neora-space-lg);
 	border-radius: calc(var(--neora-radius-control) + 4px);
-	background: var(--neora-surface-subtle);
 	border: 1px solid var(--neora-border-subtle);
 	display: flex;
 	flex-direction: column;

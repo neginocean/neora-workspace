@@ -1,0 +1,68 @@
+/**
+ * Neora Studio — Phase 5 Account Portal Token & RTL/Dark Harmonization.
+ *
+ * Scoped strictly to `.ns-account-shell .neora-ui[data-neora-surface="account"]`
+ * so the existing 9-tab [neora_account] architecture and layout remain intact
+ * while harmonizing brand colors, dark mode, and RTL alignment with Neora Studio.
+ */
+
+.ns-account-shell .neora-ui[data-neora-surface="account"] {
+	--neora-primary: var(--neora-color-brand-500, #4f8df7);
+	--neora-primary-rgb: 79, 141, 247;
+	--neora-primary-hover: var(--neora-color-brand-600, #3977dc);
+	--neora-primary-soft: rgb(79 141 247 / 12%);
+	--neora-primary-border: rgb(79 141 247 / 28%);
+	--neora-ink: var(--neora-color-ink, #14243b);
+	--neora-ink-muted: var(--neora-color-text-muted, #54657b);
+	--neora-ink-subtle: var(--neora-color-text-muted, #64748b);
+	--neora-surface-card: rgb(255 255 255 / 92%);
+	--neora-surface-subtle: var(--neora-color-ice, #edf5ff);
+	--neora-border-subtle: var(--neora-color-border, #d7e4f3);
+	--neora-glass-bg: rgb(255 255 255 / 78%);
+	--neora-glass-bg-elevated: rgb(255 255 255 / 94%);
+	--neora-glass-bg-subtle: rgb(246 250 255 / 86%);
+	--neora-glass-outline: rgb(79 141 247 / 16%);
+}
+
+.ns-account-shell .neora-ui[data-neora-surface="account"] .neora-account-list-item .neora-account-order__end {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.5rem;
+}
+
+.ns-account-shell .neora-ui[data-neora-surface="account"] .neora-order-pill.is-active {
+	background: var(--neora-primary, #4f8df7);
+	border-color: var(--neora-primary, #4f8df7);
+	color: #fff;
+}
+
+:root[data-neora-theme="dark"] .ns-account-shell .neora-ui[data-neora-surface="account"] {
+	--neora-primary: var(--neora-studio-blue, #6aa3ff);
+	--neora-primary-rgb: 106, 163, 255;
+	--neora-primary-hover: #92bdff;
+	--neora-primary-soft: rgb(106 163 255 / 20%);
+	--neora-primary-border: rgb(106 163 255 / 34%);
+	--neora-ink: var(--neora-studio-ink, #edf3fc);
+	--neora-ink-muted: var(--neora-studio-muted, #97abca);
+	--neora-ink-subtle: var(--neora-studio-muted, #97abca);
+	--neora-surface-card: rgb(16 27 46 / 92%);
+	--neora-surface-subtle: var(--neora-studio-surface-elevated, #16243b);
+	--neora-border-subtle: var(--neora-studio-line, #263a59);
+	--neora-glass-bg: rgb(16 27 46 / 78%);
+	--neora-glass-bg-elevated: rgb(22 36 59 / 94%);
+	--neora-glass-bg-subtle: rgb(13 22 38 / 82%);
+	--neora-glass-outline: rgb(106 163 255 / 22%);
+}
+
+:root[data-neora-theme="dark"] .ns-account-shell .neora-ui[data-neora-surface="account"] .neora-order-pill.is-active {
+	color: #081221;
+}
+
+@media (width <= 639px) {
+	.ns-account-shell .neora-ui[data-neora-surface="account"] .neora-account-list-item .neora-account-order__end {
+		inline-size: 100%;
+		justify-content: flex-start;
+	}
+}

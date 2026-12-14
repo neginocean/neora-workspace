@@ -1,0 +1,1147 @@
+diff --git a/plugins/neora-core/src/Modules/Account/CommerceAccountService.php b/plugins/neora-core/src/Modules/Account/CommerceAccountService.php
+index 28b00dc..b8f52b1 100644
+--- a/plugins/neora-core/src/Modules/Account/CommerceAccountService.php
++++ b/plugins/neora-core/src/Modules/Account/CommerceAccountService.php
+@@ -591,7 +591,7 @@ final class CommerceAccountService {
+ 	/**
+ 	 * Collect active user services: digital downloads, subscriptions, LMS/booking extensions.
+ 	 *
+-	 * @return list<array{type: string, title: string, subtitle: string, status: string, action_label?: string, action_url?: string}>
++	 * @return list<array{type: string, title: string, subtitle: string, status: string, status_variant?: string, action_label?: string, action_url?: string}>
+ 	 */
+ 	public function get_services_and_content( int $user_id ): array {
+ 		if ( $user_id <= 0 ) {
+@@ -606,13 +606,41 @@ final class CommerceAccountService {
+ 				if ( ! is_array( $dl ) ) {
+ 					continue;
+ 				}
++				$dl_parts     = [];
++				$product_name = self::sanitize_text( $dl['product_name'] ?? '', 140 );
++				if ( '' !== $product_name ) {
++					$dl_parts[] = $product_name;
++				}
++				if ( isset( $dl['downloads_remaining'] ) && '' !== (string) $dl['downloads_remaining'] ) {
++					$remaining = (string) $dl['downloads_remaining'];
++					if ( is_numeric( $remaining ) ) {
++						$dl_parts[] = sprintf(
++							/* translators: %d: remaining download attempts */
++							__( '%d remaining', 'neora-core' ),
++							(int) $remaining
++						);
++					} else {
++						$dl_parts[] = self::sanitize_text( $remaining, 60 );
++					}
++				}
++				if ( ! empty( $dl['access_expires'] ) ) {
++					$expires_str = substr( self::sanitize_text( (string) $dl['access_expires'], 40 ), 0, 10 );
++					if ( '' !== $expires_str && 'never' !== strtolower( $expires_str ) ) {
++						$dl_parts[] = sprintf(
++							/* translators: %s: download expiration date */
++							__( 'Expires %s', 'neora-core' ),
++							$expires_str
++						);
++					}
++				}
+ 				$items[] = [
+-					'type'         => __( 'Digital Product', 'neora-core' ),
+-					'title'        => (string) ( $dl['download_name'] ?? $dl['product_name'] ?? __( 'Downloadable File', 'neora-core' ) ),
+-					'subtitle'     => (string) ( $dl['product_name'] ?? '' ),
+-					'status'       => __( 'Available', 'neora-core' ),
+-					'action_label' => __( 'Download', 'neora-core' ),
+-					'action_url'   => self::sanitize_action_url( $dl['download_url'] ?? '' ),
++					'type'           => __( 'Digital Product', 'neora-core' ),
++					'title'          => (string) ( $dl['download_name'] ?? $dl['product_name'] ?? __( 'Downloadable File', 'neora-core' ) ),
++					'subtitle'       => implode( ' · ', array_filter( $dl_parts, static fn( string $p ): bool => '' !== $p ) ),
++					'status'         => __( 'Available', 'neora-core' ),
++					'status_variant' => 'success',
++					'action_label'   => __( 'Download', 'neora-core' ),
++					'action_url'     => self::sanitize_action_url( $dl['download_url'] ?? '' ),
+ 				];
+ 			}
+ 		}
+@@ -623,18 +651,73 @@ final class CommerceAccountService {
+ 				if ( ! is_object( $sub ) ) {
+ 					continue;
+ 				}
+-				$sub_id  = method_exists( $sub, 'get_id' ) ? (int) $sub->get_id() : 0;
+-				$status  = method_exists( $sub, 'get_status' ) ? (string) $sub->get_status() : 'active';
+-				$items[] = [
+-					'type'     => __( 'Subscription', 'neora-core' ),
+-					'title'    => sprintf(
++				$sub_id       = method_exists( $sub, 'get_id' ) ? (int) $sub->get_id() : 0;
++				$raw_status   = method_exists( $sub, 'get_status' ) ? (string) $sub->get_status() : 'active';
++				$clean_status = self::normalize_order_status( $raw_status );
++				$plan_names   = [];
++				if ( method_exists( $sub, 'get_items' ) ) {
++					foreach ( (array) $sub->get_items() as $sub_item ) {
++						if ( is_object( $sub_item ) && method_exists( $sub_item, 'get_name' ) ) {
++							$item_name = self::sanitize_text( (string) $sub_item->get_name(), 120 );
++							if ( '' !== $item_name ) {
++								$plan_names[] = $item_name;
++							}
++						}
++					}
++				}
++				$sub_title = ! empty( $plan_names )
++					? sprintf( '%s (#%d)', implode( ', ', array_slice( $plan_names, 0, 2 ) ), $sub_id )
++					: sprintf(
+ 						/* translators: %d: subscription ID */
+ 						__( 'Subscription #%d', 'neora-core' ),
+ 						$sub_id
+-					),
+-					'subtitle' => method_exists( $sub, 'get_billing_period' ) ? (string) $sub->get_billing_period() : '',
+-					'status'   => function_exists( 'wcs_get_subscription_status_name' ) ? (string) wcs_get_subscription_status_name( $status ) : $status,
++					);
++
++				$sub_meta = [];
++				$period   = method_exists( $sub, 'get_billing_period' ) ? self::sanitize_text( (string) $sub->get_billing_period(), 40 ) : '';
++				$interval = method_exists( $sub, 'get_billing_interval' ) ? max( 1, (int) $sub->get_billing_interval() ) : 1;
++				if ( '' !== $period ) {
++					$sub_meta[] = $interval > 1 ? $interval . ' ' . $period : $period;
++				}
++				if ( method_exists( $sub, 'get_formatted_order_total' ) ) {
++					$formatted_total = trim( html_entity_decode( strip_tags( (string) $sub->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' ) );
++					if ( '' !== $formatted_total ) {
++						$sub_meta[] = $formatted_total;
++					}
++				}
++				if ( method_exists( $sub, 'get_date' ) ) {
++					$next_payment = trim( (string) $sub->get_date( 'next_payment' ) );
++					if ( '' !== $next_payment && ! str_starts_with( $next_payment, '0000' ) ) {
++						$sub_meta[] = sprintf(
++							/* translators: %s: next billing date */
++							__( 'Next billing: %s', 'neora-core' ),
++							substr( $next_payment, 0, 10 )
++						);
++					}
++				}
++
++				$sub_variant = match ( $clean_status ) {
++					'active'                                  => 'success',
++					'on-hold', 'pending', 'pending-cancel'      => 'warning',
++					'cancelled', 'expired', 'switched'         => 'danger',
++					default                                   => 'primary',
++				};
++
++				$sub_entry = [
++					'type'           => __( 'Subscription', 'neora-core' ),
++					'title'          => $sub_title,
++					'subtitle'       => implode( ' · ', $sub_meta ),
++					'status'         => function_exists( 'wcs_get_subscription_status_name' ) ? (string) wcs_get_subscription_status_name( $raw_status ) : $raw_status,
++					'status_variant' => $sub_variant,
+ 				];
++				if ( method_exists( $sub, 'get_view_order_url' ) ) {
++					$sub_url = self::sanitize_action_url( $sub->get_view_order_url() );
++					if ( '' !== $sub_url ) {
++						$sub_entry['action_label'] = __( 'View Order', 'neora-core' );
++						$sub_entry['action_url']   = $sub_url;
++					}
++				}
++				$items[] = $sub_entry;
+ 			}
+ 		}
+ 
+@@ -645,7 +728,8 @@ final class CommerceAccountService {
+ 			}
+ 		}
+ 
+-		$normalized = [];
++		$allowed_variants = [ 'primary', 'success', 'warning', 'danger', 'neutral' ];
++		$normalized       = [];
+ 		foreach ( $items as $item ) {
+ 			if ( ! is_array( $item ) ) {
+ 				continue;
+@@ -654,11 +738,15 @@ final class CommerceAccountService {
+ 			if ( '' === $title ) {
+ 				continue;
+ 			}
++			$raw_variant = isset( $item['status_variant'] ) && is_scalar( $item['status_variant'] )
++				? strtolower( trim( (string) $item['status_variant'] ) )
++				: 'primary';
+ 			$clean_item = [
+-				'type'     => self::sanitize_text( $item['type'] ?? '', 80 ),
+-				'title'    => $title,
+-				'subtitle' => self::sanitize_text( $item['subtitle'] ?? '', 255 ),
+-				'status'   => self::sanitize_text( $item['status'] ?? '', 80 ),
++				'type'           => self::sanitize_text( $item['type'] ?? '', 80 ),
++				'title'          => $title,
++				'subtitle'       => self::sanitize_text( $item['subtitle'] ?? '', 255 ),
++				'status'         => self::sanitize_text( $item['status'] ?? '', 80 ),
++				'status_variant' => in_array( $raw_variant, $allowed_variants, true ) ? $raw_variant : 'primary',
+ 			];
+ 			$safe_url = self::sanitize_action_url( $item['action_url'] ?? '' );
+ 			if ( '' !== $safe_url ) {
+diff --git a/plugins/neora-core/src/Modules/Account/UserPanelModule.php b/plugins/neora-core/src/Modules/Account/UserPanelModule.php
+index 2813694..54b1d1b 100644
+--- a/plugins/neora-core/src/Modules/Account/UserPanelModule.php
++++ b/plugins/neora-core/src/Modules/Account/UserPanelModule.php
+@@ -2027,18 +2027,16 @@ final class UserPanelModule implements ModuleMetadataInterface {
+ 			);
+ 		}
+ 
+-		$tabs      = $this->get_tabs( $user_id );
+-		$tab_keys  = array_keys( $tabs );
++		$tabs       = $this->get_tabs( $user_id );
+ 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+-		$raw_tab   = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
+-		$req_tab   = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
+-		$arg_tab   = (string) ( $args['tab'] ?? '' );
+-		$candidate = '' !== $req_tab ? $req_tab : $arg_tab;
+-		$candidate = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $candidate ) ) ?? '';
+-		if ( 'overview' === $candidate && isset( $tabs['dashboard'] ) ) {
+-			$candidate = 'dashboard';
++		$raw_tab    = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
++		$req_tab    = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
++		$arg_tab    = (string) ( $args['tab'] ?? '' );
++		$candidate  = '' !== $req_tab ? $req_tab : $arg_tab;
++		if ( '' === $candidate ) {
++			$candidate = $this->detect_wc_endpoint_tab_slug();
+ 		}
+-		$active_tab = in_array( $candidate, $tab_keys, true ) ? $candidate : ( $tab_keys[0] ?? 'dashboard' );
++		$active_tab = $this->resolve_requested_tab_slug( $candidate, $tabs );
+ 
+ 		$profile  = $this->accounts->get_profile( $user_id, $user );
+ 		$settings = $this->accounts->get_account_settings( $user_id, $user );
+@@ -2168,17 +2166,16 @@ final class UserPanelModule implements ModuleMetadataInterface {
+ 			return '';
+ 		}
+ 
+-		$tabs      = $this->get_tabs( $user_id );
+-		$tab_keys  = array_keys( $tabs );
+-		$raw_tab   = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
+-		$req_tab   = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
+-		$arg_tab   = (string) ( $args['tab'] ?? '' );
+-		$candidate = '' !== $req_tab ? $req_tab : $arg_tab;
+-		$candidate = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $candidate ) ) ?? '';
+-		if ( 'overview' === $candidate && isset( $tabs['dashboard'] ) ) {
+-			$candidate = 'dashboard';
++		$tabs       = $this->get_tabs( $user_id );
++		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
++		$raw_tab    = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
++		$req_tab    = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
++		$arg_tab    = (string) ( $args['tab'] ?? '' );
++		$candidate  = '' !== $req_tab ? $req_tab : $arg_tab;
++		if ( '' === $candidate ) {
++			$candidate = $this->detect_wc_endpoint_tab_slug();
+ 		}
+-		$active_tab = in_array( $candidate, $tab_keys, true ) ? $candidate : ( $tab_keys[0] ?? 'dashboard' );
++		$active_tab = $this->resolve_requested_tab_slug( $candidate, $tabs );
+ 
+ 		$profile  = $this->accounts->get_profile( $user_id, $user );
+ 		$settings = $this->accounts->get_account_settings( $user_id, $user );
+@@ -2343,7 +2340,7 @@ final class UserPanelModule implements ModuleMetadataInterface {
+ 			}
+ 		}
+ 
+-		$quick_slugs   = array_values( array_intersect( [ 'profile', 'security', 'orders', 'support', 'settings' ], array_keys( $all_tabs ) ) );
++		$quick_slugs   = array_values( array_intersect( [ 'profile', 'security', 'orders', 'services', 'support', 'settings' ], array_keys( $all_tabs ) ) );
+ 		$quick_actions = [];
+ 		foreach ( $quick_slugs as $q_slug ) {
+ 			$quick_actions[] = [
+@@ -2438,6 +2435,12 @@ final class UserPanelModule implements ModuleMetadataInterface {
+ 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+ 		$raw_order  = isset( $_GET['neora_order'] ) && is_scalar( $_GET['neora_order'] ) ? (string) $_GET['neora_order'] : '';
+ 		$auto_order = '' !== $raw_order && function_exists( 'wp_unslash' ) ? max( 0, (int) wp_unslash( $raw_order ) ) : max( 0, (int) $raw_order );
++		if ( $auto_order <= 0 && function_exists( 'get_query_var' ) ) {
++			$endpoint_order = absint( get_query_var( 'view-order', 0 ) );
++			if ( $endpoint_order > 0 ) {
++				$auto_order = $endpoint_order;
++			}
++		}
+ 		return [
+ 			'paginated'  => $this->commerce->get_orders_paginated( $user_id, 'all', 1, 10 ),
+ 			'auto_order' => $auto_order,
+@@ -2679,6 +2682,59 @@ final class UserPanelModule implements ModuleMetadataInterface {
+ 		];
+ 	}
+ 
++	/**
++	 * Normalize requested tab slug (including legacy and WooCommerce endpoint aliases) against active tabs.
++	 *
++	 * @param array<string, array<string, mixed>> $tabs
++	 */
++	/**
++	 * Detect active WooCommerce My Account endpoint query var when no explicit tab is requested.
++	 */
++	private function detect_wc_endpoint_tab_slug(): string {
++		if ( ! function_exists( 'is_wc_endpoint_url' ) ) {
++			return '';
++		}
++		$map = [
++			'orders'            => 'orders',
++			'view-order'        => 'orders',
++			'downloads'         => 'services',
++			'subscriptions'     => 'services',
++			'view-subscription' => 'services',
++			'edit-address'      => 'addresses',
++			'edit-account'      => 'profile',
++		];
++		foreach ( $map as $endpoint => $tab_slug ) {
++			if ( is_wc_endpoint_url( $endpoint ) ) {
++				return $tab_slug;
++			}
++		}
++		return '';
++	}
++
++	private function resolve_requested_tab_slug( string $candidate, array $tabs ): string {
++		$clean    = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $candidate ) ) ?? '';
++		$tab_keys = array_keys( $tabs );
++
++		$aliases = [
++			'overview'          => 'dashboard',
++			'downloads'         => 'services',
++			'subscriptions'     => 'services',
++			'view-subscription' => 'services',
++			'courses'           => 'services',
++			'edit-address'      => 'addresses',
++			'billing'           => 'addresses',
++			'shipping'          => 'addresses',
++			'edit-account'      => 'profile',
++			'view-order'        => 'orders',
++		];
++
++		if ( isset( $aliases[ $clean ] ) && isset( $tabs[ $aliases[ $clean ] ] ) ) {
++			$clean = $aliases[ $clean ];
++		}
++
++		return in_array( $clean, $tab_keys, true ) ? $clean : ( $tab_keys[0] ?? 'dashboard' );
++	}
++
+ 	private function build_tab_url( string $slug, string $base_url ): string {
+ 		return function_exists( 'add_query_arg' )
+ 			? (string) add_query_arg( 'neora_tab', $slug, $base_url )
+diff --git a/plugins/neora-core/tests/Integration/Phase2AuthAndAccountTest.php b/plugins/neora-core/tests/Integration/Phase2AuthAndAccountTest.php
+index a1557ca..d7cca7b 100644
+--- a/plugins/neora-core/tests/Integration/Phase2AuthAndAccountTest.php
++++ b/plugins/neora-core/tests/Integration/Phase2AuthAndAccountTest.php
+@@ -3193,4 +3193,107 @@ final class Phase2AuthAndAccountTest extends TestCase {
+ 		$this->assertStringContainsString( 'data-neora-devices-panel="1"', $sec_html );
+ 		$this->assertStringContainsString( 'data-neora-device-list="1"', $sec_html );
+ 	}
++
++	/**
++	 * @runInSeparateProcess
++	 * @preserveGlobalState disabled
++	 */
++	public function test_services_and_content_enriches_downloads_subscriptions_and_tab_aliases(): void {
++		if ( ! class_exists( 'WooCommerce', false ) ) {
++			eval( 'class WooCommerce {}' );
++		}
++		if ( ! function_exists( 'wc_get_customer_available_downloads' ) ) {
++			eval(
++				'function wc_get_customer_available_downloads( int $user_id ): array {
++					return [
++						[
++							"download_name"       => "Neora Design System.fig",
++							"product_name"        => "UI Kit Pro",
++							"downloads_remaining" => "4",
++							"access_expires"      => "2027-05-01 00:00:00",
++							"download_url"        => "https://example.test/download/?file=uikit",
++						],
++					];
++				}'
++			);
++		}
++		if ( ! function_exists( 'wcs_get_users_subscriptions' ) ) {
++			eval(
++				'function wcs_get_users_subscriptions( int $user_id ): array {
++					return [
++						new class() {
++							public function get_id(): int { return 702; }
++							public function get_status(): string { return "active"; }
++							public function get_billing_period(): string { return "month"; }
++							public function get_billing_interval(): int { return 1; }
++							public function get_formatted_order_total(): string { return "1,200,000 IRT"; }
++							public function get_date( string $type ): string { return "next_payment" === $type ? "2027-01-15 10:00:00" : ""; }
++							public function get_view_order_url(): string { return "https://example.test/account/?neora_tab=orders&neora_order=702"; }
++							public function get_items(): array {
++								return [
++									new class() {
++										public function get_name(): string { return "Studio Retainer"; }
++									},
++								];
++							}
++						},
++					];
++				}'
++			);
++		}
++		Functions\when( 'get_user_meta' )->justReturn( [] );
++		Functions\when( 'apply_filters' )->alias(
++			static function ( string $hook, mixed $value ): mixed {
++				if ( 'neora_account_service_items' === $hook && is_array( $value ) ) {
++					$value[] = [
++						'type'           => 'Course',
++						'title'          => 'Design Systems Mastery',
++						'subtitle'       => '6 Lessons',
++						'status'         => 'Enrolled',
++						'status_variant' => 'info-invalid-falls-back',
++						'action_label'   => 'Open Course',
++						'action_url'     => 'https://lms.example.test/design-systems/',
++					];
++				}
++				return $value;
++			}
++		);
++
++		$commerce = new CommerceAccountService();
++		$items    = $commerce->get_services_and_content( 18 );
++		$this->assertCount( 3, $items );
++		$this->assertSame( 'success', $items[0]['status_variant'] );
++		$this->assertStringContainsString( 'UI Kit Pro', $items[0]['subtitle'] );
++		$this->assertStringContainsString( '4 remaining', $items[0]['subtitle'] );
++		$this->assertStringContainsString( '2027-05-01', $items[0]['subtitle'] );
++		$this->assertSame( 'Studio Retainer (#702)', $items[1]['title'] );
++		$this->assertStringContainsString( '2027-01-15', $items[1]['subtitle'] );
++		$this->assertSame( 'success', $items[1]['status_variant'] );
++		$this->assertSame( 'https://example.test/account/?neora_tab=orders&neora_order=702', $items[1]['action_url'] );
++		$this->assertSame( 'primary', $items[2]['status_variant'] );
++		$this->assertSame( 'https://lms.example.test/design-systems/', $items[2]['action_url'] );
++
++		// Alias query tabs (`downloads`, `subscriptions`, `edit-address`, `edit-account`) resolve onto existing sections.
++		Functions\when( 'is_user_logged_in' )->justReturn( true );
++		Functions\when( 'get_current_user_id' )->justReturn( 18 );
++		Functions\when( 'get_userdata' )->justReturn(
++			(object) [
++				'ID'           => 18,
++				'user_login'   => 'neora_18',
++				'user_email'   => 'member18@example.test',
++				'display_name' => 'Sara',
++			]
++		);
++		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/account/' );
++		Functions\when( 'wp_logout_url' )->justReturn( 'https://example.test/logout/' );
++		Functions\when( 'add_query_arg' )->alias(
++			static fn( string $key, string $val, string $url ): string => $url . '?' . $key . '=' . $val
++		);
++
++		$panel = new UserPanelModule();
++		$this->assertStringContainsString( 'data-neora-active-tab="services"', $panel->render_panel( [ 'tab' => 'downloads' ] ) );
++		$this->assertStringContainsString( 'data-neora-active-tab="services"', $panel->render_panel( [ 'tab' => 'subscriptions' ] ) );
++		$this->assertStringContainsString( 'data-neora-active-tab="addresses"', $panel->render_panel( [ 'tab' => 'edit-address' ] ) );
++		$this->assertStringContainsString( 'data-neora-active-tab="profile"', $panel->render_panel( [ 'tab' => 'edit-account' ] ) );
++	}
+ }
+diff --git a/plugins/neora-core/views/frontend/account/tabs/services.php b/plugins/neora-core/views/frontend/account/tabs/services.php
+index 2603d85..af0c468 100644
+--- a/plugins/neora-core/views/frontend/account/tabs/services.php
++++ b/plugins/neora-core/views/frontend/account/tabs/services.php
+@@ -15,6 +15,7 @@ use NeoraStudio\NeoraCore\Services\Frontend\UiComponents;
+ if ( ! defined( 'ABSPATH' ) && ! defined( 'NEORA_CORE_VERSION' ) ) {
+ 	exit;
+ }
++
+ if ( empty( $items ) ) {
+ 	echo UiComponents::empty_state( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+ 		[
+@@ -31,24 +32,31 @@ if ( empty( $items ) ) {
+ 		$neora_safe_href = ! empty( $neora_it['action_url'] )
+ 			? CommerceAccountService::sanitize_action_url( (string) $neora_it['action_url'] )
+ 			: '';
++		$neora_status  = trim( (string) ( $neora_it['status'] ?? '' ) );
++		$neora_variant = (string) ( $neora_it['status_variant'] ?? 'primary' );
+ 		?>
+ 		<div class="neora-account-list-item">
+ 			<div>
+ 				<p class="neora-account-list-item__title"><?php echo esc_html( (string) $neora_it['title'] ); ?></p>
+ 				<p class="neora-account-list-item__meta"><?php echo esc_html( (string) $neora_it['type'] . ( ! empty( $neora_it['subtitle'] ) ? ' · ' . (string) $neora_it['subtitle'] : '' ) ); ?></p>
+ 			</div>
+-			<?php
+-			echo '' !== $neora_safe_href // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+-				? UiComponents::button(
+-					[
+-						'label'   => (string) ( $neora_it['action_label'] ?? __( 'Open', 'neora-core' ) ),
+-						'href'    => $neora_safe_href,
+-						'variant' => 'glass',
+-						'size'    => 'sm',
+-					]
+-				)
+-				: UiComponents::badge( (string) ( $neora_it['status'] ?? '' ), 'primary' );
+-			?>
++			<div class="neora-account-order__end">
++				<?php
++				if ( '' !== $neora_status ) {
++					echo UiComponents::badge( $neora_status, $neora_variant ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
++				}
++				if ( '' !== $neora_safe_href ) {
++					echo UiComponents::button( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
++						[
++							'label'   => (string) ( $neora_it['action_label'] ?? __( 'Open', 'neora-core' ) ),
++							'href'    => $neora_safe_href,
++							'variant' => 'glass',
++							'size'    => 'sm',
++						]
++					);
++				}
++				?>
++			</div>
+ 		</div>
+ 	<?php endforeach; ?>
+ </div>
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index 48e92d6..67d0682 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -36,6 +36,11 @@ if ( is_readable( $neora_child_checkout_file ) ) {
+ 	require_once $neora_child_checkout_file;
+ }
+ 
++$neora_child_account_file = NEORA_CHILD_DIR . '/inc/commerce-account.php';
++if ( is_readable( $neora_child_account_file ) ) {
++	require_once $neora_child_account_file;
++}
++
+ if ( ! function_exists( 'neora_child_setup_textdomain' ) ) {
+ 	function neora_child_setup_textdomain(): void {
+ 		if ( function_exists( 'load_child_theme_textdomain' ) ) {
+diff --git a/themes/neora-child-starter/inc/commerce-account.php b/themes/neora-child-starter/inc/commerce-account.php
+new file mode 100644
+index 0000000..751b87d
+--- /dev/null
++++ b/themes/neora-child-starter/inc/commerce-account.php
+@@ -0,0 +1,404 @@
++<?php
++/**
++ * Neora Studio — Phase 5 Account Portal Enrichment & WooCommerce Endpoint Alignment.
++ *
++ * Aligns WooCommerce My Account endpoint links with the existing [neora_account]
++ * portal without replacing Core's 9-tab structure or creating duplicate sections.
++ * Also surfaces purchased simple/variable service & recurring package offerings
++ * cleanly inside My Services & Content independently of paid subscription plugins
++ * and LMS integrations.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++if ( ! function_exists( 'neora_child_get_account_portal_page_id' ) ) {
++	/**
++	 * Locate the published page assigned the Neora Studio Account template, if any.
++	 */
++	function neora_child_get_account_portal_page_id(): int {
++		static $cached = null;
++		if ( is_int( $cached ) ) {
++			return $cached;
++		}
++
++		$cached = 0;
++		if ( function_exists( 'get_pages' ) ) {
++			$pages = get_pages(
++				[
++					'meta_key'    => '_wp_page_template',
++					'meta_value'  => 'page-templates/template-neora-account.php',
++					'number'      => 1,
++					'post_status' => 'publish',
++				]
++			);
++			if ( is_array( $pages ) && ! empty( $pages[0] ) && isset( $pages[0]->ID ) ) {
++				$cached = (int) $pages[0]->ID;
++			}
++		}
++
++		if ( $cached <= 0 && function_exists( 'wc_get_page_id' ) && function_exists( 'get_post' ) ) {
++			$wc_acc_id = (int) wc_get_page_id( 'myaccount' );
++			if ( $wc_acc_id > 0 ) {
++				$wc_post = get_post( $wc_acc_id );
++				if ( is_object( $wc_post ) && isset( $wc_post->post_content ) && is_string( $wc_post->post_content ) ) {
++					if (
++						( function_exists( 'has_shortcode' ) && ( has_shortcode( $wc_post->post_content, 'neora_account' ) || has_shortcode( $wc_post->post_content, 'neora_user_panel' ) ) )
++						|| str_contains( $wc_post->post_content, '[neora_account' )
++					) {
++						$cached = $wc_acc_id;
++					}
++				}
++			}
++		}
++
++		return $cached;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_account_url' ) ) {
++	/**
++	 * Resolve `neora_account_url()` to the published Neora Account template page when present.
++	 */
++	function neora_child_filter_account_url( string $url ): string {
++		$portal_id = neora_child_get_account_portal_page_id();
++		if ( $portal_id > 0 && function_exists( 'get_permalink' ) ) {
++			$permalink = get_permalink( $portal_id );
++			if ( is_string( $permalink ) && '' !== trim( $permalink ) ) {
++				return $permalink;
++			}
++		}
++		return $url;
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_wc_endpoint_tab_map' ) ) {
++	/**
++	 * Map WooCommerce My Account endpoints to existing [neora_account] tabs.
++	 *
++	 * Checkout endpoints (order-pay, order-received) and auth/session endpoints
++	 * (customer-logout, lost-password) are intentionally excluded.
++	 *
++	 * @return array<string, string>
++	 */
++	function neora_child_get_wc_endpoint_tab_map(): array {
++		return [
++			'orders'            => 'orders',
++			'view-order'        => 'orders',
++			'downloads'         => 'services',
++			'subscriptions'     => 'services',
++			'view-subscription' => 'services',
++			'edit-address'      => 'addresses',
++			'edit-account'      => 'profile',
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_is_portal_managing_wc_endpoints' ) ) {
++	/**
++	 * Determine whether WooCommerce account endpoint URLs should route to [neora_account].
++	 */
++	function neora_child_is_portal_managing_wc_endpoints(): bool {
++		if ( ! function_exists( 'neora_account_url' ) ) {
++			return false;
++		}
++		$has_portal = neora_child_get_account_portal_page_id() > 0;
++		if ( ! $has_portal && function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-account.php' ) ) {
++			$has_portal = true;
++		}
++		if ( function_exists( 'apply_filters' ) ) {
++			return (bool) apply_filters( 'neora_child_align_wc_account_endpoints', $has_portal );
++		}
++		return $has_portal;
++	}
++}
++
++if ( ! function_exists( 'neora_child_build_portal_endpoint_url' ) ) {
++	/**
++	 * Build the `[neora_account]` URL corresponding to a WooCommerce account endpoint.
++	 */
++	function neora_child_build_portal_endpoint_url( string $endpoint, string $value = '' ): string {
++		$map = neora_child_get_wc_endpoint_tab_map();
++		if ( ! isset( $map[ $endpoint ] ) || ! function_exists( 'neora_account_url' ) ) {
++			return '';
++		}
++
++		$portal = (string) neora_account_url();
++		if ( '' === trim( $portal ) ) {
++			return '';
++		}
++
++		$args = [ 'neora_tab' => $map[ $endpoint ] ];
++		if ( 'view-order' === $endpoint && absint( $value ) > 0 ) {
++			$args['neora_order'] = absint( $value );
++		}
++
++		return function_exists( 'add_query_arg' )
++			? (string) add_query_arg( $args, $portal )
++			: $portal;
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_wc_endpoint_url' ) ) {
++	/**
++	 * Route mapped WooCommerce My Account endpoint URLs directly into `[neora_account]`.
++	 */
++	function neora_child_filter_wc_endpoint_url( string $url, string $endpoint, string $value = '', string $permalink = '' ): string {
++		if ( ! neora_child_is_portal_managing_wc_endpoints() ) {
++			return $url;
++		}
++
++		$mapped = neora_child_build_portal_endpoint_url( $endpoint, $value );
++		return '' !== $mapped ? $mapped : $url;
++	}
++}
++
++if ( ! function_exists( 'neora_child_maybe_redirect_wc_account_endpoint' ) ) {
++	/**
++	 * Canonicalize direct hits to mapped WooCommerce account endpoints onto `[neora_account]` tabs.
++	 */
++	function neora_child_maybe_redirect_wc_account_endpoint(): void {
++		if ( function_exists( 'is_admin' ) && is_admin() ) {
++			return;
++		}
++		if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
++			return;
++		}
++		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
++			return;
++		}
++		if ( ! function_exists( 'neora_child_is_woocommerce_active' ) || ! neora_child_is_woocommerce_active() ) {
++			return;
++		}
++		if ( ! function_exists( 'is_user_logged_in' ) || ! is_user_logged_in() ) {
++			return;
++		}
++		if ( ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
++			return;
++		}
++		if ( ! function_exists( 'is_wc_endpoint_url' ) || ! neora_child_is_portal_managing_wc_endpoints() ) {
++			return;
++		}
++
++		foreach ( array_keys( neora_child_get_wc_endpoint_tab_map() ) as $endpoint ) {
++			if ( ! is_wc_endpoint_url( $endpoint ) ) {
++				continue;
++			}
++			$val    = function_exists( 'get_query_var' ) ? (string) get_query_var( $endpoint, '' ) : '';
++			$target = neora_child_build_portal_endpoint_url( $endpoint, $val );
++			if ( '' !== $target && function_exists( 'wp_safe_redirect' ) ) {
++				wp_safe_redirect( $target, 302 );
++				exit;
++			}
++			break;
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_child_enrich_account_service_items' ) ) {
++	/**
++	 * Surface purchased simple/variable service & recurring package products inside
++	 * `[neora_account]` -> `My Services & Content` without duplicating downloads,
++	 * WC Subscriptions, or external LMS/course items.
++	 *
++	 * @param array<int, array<string, mixed>> $items Existing service items.
++	 * @param int                              $user_id Customer user ID.
++	 * @return array<int, array<string, mixed>>
++	 */
++	function neora_child_enrich_account_service_items( array $items, int $user_id ): array {
++		if ( $user_id <= 0 || ! function_exists( 'neora_child_is_woocommerce_active' ) || ! neora_child_is_woocommerce_active() ) {
++			return $items;
++		}
++		if ( ! function_exists( 'wc_get_orders' ) || ! function_exists( 'neora_child_resolve_product_archetype' ) ) {
++			return $items;
++		}
++
++		$existing_titles = [];
++		foreach ( $items as $entry ) {
++			if ( is_array( $entry ) && ! empty( $entry['title'] ) ) {
++				$existing_titles[] = strtolower( trim( (string) $entry['title'] ) );
++			}
++			if ( is_array( $entry ) && ! empty( $entry['subtitle'] ) ) {
++				$existing_titles[] = strtolower( trim( (string) $entry['subtitle'] ) );
++			}
++		}
++
++		$orders = wc_get_orders(
++			[
++				'customer_id' => $user_id,
++				'status'      => [ 'completed', 'processing', 'on-hold' ],
++				'limit'       => 20,
++				'orderby'     => 'date',
++				'order'       => 'DESC',
++			]
++		);
++
++		$seen_products = [];
++		foreach ( (array) $orders as $order ) {
++			if ( ! is_object( $order ) || ! method_exists( $order, 'get_items' ) ) {
++				continue;
++			}
++			$order_id     = method_exists( $order, 'get_id' ) ? (int) $order->get_id() : 0;
++			$order_number = method_exists( $order, 'get_order_number' ) ? (string) $order->get_order_number() : (string) $order_id;
++			$order_status = method_exists( $order, 'get_status' ) ? strtolower( (string) $order->get_status() ) : 'processing';
++			$order_date   = '';
++			if ( method_exists( $order, 'get_date_created' ) && is_object( $order->get_date_created() ) && function_exists( 'wc_format_datetime' ) ) {
++				$order_date = trim( wp_strip_all_tags( (string) wc_format_datetime( $order->get_date_created() ) ) );
++			}
++
++			foreach ( (array) $order->get_items() as $item ) {
++				if ( ! is_object( $item ) || ! method_exists( $item, 'get_product' ) ) {
++					continue;
++				}
++				$product = $item->get_product();
++				if ( ! is_object( $product ) ) {
++					continue;
++				}
++
++				$product_type = method_exists( $product, 'get_type' ) ? (string) $product->get_type() : 'simple';
++				if ( in_array( $product_type, [ 'subscription', 'variable-subscription', 'subscription_variation' ], true ) ) {
++					// Already handled natively by WooCommerce Subscriptions when active.
++					continue;
++				}
++				if ( method_exists( $product, 'is_downloadable' ) && $product->is_downloadable() ) {
++					// Downloadable products surface directly with download links via wc_get_customer_available_downloads().
++					continue;
++				}
++
++				$archetype = neora_child_resolve_product_archetype( $product );
++				if ( ! in_array( $archetype, [ 'service', 'subscription', 'package' ], true ) ) {
++					continue;
++				}
++				// Physical-only packages are tracked in Orders unless virtual.
++				if ( 'package' === $archetype && method_exists( $product, 'is_virtual' ) && ! $product->is_virtual() ) {
++					continue;
++				}
++
++				$product_id = method_exists( $product, 'get_id' ) ? (int) $product->get_id() : 0;
++				$item_name  = method_exists( $item, 'get_name' ) ? trim( (string) $item->get_name() ) : '';
++				if ( '' === $item_name ) {
++					continue;
++				}
++
++				$dedupe_key = $product_id > 0 ? 'p:' . $product_id : 'n:' . strtolower( $item_name );
++				if ( isset( $seen_products[ $dedupe_key ] ) ) {
++					continue;
++				}
++				$lower_name = strtolower( $item_name );
++				$already_listed = false;
++				foreach ( $existing_titles as $existing_str ) {
++					if ( '' !== $existing_str && str_contains( $existing_str, $lower_name ) ) {
++						$already_listed = true;
++						break;
++					}
++				}
++				if ( $already_listed ) {
++					continue;
++				}
++				$seen_products[ $dedupe_key ] = true;
++
++				$type_label = function_exists( 'neora_child_get_archetype_label' )
++					? neora_child_get_archetype_label( $archetype )
++					: __( 'Studio Service', 'neora-studio' );
++
++				$subtitle_parts = [
++					sprintf(
++						/* translators: %s: order number. */
++						__( 'Order #%s', 'neora-studio' ),
++						$order_number
++					),
++				];
++				if ( '' !== $order_date ) {
++					$subtitle_parts[] = $order_date;
++				}
++
++				$is_active      = in_array( $order_status, [ 'completed', 'processing' ], true );
++				$status_label   = 'completed' === $order_status
++					? __( 'Active', 'neora-studio' )
++					: ( 'processing' === $order_status ? __( 'In Progress', 'neora-studio' ) : __( 'Pending', 'neora-studio' ) );
++				$status_variant = 'completed' === $order_status ? 'success' : ( $is_active ? 'primary' : 'warning' );
++
++				$action_url = '';
++				if ( $order_id > 0 && function_exists( 'neora_account_url' ) && function_exists( 'add_query_arg' ) ) {
++					$action_url = (string) add_query_arg(
++						[
++							'neora_tab'   => 'orders',
++							'neora_order' => $order_id,
++						],
++						(string) neora_account_url()
++					);
++				}
++
++				$items[] = [
++					'type'           => $type_label,
++					'title'          => $item_name,
++					'subtitle'       => implode( ' · ', $subtitle_parts ),
++					'status'         => $status_label,
++					'status_variant' => $status_variant,
++					'action_label'   => __( 'View Order', 'neora-studio' ),
++					'action_url'     => $action_url,
++				];
++			}
++		}
++
++		return $items;
++	}
++}
++
++if ( ! function_exists( 'neora_child_is_account_portal_request' ) ) {
++	/**
++	 * Determine whether the current frontend request renders `[neora_account]`.
++	 */
++	function neora_child_is_account_portal_request(): bool {
++		if ( function_exists( 'is_admin' ) && is_admin() ) {
++			return false;
++		}
++		if ( function_exists( 'is_page_template' ) && is_page_template( 'page-templates/template-neora-account.php' ) ) {
++			return true;
++		}
++		$post = function_exists( 'get_post' ) ? get_post() : null;
++		if ( is_object( $post ) && isset( $post->post_content ) && is_string( $post->post_content ) ) {
++			if (
++				( function_exists( 'has_shortcode' ) && ( has_shortcode( $post->post_content, 'neora_account' ) || has_shortcode( $post->post_content, 'neora_user_panel' ) ) )
++				|| str_contains( $post->post_content, '[neora_account' )
++			) {
++				return true;
++			}
++		}
++		if ( function_exists( 'is_account_page' ) && is_account_page() && neora_child_is_portal_managing_wc_endpoints() ) {
++			return true;
++		}
++		return false;
++	}
++}
++
++if ( ! function_exists( 'neora_child_request_account_assets' ) ) {
++	/**
++	 * Request light/dark & RTL harmonization styles strictly on the Account portal page.
++	 */
++	function neora_child_request_account_assets( object $assets ): void {
++		if ( ! neora_child_is_account_portal_request() ) {
++			return;
++		}
++		if ( method_exists( $assets, 'request_style' ) ) {
++			$assets->request_style(
++				'neora-child-account',
++				'src/components/account.css',
++				[ 'neora-child-styles' ],
++				NEORA_CHILD_DIR,
++				NEORA_CHILD_URI
++			);
++		}
++	}
++}
++
++add_filter( 'neora_account_url', 'neora_child_filter_account_url', 10 );
++add_filter( 'woocommerce_get_endpoint_url', 'neora_child_filter_wc_endpoint_url', 15, 4 );
++add_action( 'template_redirect', 'neora_child_maybe_redirect_wc_account_endpoint', 15 );
++add_filter( 'neora_account_service_items', 'neora_child_enrich_account_service_items', 20, 2 );
++add_action( 'neora_theme_enqueue_assets', 'neora_child_request_account_assets', 19 );
+diff --git a/themes/neora-child-starter/src/components/account.css b/themes/neora-child-starter/src/components/account.css
+new file mode 100644
+index 0000000..70c68d7
+--- /dev/null
++++ b/themes/neora-child-starter/src/components/account.css
+@@ -0,0 +1,68 @@
++/**
++ * Neora Studio — Phase 5 Account Portal Token & RTL/Dark Harmonization.
++ *
++ * Scoped strictly to `.ns-account-shell .neora-ui[data-neora-surface="account"]`
++ * so the existing 9-tab [neora_account] architecture and layout remain intact
++ * while harmonizing brand colors, dark mode, and RTL alignment with Neora Studio.
++ */
++
++.ns-account-shell .neora-ui[data-neora-surface="account"] {
++	--neora-primary: var(--neora-color-brand-500, #4f8df7);
++	--neora-primary-rgb: 79, 141, 247;
++	--neora-primary-hover: var(--neora-color-brand-600, #3977dc);
++	--neora-primary-soft: rgb(79 141 247 / 12%);
++	--neora-primary-border: rgb(79 141 247 / 28%);
++	--neora-ink: var(--neora-color-ink, #14243b);
++	--neora-ink-muted: var(--neora-color-text-muted, #54657b);
++	--neora-ink-subtle: var(--neora-color-text-muted, #64748b);
++	--neora-surface-card: rgb(255 255 255 / 92%);
++	--neora-surface-subtle: var(--neora-color-ice, #edf5ff);
++	--neora-border-subtle: var(--neora-color-border, #d7e4f3);
++	--neora-glass-bg: rgb(255 255 255 / 78%);
++	--neora-glass-bg-elevated: rgb(255 255 255 / 94%);
++	--neora-glass-bg-subtle: rgb(246 250 255 / 86%);
++	--neora-glass-outline: rgb(79 141 247 / 16%);
++}
++
++.ns-account-shell .neora-ui[data-neora-surface="account"] .neora-account-list-item .neora-account-order__end {
++	display: inline-flex;
++	flex-wrap: wrap;
++	align-items: center;
++	justify-content: flex-end;
++	gap: 0.5rem;
++}
++
++.ns-account-shell .neora-ui[data-neora-surface="account"] .neora-order-pill.is-active {
++	background: var(--neora-primary, #4f8df7);
++	border-color: var(--neora-primary, #4f8df7);
++	color: #fff;
++}
++
++:root[data-neora-theme="dark"] .ns-account-shell .neora-ui[data-neora-surface="account"] {
++	--neora-primary: var(--neora-studio-blue, #6aa3ff);
++	--neora-primary-rgb: 106, 163, 255;
++	--neora-primary-hover: #92bdff;
++	--neora-primary-soft: rgb(106 163 255 / 20%);
++	--neora-primary-border: rgb(106 163 255 / 34%);
++	--neora-ink: var(--neora-studio-ink, #edf3fc);
++	--neora-ink-muted: var(--neora-studio-muted, #97abca);
++	--neora-ink-subtle: var(--neora-studio-muted, #97abca);
++	--neora-surface-card: rgb(16 27 46 / 92%);
++	--neora-surface-subtle: var(--neora-studio-surface-elevated, #16243b);
++	--neora-border-subtle: var(--neora-studio-line, #263a59);
++	--neora-glass-bg: rgb(16 27 46 / 78%);
++	--neora-glass-bg-elevated: rgb(22 36 59 / 94%);
++	--neora-glass-bg-subtle: rgb(13 22 38 / 82%);
++	--neora-glass-outline: rgb(106 163 255 / 22%);
++}
++
++:root[data-neora-theme="dark"] .ns-account-shell .neora-ui[data-neora-surface="account"] .neora-order-pill.is-active {
++	color: #081221;
++}
++
++@media (width <= 639px) {
++	.ns-account-shell .neora-ui[data-neora-surface="account"] .neora-account-list-item .neora-account-order__end {
++		inline-size: 100%;
++		justify-content: flex-start;
++	}
++}
+diff --git a/themes/neora-child-starter/tests/js/account.test.mjs b/themes/neora-child-starter/tests/js/account.test.mjs
+new file mode 100644
+index 0000000..d20cd97
+--- /dev/null
++++ b/themes/neora-child-starter/tests/js/account.test.mjs
+@@ -0,0 +1,45 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { resolve, dirname } from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++const __dirname = dirname(fileURLToPath(import.meta.url));
++const childRoot = resolve(__dirname, '../..');
++const repoRoot = resolve(childRoot, '../..');
++
++test('Phase 5 commerce-account.php aligns WC endpoints with existing [neora_account] tabs without duplicating sections', () => {
++	const src = readFileSync(resolve(childRoot, 'inc/commerce-account.php'), 'utf8');
++	assert.match(src, /'orders'\s*=>\s*'orders'/);
++	assert.match(src, /'view-order'\s*=>\s*'orders'/);
++	assert.match(src, /'downloads'\s*=>\s*'services'/);
++	assert.match(src, /'subscriptions'\s*=>\s*'services'/);
++	assert.match(src, /'edit-address'\s*=>\s*'addresses'/);
++	assert.match(src, /'edit-account'\s*=>\s*'profile'/);
++	assert.match(src, /add_filter\(\s*'neora_account_url'/);
++	assert.match(src, /add_filter\(\s*'woocommerce_get_endpoint_url'/);
++	assert.match(src, /add_filter\(\s*'neora_account_service_items'/);
++	assert.equal(src.includes('woocommerce_my_account'), false);
++});
++
++test('thankyou.php uses canonical neora_account_url() and deep-links order and downloads tabs', () => {
++	const src = readFileSync(resolve(childRoot, 'woocommerce/checkout/thankyou.php'), 'utf8');
++	assert.equal(src.includes('neora_get_account_url'), false);
++	assert.match(src, /function_exists\(\s*'neora_account_url'\s*\)/);
++	assert.match(src, /'neora_tab'\s*=>\s*'orders'/);
++	assert.match(src, /'neora_order'\s*=>\s*\$order_id/);
++	assert.match(src, /add_query_arg\(\s*'neora_tab',\s*'services'/);
++});
++
++test('Neora Core services.php renders both status badge and action button side by side', () => {
++	const tpl = readFileSync(resolve(repoRoot, 'plugins/neora-core/views/frontend/account/tabs/services.php'), 'utf8');
++	assert.match(tpl, /class="neora-account-order__end"/);
++	assert.match(tpl, /UiComponents::badge/);
++	assert.match(tpl, /UiComponents::button/);
++});
++
++test('account.css stays scoped to .ns-account-shell .neora-ui and supports dark theme', () => {
++	const css = readFileSync(resolve(childRoot, 'src/components/account.css'), 'utf8');
++	assert.match(css, /\.ns-account-shell \.neora-ui\[data-neora-surface="account"\]/);
++	assert.match(css, /:root\[data-neora-theme="dark"\]/);
++});
+diff --git a/themes/neora-child-starter/woocommerce/checkout/thankyou.php b/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+index e271749..2a17975 100644
+--- a/themes/neora-child-starter/woocommerce/checkout/thankyou.php
++++ b/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+@@ -14,29 +14,48 @@ if ( ! defined( 'ABSPATH' ) ) {
+ 	exit;
+ }
+ 
+-$portal_url = function_exists( 'neora_get_account_url' )
+-	? (string) neora_get_account_url()
++$portal_url = function_exists( 'neora_account_url' )
++	? (string) neora_account_url()
+ 	: ( function_exists( 'wc_get_page_permalink' ) ? (string) wc_get_page_permalink( 'myaccount' ) : home_url( '/account/' ) );
++
+ $shop_url = function_exists( 'wc_get_page_permalink' )
+ 	? (string) wc_get_page_permalink( 'shop' )
+ 	: home_url( '/shop/' );
++
++$order_portal_url    = $portal_url;
++$downloads_portal_url = '';
++if ( isset( $order ) && is_object( $order ) && method_exists( $order, 'get_id' ) && (int) $order->get_id() > 0 ) {
++	$order_id         = (int) $order->get_id();
++	$order_portal_url = add_query_arg(
++		[
++			'neora_tab'   => 'orders',
++			'neora_order' => $order_id,
++		],
++		$portal_url
++	);
++	$has_downloads = method_exists( $order, 'has_downloadable_item' ) && (bool) $order->has_downloadable_item();
++	if ( ! $has_downloads && method_exists( $order, 'get_downloadable_items' ) ) {
++		$has_downloads = ! empty( $order->get_downloadable_items() );
++	}
++	if ( $has_downloads ) {
++		$downloads_portal_url = add_query_arg( 'neora_tab', 'services', $portal_url );
++	}
++}
+ ?>
+ <div class="woocommerce-order ns-thankyou-wrap">
+ 	<?php if ( $order ) : ?>
+ 		<?php do_action( 'woocommerce_before_thankyou', $order->get_id() ); ?>
+-
+ 		<div class="ns-thankyou-panel ns-glass-panel">
+ 			<?php if ( $order->has_status( 'failed' ) ) : ?>
+ 				<p class="woocommerce-notice woocommerce-notice--error woocommerce-thankyou-order-failed">
+ 					<?php esc_html_e( 'Unfortunately your order cannot be processed as the originating payment method has declined your transaction. Please attempt your purchase again.', 'neora-studio' ); ?>
+ 				</p>
+-
+ 				<p class="woocommerce-notice woocommerce-notice--error woocommerce-thankyou-order-failed-actions ns-thankyou-actions">
+ 					<a href="<?php echo esc_url( $order->get_checkout_payment_url() ); ?>" class="button pay ns-button ns-button--dark">
+ 						<?php esc_html_e( 'Pay Again', 'neora-studio' ); ?>
+ 					</a>
+ 					<?php if ( is_user_logged_in() ) : ?>
+-						<a href="<?php echo esc_url( $portal_url ); ?>" class="button pay ns-button ns-button--ghost">
++						<a href="<?php echo esc_url( $order_portal_url ); ?>" class="button pay ns-button ns-button--ghost">
+ 							<?php esc_html_e( 'Client Portal', 'neora-studio' ); ?>
+ 						</a>
+ 					<?php endif; ?>
+@@ -46,30 +65,25 @@ $shop_url = function_exists( 'wc_get_page_permalink' )
+ 				<h2 class="ns-heading woocommerce-notice woocommerce-notice--success woocommerce-thankyou-order-received">
+ 					<?php echo wp_kses_post( apply_filters( 'woocommerce_thankyou_order_received_text', esc_html__( 'Thank you. Your order has been received.', 'neora-studio' ), $order ) ); ?>
+ 				</h2>
+-
+ 				<ul class="woocommerce-order-overview woocommerce-thankyou-order-details order_details ns-thankyou-overview">
+ 					<li class="woocommerce-order-overview__order order">
+ 						<span><?php esc_html_e( 'Order number', 'neora-studio' ); ?></span>
+ 						<strong><?php echo esc_html( $order->get_order_number() ); ?></strong>
+ 					</li>
+-
+ 					<li class="woocommerce-order-overview__date date">
+ 						<span><?php esc_html_e( 'Date', 'neora-studio' ); ?></span>
+ 						<strong><?php echo esc_html( wc_format_datetime( $order->get_date_created() ) ); ?></strong>
+ 					</li>
+-
+ 					<?php if ( is_user_logged_in() && $order->get_user_id() === get_current_user_id() && $order->get_billing_email() ) : ?>
+ 						<li class="woocommerce-order-overview__email email">
+ 							<span><?php esc_html_e( 'Email', 'neora-studio' ); ?></span>
+ 							<strong><?php echo esc_html( $order->get_billing_email() ); ?></strong>
+ 						</li>
+ 					<?php endif; ?>
+-
+ 					<li class="woocommerce-order-overview__total total">
+ 						<span><?php esc_html_e( 'Total', 'neora-studio' ); ?></span>
+ 						<strong><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?></strong>
+ 					</li>
+-
+ 					<?php if ( $order->get_payment_method_title() ) : ?>
+ 						<li class="woocommerce-order-overview__payment-method method">
+ 							<span><?php esc_html_e( 'Payment method', 'neora-studio' ); ?></span>
+@@ -77,19 +91,22 @@ $shop_url = function_exists( 'wc_get_page_permalink' )
+ 						</li>
+ 					<?php endif; ?>
+ 				</ul>
+-
+ 				<div class="ns-thankyou-actions">
+-					<a class="ns-button ns-button--dark" href="<?php echo esc_url( $portal_url ); ?>">
++					<a class="ns-button ns-button--dark" href="<?php echo esc_url( $order_portal_url ); ?>">
+ 						<span><?php esc_html_e( 'Open Client Portal', 'neora-studio' ); ?></span>
+ 						<span class="ns-dir-arrow" aria-hidden="true">↗</span>
+ 					</a>
++					<?php if ( '' !== $downloads_portal_url ) : ?>
++						<a class="ns-button ns-button--ghost" href="<?php echo esc_url( $downloads_portal_url ); ?>">
++							<span><?php esc_html_e( 'Access Downloads', 'neora-studio' ); ?></span>
++						</a>
++					<?php endif; ?>
+ 					<a class="ns-button ns-button--ghost" href="<?php echo esc_url( $shop_url ); ?>">
+ 						<span><?php esc_html_e( 'Explore Store', 'neora-studio' ); ?></span>
+ 					</a>
+ 				</div>
+ 			<?php endif; ?>
+ 		</div>
+-
+ 		<div class="ns-thankyou-details">
+ 			<?php do_action( 'woocommerce_thankyou_' . $order->get_payment_method(), $order->get_id() ); ?>
+ 			<?php do_action( 'woocommerce_thankyou', $order->get_id() ); ?>

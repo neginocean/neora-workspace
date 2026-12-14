@@ -24,6 +24,7 @@ use NeoraTheme\DesignSystem\DesignSystemEngine;
 use NeoraTheme\DesignSystem\ThemeMode;
 use NeoraTheme\Integration\CorePresentationAdapter;
 use NeoraTheme\Integration\CoreSurfaceRenderer;
+use NeoraTheme\Integration\WooCommerceCompat;
 use NeoraTheme\Templates\TemplateLocator;
 
 final class ThemeKernel {
@@ -48,6 +49,7 @@ final class ThemeKernel {
 	private CoreSurfaceRenderer $core_renderer;
 
 	private ThemeMode $theme_mode;
+	private WooCommerceCompat $woocommerce;
 
 	private bool $booted = false;
 
@@ -63,7 +65,8 @@ final class ThemeKernel {
 		?PageComposer $composer = null,
 		?ShortcodeRegistry $shortcodes = null,
 		?CoreSurfaceRenderer $core_renderer = null,
-		?ThemeMode $theme_mode = null
+		?ThemeMode $theme_mode = null,
+		?WooCommerceCompat $woocommerce = null
 	) {
 		$this->i18n          = $i18n ?? new LocaleContext();
 		$this->seo           = $seo ?? new SeoCompat( $this->i18n );
@@ -75,6 +78,7 @@ final class ThemeKernel {
 		$this->shortcodes    = $shortcodes ?? new ShortcodeRegistry( $this->components );
 		$this->core_renderer = $core_renderer ?? new CoreSurfaceRenderer( $this->templates, $this->assets );
 		$this->theme_mode    = $theme_mode ?? new ThemeMode();
+		$this->woocommerce   = $woocommerce ?? new WooCommerceCompat();
 	}
 
 	/**
@@ -132,6 +136,8 @@ final class ThemeKernel {
 			add_filter( 'neora_core_frontend_theme', [ $this->theme_mode, 'filter_core_frontend_theme' ], 10 );
 			add_filter( 'neora_theme_frontend_config', [ $this->theme_mode, 'filter_frontend_config' ], 10 );
 		}
+
+		$this->woocommerce->boot();
 
 		if ( function_exists( 'do_action' ) ) {
 			do_action( 'neora_theme_booted', $this );
@@ -296,6 +302,10 @@ final class ThemeKernel {
 
 	public function theme_mode(): ThemeMode {
 		return $this->theme_mode;
+	}
+
+	public function woocommerce(): WooCommerceCompat {
+		return $this->woocommerce;
 	}
 
 	/**

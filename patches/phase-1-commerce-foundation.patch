@@ -1,0 +1,1843 @@
+diff --git a/themes/neora-child-starter/components/child/mini-cart-drawer.php b/themes/neora-child-starter/components/child/mini-cart-drawer.php
+new file mode 100644
+index 0000000..fab0448
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/mini-cart-drawer.php
+@@ -0,0 +1,80 @@
++<?php
++/**
++ * Neora Studio — Accessible Store API Mini-Cart Slide-Over Drawer.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$cart_url     = (string) ( $neora_args['cart_url'] ?? home_url( '/cart/' ) );
++$checkout_url = (string) ( $neora_args['checkout_url'] ?? home_url( '/checkout/' ) );
++$shop_url     = (string) ( $neora_args['shop_url'] ?? home_url( '/shop/' ) );
++?>
++<div
++	id="neora-mini-cart-drawer"
++	class="ns-mini-cart"
++	role="dialog"
++	aria-modal="true"
++	aria-labelledby="neora-mini-cart-title"
++	aria-hidden="true"
++	data-neora-mini-cart="1"
++	hidden
++>
++	<div class="ns-mini-cart__backdrop" data-neora-mini-cart-close="1"></div>
++	<div class="ns-mini-cart__panel" role="document" data-neora-mini-cart-panel="1" tabindex="-1">
++		<header class="ns-mini-cart__header">
++			<div>
++				<p class="ns-eyebrow ns-mini-cart__eyebrow">
++					<span class="ns-eyebrow__dot" aria-hidden="true"></span>
++					<?php esc_html_e( 'SHOPPING BAG', 'neora-studio' ); ?>
++				</p>
++				<h2 id="neora-mini-cart-title" class="ns-mini-cart__title">
++					<?php esc_html_e( 'Your Bag', 'neora-studio' ); ?>
++				</h2>
++			</div>
++			<button
++				type="button"
++				class="ns-mini-cart__close"
++				data-neora-mini-cart-close="1"
++				aria-label="<?php esc_attr_e( 'Close shopping bag', 'neora-studio' ); ?>"
++			>&times;</button>
++		</header>
++
++		<p class="ns-sr-only" role="status" aria-live="polite" data-neora-mini-cart-status="1"></p>
++		<div class="ns-mini-cart__notice" data-neora-mini-cart-notice="1" hidden></div>
++
++		<div class="ns-mini-cart__body" data-neora-mini-cart-body="1">
++			<div class="ns-mini-cart__empty" data-neora-mini-cart-empty="1">
++				<p class="ns-mini-cart__empty-title"><?php esc_html_e( 'Your bag is empty.', 'neora-studio' ); ?></p>
++				<p class="ns-mini-cart__empty-copy"><?php esc_html_e( 'Explore studio services, UI kits, and digital resources.', 'neora-studio' ); ?></p>
++				<a class="ns-button ns-button--dark ns-mini-cart__browse" href="<?php echo esc_url( $shop_url ); ?>">
++					<span><?php esc_html_e( 'Explore Store', 'neora-studio' ); ?></span>
++					<span aria-hidden="true">↗</span>
++				</a>
++			</div>
++			<ul class="ns-mini-cart__items" data-neora-mini-cart-items="1" hidden></ul>
++		</div>
++
++		<footer class="ns-mini-cart__footer" data-neora-mini-cart-footer="1" hidden>
++			<div class="ns-mini-cart__totals">
++				<span class="ns-mini-cart__totals-label"><?php esc_html_e( 'Subtotal', 'neora-studio' ); ?></span>
++				<strong class="ns-mini-cart__totals-value" data-neora-mini-cart-subtotal="1"></strong>
++			</div>
++			<div class="ns-mini-cart__actions">
++				<a class="ns-button ns-button--dark ns-mini-cart__checkout" href="<?php echo esc_url( $checkout_url ); ?>">
++					<span><?php esc_html_e( 'Proceed to Checkout', 'neora-studio' ); ?></span>
++					<span aria-hidden="true">↗</span>
++				</a>
++				<a class="ns-text-link ns-mini-cart__view-cart" href="<?php echo esc_url( $cart_url ); ?>">
++					<?php esc_html_e( 'View Full Bag', 'neora-studio' ); ?>
++					<span aria-hidden="true">↗</span>
++				</a>
++			</div>
++		</footer>
++	</div>
++</div>
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index 477c1c4..df5ec57 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -16,6 +16,11 @@ if ( is_readable( $neora_child_data_file ) ) {
+ 	require_once $neora_child_data_file;
+ }
+ 
++$neora_child_commerce_file = NEORA_CHILD_DIR . '/inc/commerce-hooks.php';
++if ( is_readable( $neora_child_commerce_file ) ) {
++	require_once $neora_child_commerce_file;
++}
++
+ if ( ! function_exists( 'neora_child_setup_textdomain' ) ) {
+ 	function neora_child_setup_textdomain(): void {
+ 		if ( function_exists( 'load_child_theme_textdomain' ) ) {
+@@ -54,6 +59,7 @@ if ( ! function_exists( 'neora_child_register_components' ) ) {
+ 			'child/process-step'      => 'process-step',
+ 			'child/final-cta'         => 'final-cta',
+ 			'child/cta-banner'        => 'cta-banner',
++			'child/mini-cart-drawer'  => 'mini-cart-drawer',
+ 		];
+ 		foreach ( $components as $slug => $file ) {
+ 			$registry->register(
+diff --git a/themes/neora-child-starter/inc/commerce-hooks.php b/themes/neora-child-starter/inc/commerce-hooks.php
+new file mode 100644
+index 0000000..e384cda
+--- /dev/null
++++ b/themes/neora-child-starter/inc/commerce-hooks.php
+@@ -0,0 +1,166 @@
++<?php
++/**
++ * Neora Studio — Phase 1 WooCommerce Mini-Cart & Store API Hooks.
++ *
++ * Activates only when WooCommerce is active. Preserves non-commerce pages,
++ * existing [neora_account] sections, and default WooCommerce archive/checkout
++ * styling until subsequent phases introduce dedicated overrides.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++if ( ! function_exists( 'neora_child_is_woocommerce_active' ) ) {
++	/**
++	 * Check whether WooCommerce is active without hard-coupling.
++	 */
++	function neora_child_is_woocommerce_active(): bool {
++		return class_exists( 'WooCommerce' ) || function_exists( 'WC' );
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_mini_cart_urls' ) ) {
++	/**
++	 * Resolve WooCommerce Cart, Checkout, Shop, and Store API URLs safely.
++	 *
++	 * @return array{storeCartUrl: string, cartUrl: string, checkoutUrl: string, shopUrl: string}
++	 */
++	function neora_child_get_mini_cart_urls(): array {
++		$store_cart_url = function_exists( 'rest_url' )
++			? (string) rest_url( 'wc/store/v1/cart' )
++			: ( function_exists( 'home_url' ) ? (string) home_url( '/wp-json/wc/store/v1/cart' ) : '/wp-json/wc/store/v1/cart' );
++
++		$cart_url = function_exists( 'wc_get_cart_url' )
++			? (string) wc_get_cart_url()
++			: ( function_exists( 'home_url' ) ? (string) home_url( '/cart/' ) : '/cart/' );
++
++		$checkout_url = function_exists( 'wc_get_checkout_url' )
++			? (string) wc_get_checkout_url()
++			: ( function_exists( 'home_url' ) ? (string) home_url( '/checkout/' ) : '/checkout/' );
++
++		$shop_id  = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'shop' ) : 0;
++		$shop_url = ( $shop_id > 0 && function_exists( 'get_permalink' ) )
++			? (string) get_permalink( $shop_id )
++			: ( function_exists( 'home_url' ) ? (string) home_url( '/shop/' ) : '/shop/' );
++
++		return [
++			'storeCartUrl' => esc_url_raw( $store_cart_url ),
++			'cartUrl'      => esc_url_raw( $cart_url ),
++			'checkoutUrl'  => esc_url_raw( $checkout_url ),
++			'shopUrl'      => esc_url_raw( '' !== $shop_url ? $shop_url : '/shop/' ),
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_filter_commerce_frontend_config' ) ) {
++	/**
++	 * Expose minimal Store API & localized mini-cart strings via NeoraThemeConfig.
++	 *
++	 * @param array<string, mixed> $config Parent theme frontend configuration.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_filter_commerce_frontend_config( array $config ): array {
++		if ( ! neora_child_is_woocommerce_active() ) {
++			return $config;
++		}
++
++		$urls = neora_child_get_mini_cart_urls();
++
++		$config['commerce'] = [
++			'storeCartUrl' => $urls['storeCartUrl'],
++			'nonce'        => function_exists( 'wp_create_nonce' ) ? (string) wp_create_nonce( 'wc_store_api' ) : '',
++			'cartUrl'      => $urls['cartUrl'],
++			'checkoutUrl'  => $urls['checkoutUrl'],
++			'shopUrl'      => $urls['shopUrl'],
++			'i18n'         => [
++				'emptyTitle'   => __( 'Your bag is empty.', 'neora-studio' ),
++				'emptyCopy'    => __( 'Explore studio services, UI kits, and digital resources.', 'neora-studio' ),
++				'browseShop'   => __( 'Explore Store', 'neora-studio' ),
++				'removeItem'   => __( 'Remove item', 'neora-studio' ),
++				'decreaseQty'  => __( 'Decrease quantity', 'neora-studio' ),
++				'increaseQty'  => __( 'Increase quantity', 'neora-studio' ),
++				'loading'      => __( 'Updating your bag…', 'neora-studio' ),
++				'error'        => __( 'Could not update your bag. Please open the Cart page.', 'neora-studio' ),
++				'itemsUpdated' => __( 'Shopping bag updated.', 'neora-studio' ),
++			],
++		];
++
++		return $config;
++	}
++}
++
++if ( ! function_exists( 'neora_child_request_mini_cart_assets' ) ) {
++	/**
++	 * Request conditional mini-cart CSS and Store API JS when WooCommerce is active.
++	 */
++	function neora_child_request_mini_cart_assets( object $assets ): void {
++		if ( ! neora_child_is_woocommerce_active() ) {
++			return;
++		}
++
++		if ( function_exists( 'is_admin' ) && is_admin() ) {
++			return;
++		}
++
++		if ( method_exists( $assets, 'request_style' ) ) {
++			$assets->request_style(
++				'neora-child-mini-cart',
++				'src/components/mini-cart.css',
++				[ 'neora-child-styles' ],
++				NEORA_CHILD_DIR,
++				NEORA_CHILD_URI
++			);
++		}
++
++		if ( method_exists( $assets, 'request_script' ) ) {
++			$assets->request_script(
++				'neora-child-mini-cart',
++				'src/components/mini-cart.js',
++				[ 'neora-theme-main' ],
++				true,
++				'defer',
++				NEORA_CHILD_DIR,
++				NEORA_CHILD_URI
++			);
++		}
++	}
++}
++
++if ( ! function_exists( 'neora_child_render_mini_cart_drawer' ) ) {
++	/**
++	 * Render the slide-over mini-cart drawer in wp_footer when WooCommerce is active.
++	 */
++	function neora_child_render_mini_cart_drawer(): void {
++		if ( ! neora_child_is_woocommerce_active() ) {
++			return;
++		}
++
++		if ( function_exists( 'is_admin' ) && is_admin() ) {
++			return;
++		}
++
++		if ( ! function_exists( 'neora_theme_render_component' ) ) {
++			return;
++		}
++
++		$urls = neora_child_get_mini_cart_urls();
++
++		echo neora_theme_render_component( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Component template escapes its own output.
++			'child/mini-cart-drawer',
++			[
++				'cart_url'     => $urls['cartUrl'],
++				'checkout_url' => $urls['checkoutUrl'],
++				'shop_url'     => $urls['shopUrl'],
++			]
++		);
++	}
++}
++
++add_filter( 'neora_theme_frontend_config', 'neora_child_filter_commerce_frontend_config', 10 );
++add_action( 'neora_theme_enqueue_assets', 'neora_child_request_mini_cart_assets', 10 );
++add_action( 'wp_footer', 'neora_child_render_mini_cart_drawer', 20 );
+diff --git a/themes/neora-child-starter/src/components/mini-cart.css b/themes/neora-child-starter/src/components/mini-cart.css
+new file mode 100644
+index 0000000..4c5b813
+--- /dev/null
++++ b/themes/neora-child-starter/src/components/mini-cart.css
+@@ -0,0 +1,410 @@
++@layer neora.overrides {
++  /* Header Bag Trigger */
++  .ns-cart-trigger {
++    display: inline-flex;
++    align-items: center;
++    gap: 8px;
++    min-block-size: 38px;
++    padding-block: 6px;
++    padding-inline: 14px 10px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: var(--neora-studio-surface-elevated, rgb(255 255 255 / 86%));
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 13px;
++    font-weight: 600;
++    text-decoration: none;
++    transition: border-color 0.2s var(--neora-motion-easing, ease),
++      background-color 0.2s var(--neora-motion-easing, ease),
++      transform 0.2s var(--neora-motion-easing, ease);
++  }
++
++  .ns-cart-trigger:hover {
++    border-color: var(--neora-studio-blue, #4f8df7);
++    background: var(--neora-studio-ice, #edf5ff);
++    transform: translateY(-1px);
++  }
++
++  .ns-cart-trigger:focus-visible {
++    outline: 2px solid var(--neora-focus-ring-color, #3977dc);
++    outline-offset: 2px;
++  }
++
++  .ns-cart-trigger__count {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    min-inline-size: 20px;
++    block-size: 20px;
++    padding-inline: 6px;
++    border-radius: 999px;
++    background: var(--neora-studio-ink, #14243b);
++    color: var(--neora-studio-bg, #fff);
++    font-size: 11px;
++    font-weight: 700;
++    line-height: 1;
++    transition: background-color 0.2s var(--neora-motion-easing, ease);
++  }
++
++  .ns-cart-trigger[data-neora-cart-has-items="1"] .ns-cart-trigger__count {
++    background: var(--neora-studio-blue, #4f8df7);
++    color: #fff;
++  }
++
++  /* Slide-Over Glassmorphic Drawer */
++  .ns-mini-cart {
++    position: fixed;
++    inset: 0;
++    z-index: var(--neora-z-modal, 200);
++    display: flex;
++    justify-content: flex-end;
++  }
++
++  .ns-mini-cart[hidden] {
++    display: none;
++  }
++
++  .ns-mini-cart__backdrop {
++    position: fixed;
++    inset: 0;
++    background: rgb(20 36 59 / 34%);
++    backdrop-filter: blur(6px);
++  }
++
++  .ns-mini-cart__panel {
++    position: relative;
++    z-index: 1;
++    display: flex;
++    flex-direction: column;
++    inline-size: min(100%, 440px);
++    block-size: 100dvb;
++    background: linear-gradient(180deg, rgb(255 255 255 / 96%) 0%, rgb(247 250 255 / 94%) 100%);
++    backdrop-filter: blur(22px);
++    border-inline-start: 1px solid rgb(79 141 247 / 18%);
++    box-shadow: -20px 0 64px rgb(20 36 59 / 12%);
++    outline: none;
++  }
++
++  .ns-mini-cart__header {
++    display: flex;
++    align-items: flex-start;
++    justify-content: space-between;
++    gap: 16px;
++    padding-block: 24px 20px;
++    padding-inline: 28px;
++    border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
++  }
++
++  .ns-mini-cart__eyebrow {
++    margin-block-end: 8px;
++  }
++
++  .ns-mini-cart__title {
++    margin: 0;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 24px;
++    font-weight: 600;
++    letter-spacing: -0.04em;
++    line-height: 1.15;
++  }
++
++  .ns-mini-cart__close {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    inline-size: 40px;
++    block-size: 40px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: var(--neora-studio-surface-elevated, #fff);
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 20px;
++    line-height: 1;
++    cursor: pointer;
++    flex: none;
++    transition: border-color 0.2s, background-color 0.2s;
++  }
++
++  .ns-mini-cart__close:hover {
++    border-color: var(--neora-studio-blue, #4f8df7);
++    background: var(--neora-studio-ice, #edf5ff);
++  }
++
++  .ns-mini-cart__close:focus-visible {
++    outline: 2px solid var(--neora-focus-ring-color, #3977dc);
++    outline-offset: 2px;
++  }
++
++  .ns-mini-cart__notice {
++    margin-block: 16px 0;
++    margin-inline: 28px;
++    padding-block: 12px;
++    padding-inline: 16px;
++    border: 1px solid #f3c6c6;
++    border-radius: var(--neora-radius-sm, 0.5rem);
++    background: #fff5f5;
++    color: #991b1b;
++    font-size: 13px;
++    line-height: 1.5;
++  }
++
++  .ns-mini-cart__body {
++    flex: 1 1 auto;
++    overflow-block: auto;
++    padding-block: 24px;
++    padding-inline: 28px;
++  }
++
++  .ns-mini-cart__empty {
++    display: grid;
++    gap: 12px;
++    justify-items: start;
++    padding-block: 32px;
++  }
++
++  .ns-mini-cart__empty[hidden] {
++    display: none;
++  }
++
++  .ns-mini-cart__empty-title {
++    margin: 0;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 20px;
++    font-weight: 600;
++    letter-spacing: -0.03em;
++  }
++
++  .ns-mini-cart__empty-copy {
++    margin-block: 0 12px;
++    margin-inline: 0;
++    color: var(--neora-studio-muted, #78869a);
++    font-size: 14px;
++    line-height: 1.7;
++  }
++
++  .ns-mini-cart__items {
++    display: grid;
++    gap: 16px;
++    margin: 0;
++    padding: 0;
++    list-style: none;
++  }
++
++  .ns-mini-cart__items[hidden] {
++    display: none;
++  }
++
++  .ns-mini-cart__panel[aria-busy="true"] .ns-mini-cart__items {
++    opacity: 0.6;
++    pointer-events: none;
++  }
++
++  .ns-mini-cart__item {
++    display: grid;
++    grid-template-columns: 64px minmax(0, 1fr);
++    gap: 16px;
++    align-items: start;
++    padding-block-end: 16px;
++    border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
++  }
++
++  .ns-mini-cart__thumb {
++    inline-size: 64px;
++    block-size: 64px;
++    overflow: hidden;
++    border-radius: 12px;
++    border: 1px solid var(--neora-studio-line, #e6edf5);
++    background: var(--neora-studio-ice, #edf5ff);
++    display: grid;
++    place-items: center;
++  }
++
++  .ns-mini-cart__thumb img {
++    inline-size: 100%;
++    block-size: 100%;
++    object-fit: cover;
++    display: block;
++  }
++
++  .ns-mini-cart__thumb-fallback {
++    color: var(--neora-studio-blue, #4f8df7);
++    font-size: 18px;
++    font-weight: 600;
++  }
++
++  .ns-mini-cart__item-info {
++    display: grid;
++    gap: 8px;
++    min-inline-size: 0;
++  }
++
++  .ns-mini-cart__item-top {
++    display: flex;
++    align-items: flex-start;
++    justify-content: space-between;
++    gap: 12px;
++  }
++
++  .ns-mini-cart__item-name {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 15px;
++    font-weight: 600;
++    letter-spacing: -0.02em;
++    line-height: 1.35;
++    text-decoration: none;
++  }
++
++  .ns-mini-cart__item-name:hover {
++    color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-mini-cart__item-meta {
++    margin: 0;
++    color: var(--neora-studio-muted, #78869a);
++    font-size: 12px;
++    line-height: 1.5;
++  }
++
++  .ns-mini-cart__remove {
++    border: 0;
++    padding: 4px;
++    background: transparent;
++    color: var(--neora-studio-muted, #8ca0b8);
++    font-size: 16px;
++    line-height: 1;
++    cursor: pointer;
++    flex: none;
++  }
++
++  .ns-mini-cart__remove:hover {
++    color: #ef4444;
++  }
++
++  .ns-mini-cart__item-foot {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 12px;
++    margin-block-start: 4px;
++  }
++
++  .ns-mini-cart__qty {
++    display: inline-flex;
++    align-items: center;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: var(--neora-studio-surface-elevated, #fff);
++  }
++
++  .ns-mini-cart__qty-btn {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    inline-size: 30px;
++    block-size: 30px;
++    border: 0;
++    background: transparent;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 15px;
++    cursor: pointer;
++  }
++
++  .ns-mini-cart__qty-btn:disabled {
++    opacity: 0.4;
++    cursor: not-allowed;
++  }
++
++  .ns-mini-cart__qty-val {
++    min-inline-size: 24px;
++    text-align: center;
++    font-size: 12px;
++    font-weight: 600;
++    color: var(--neora-studio-ink, #14243b);
++  }
++
++  .ns-mini-cart__item-price {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 14px;
++    font-weight: 600;
++  }
++
++  .ns-mini-cart__footer {
++    padding-block: 20px 26px;
++    padding-inline: 28px;
++    border-block-start: 1px solid var(--neora-studio-line, #e6edf5);
++    background: var(--neora-studio-surface, rgb(255 255 255 / 92%));
++  }
++
++  .ns-mini-cart__footer[hidden] {
++    display: none;
++  }
++
++  .ns-mini-cart__totals {
++    display: flex;
++    align-items: baseline;
++    justify-content: space-between;
++    gap: 16px;
++    margin-block-end: 18px;
++  }
++
++  .ns-mini-cart__totals-label {
++    color: var(--neora-studio-muted, #78869a);
++    font-size: 13px;
++    font-weight: 600;
++  }
++
++  .ns-mini-cart__totals-value {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 20px;
++    font-weight: 600;
++    letter-spacing: -0.03em;
++  }
++
++  .ns-mini-cart__actions {
++    display: grid;
++    gap: 14px;
++    justify-items: center;
++  }
++
++  .ns-mini-cart__checkout {
++    inline-size: 100%;
++  }
++
++  :root[data-neora-theme="dark"] .ns-mini-cart__panel {
++    background: linear-gradient(180deg, rgb(16 27 46 / 96%) 0%, rgb(10 17 30 / 96%) 100%);
++    border-inline-start-color: var(--neora-studio-line, #1e304d);
++    box-shadow: -20px 0 64px rgb(4 9 18 / 55%);
++  }
++
++  :root[data-neora-theme="dark"] .ns-mini-cart__notice {
++    border-color: rgb(248 113 113 / 35%);
++    background: rgb(127 29 29 / 28%);
++    color: #fecaca;
++  }
++
++  @media (prefers-color-scheme: dark) {
++    :root:not([data-neora-theme="light"]) .ns-mini-cart__panel {
++      background: linear-gradient(180deg, rgb(16 27 46 / 96%) 0%, rgb(10 17 30 / 96%) 100%);
++      border-inline-start-color: var(--neora-studio-line, #1e304d);
++      box-shadow: -20px 0 64px rgb(4 9 18 / 55%);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-mini-cart__notice {
++      border-color: rgb(248 113 113 / 35%);
++      background: rgb(127 29 29 / 28%);
++      color: #fecaca;
++    }
++  }
++
++  [dir="rtl"] .ns-mini-cart__eyebrow {
++    letter-spacing: 0;
++  }
++
++  @media (prefers-reduced-motion: reduce) {
++    .ns-cart-trigger,
++    .ns-cart-trigger__count,
++    .ns-mini-cart__close {
++      transition: none;
++    }
++  }
++}
+diff --git a/themes/neora-child-starter/src/components/mini-cart.js b/themes/neora-child-starter/src/components/mini-cart.js
+new file mode 100644
+index 0000000..578d1e5
+--- /dev/null
++++ b/themes/neora-child-starter/src/components/mini-cart.js
+@@ -0,0 +1,573 @@
++/**
++ * Neora Studio — Accessible Store API Mini-Cart Controller.
++ *
++ * Strictly uses safe DOM APIs (createElement + textContent), honors WooCommerce
++ * Store API Nonce rotation, gates passive hydration via cart session cookies,
++ * and supports LTR & Persian RTL formatting.
++ */
++
++const DEFAULT_I18N = {
++	emptyTitle: 'Your bag is empty.',
++	emptyCopy: 'Explore studio services, UI kits, and digital resources.',
++	browseShop: 'Explore Store',
++	removeItem: 'Remove item',
++	decreaseQty: 'Decrease quantity',
++	increaseQty: 'Increase quantity',
++	loading: 'Updating your bag…',
++	error: 'Could not update your bag. Please open the Cart page.',
++	itemsUpdated: 'Shopping bag updated.',
++};
++
++const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
++
++export function toPersianDigits(value) {
++	return String(value).replace(/[0-9]/g, (digit) => PERSIAN_DIGITS[Number(digit)] || digit);
++}
++
++export function isRtlLocale(doc = typeof document !== 'undefined' ? document : null) {
++	if (!doc || !doc.documentElement) {
++		return false;
++	}
++	const dir = String(doc.documentElement.dir || doc.documentElement.getAttribute?.('dir') || '').toLowerCase();
++	const lang = String(doc.documentElement.lang || doc.documentElement.getAttribute?.('lang') || '').toLowerCase();
++	return dir === 'rtl' || lang.startsWith('fa');
++}
++
++export function formatStoreMinorAmount(rawAmount, currencyInfo = {}, doc = typeof document !== 'undefined' ? document : null) {
++	const minorUnit = Number.isFinite(Number(currencyInfo.currency_minor_unit))
++		? Math.max(0, Number(currencyInfo.currency_minor_unit))
++		: 2;
++	const numeric = Number(rawAmount || 0);
++	const safeNumeric = Number.isFinite(numeric) ? numeric : 0;
++	const divisor = Math.pow(10, minorUnit);
++	const value = safeNumeric / divisor;
++	const fixed = value.toFixed(minorUnit);
++	const [intPart, fracPart] = fixed.split('.');
++
++	const thousandSep = typeof currencyInfo.currency_thousand_separator === 'string'
++		? currencyInfo.currency_thousand_separator
++		: ',';
++	const decimalSep = typeof currencyInfo.currency_decimal_separator === 'string'
++		? currencyInfo.currency_decimal_separator
++		: '.';
++	const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousandSep);
++	const numberStr = minorUnit > 0 ? `${groupedInt}${decimalSep}${fracPart}` : groupedInt;
++
++	const prefix = typeof currencyInfo.currency_prefix === 'string' ? currencyInfo.currency_prefix : '';
++	const suffix = typeof currencyInfo.currency_suffix === 'string' ? currencyInfo.currency_suffix : '';
++	const formatted = `${prefix}${numberStr}${suffix}`.trim();
++
++	return isRtlLocale(doc) ? toPersianDigits(formatted) : formatted;
++}
++
++export function hasActiveCartCookie(cookieString = typeof document !== 'undefined' ? document.cookie : '') {
++	if (typeof cookieString !== 'string' || !cookieString) {
++		return false;
++	}
++	return /(?:^|;\s*)woocommerce_items_in_cart=1(?:;|$)/.test(cookieString);
++}
++
++function getCommerceConfig(overrideConfig = null) {
++	const globalCfg =
++		(typeof globalThis !== 'undefined' &&
++			globalThis.NeoraThemeConfig &&
++			typeof globalThis.NeoraThemeConfig.commerce === 'object' &&
++			globalThis.NeoraThemeConfig.commerce) ||
++		{};
++
++	const merged = {
++		...globalCfg,
++		...(overrideConfig && typeof overrideConfig === 'object' ? overrideConfig : {}),
++	};
++
++	merged.i18n = {
++		...DEFAULT_I18N,
++		...(globalCfg.i18n && typeof globalCfg.i18n === 'object' ? globalCfg.i18n : {}),
++		...(overrideConfig?.i18n && typeof overrideConfig.i18n === 'object' ? overrideConfig.i18n : {}),
++	};
++
++	return merged;
++}
++
++function getFocusableElements(container) {
++	if (!container || typeof container.querySelectorAll !== 'function') {
++		return [];
++	}
++	return Array.from(
++		container.querySelectorAll(
++			'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
++		)
++	).filter((el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true');
++}
++
++function createEl(doc, tag, className, text = '') {
++	const el = doc.createElement(tag);
++	if (className) {
++		el.className = className;
++	}
++	if (text !== '') {
++		el.textContent = text;
++	}
++	return el;
++}
++
++export function initMiniCart(options = {}) {
++	const doc = options.document || (typeof document !== 'undefined' ? document : null);
++	const win = options.window || (typeof window !== 'undefined' ? window : globalThis);
++	const fetchImpl = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
++
++	if (!doc || typeof doc.querySelector !== 'function') {
++		return null;
++	}
++
++	const drawer = doc.querySelector('[data-neora-mini-cart="1"]');
++	if (!drawer) {
++		return null;
++	}
++
++	const panel = drawer.querySelector('[data-neora-mini-cart-panel="1"]');
++	const statusEl = drawer.querySelector('[data-neora-mini-cart-status="1"]');
++	const noticeEl = drawer.querySelector('[data-neora-mini-cart-notice="1"]');
++	const emptyEl = drawer.querySelector('[data-neora-mini-cart-empty="1"]');
++	const itemsListEl = drawer.querySelector('[data-neora-mini-cart-items="1"]');
++	const footerEl = drawer.querySelector('[data-neora-mini-cart-footer="1"]');
++	const subtotalEl = drawer.querySelector('[data-neora-mini-cart-subtotal="1"]');
++	const triggers = Array.from(doc.querySelectorAll('[data-neora-cart-trigger="1"]'));
++	const countEls = Array.from(doc.querySelectorAll('[data-neora-cart-count="1"]'));
++	const closeEls = Array.from(drawer.querySelectorAll('[data-neora-mini-cart-close="1"]'));
++
++	const config = getCommerceConfig(options.config);
++	const storeCartUrl = String(config.storeCartUrl || '/wp-json/wc/store/v1/cart').replace(/\/$/, '');
++
++	let currentNonce = String(config.nonce || '');
++	let isOpen = false;
++	let isBusy = false;
++	let hasHydrated = false;
++	let lastTrigger = null;
++	let latestCart = null;
++
++	const announce = (message) => {
++		if (statusEl) {
++			statusEl.textContent = String(message || '');
++		}
++	};
++
++	const showNotice = (message) => {
++		if (!noticeEl) {
++			return;
++		}
++		if (!message) {
++			noticeEl.textContent = '';
++			noticeEl.setAttribute('hidden', '');
++			return;
++		}
++		noticeEl.textContent = String(message);
++		noticeEl.removeAttribute('hidden');
++	};
++
++	const setBusy = (busy) => {
++		isBusy = Boolean(busy);
++		if (panel) {
++			panel.setAttribute('aria-busy', isBusy ? 'true' : 'false');
++		}
++	};
++
++	const updateTriggerCount = (count) => {
++		const safeCount = Math.max(0, Number(count) || 0);
++		const displayCount = isRtlLocale(doc) ? toPersianDigits(safeCount) : String(safeCount);
++		for (const el of countEls) {
++			el.textContent = displayCount;
++		}
++		for (const trigger of triggers) {
++			trigger.setAttribute('data-neora-cart-has-items', safeCount > 0 ? '1' : '0');
++		}
++	};
++
++	const buildItemNode = (item, cartTotals) => {
++		const li = createEl(doc, 'li', 'ns-mini-cart__item');
++		li.setAttribute('data-neora-cart-key', String(item.key || ''));
++
++		const thumb = createEl(doc, 'div', 'ns-mini-cart__thumb');
++		const firstImage = Array.isArray(item.images) && item.images.length > 0 ? item.images[0] : null;
++		if (firstImage && firstImage.src) {
++			const img = createEl(doc, 'img');
++			img.src = String(firstImage.thumbnail || firstImage.src);
++			img.alt = String(firstImage.alt || item.name || '');
++			img.loading = 'lazy';
++			thumb.appendChild(img);
++		} else {
++			const fallback = createEl(
++				doc,
++				'span',
++				'ns-mini-cart__thumb-fallback',
++				String(item.name || 'N').trim().charAt(0).toUpperCase() || 'N'
++			);
++			fallback.setAttribute('aria-hidden', 'true');
++			thumb.appendChild(fallback);
++		}
++
++		const info = createEl(doc, 'div', 'ns-mini-cart__item-info');
++		const top = createEl(doc, 'div', 'ns-mini-cart__item-top');
++
++		const nameText = String(item.name || '');
++		let nameNode;
++		if (item.permalink) {
++			nameNode = createEl(doc, 'a', 'ns-mini-cart__item-name', nameText);
++			nameNode.href = String(item.permalink);
++		} else {
++			nameNode = createEl(doc, 'span', 'ns-mini-cart__item-name', nameText);
++		}
++
++		const removeBtn = createEl(doc, 'button', 'ns-mini-cart__remove', '×');
++		removeBtn.type = 'button';
++		removeBtn.setAttribute('aria-label', `${config.i18n.removeItem}: ${nameText}`);
++		removeBtn.setAttribute('data-neora-cart-remove', String(item.key || ''));
++
++		top.appendChild(nameNode);
++		top.appendChild(removeBtn);
++		info.appendChild(top);
++
++		if (Array.isArray(item.variation) && item.variation.length > 0) {
++			const variationSummary = item.variation
++				.map((entry) => [entry.attribute, entry.value].filter(Boolean).join(': '))
++				.filter(Boolean)
++				.join(' · ');
++			if (variationSummary) {
++				info.appendChild(createEl(doc, 'p', 'ns-mini-cart__item-meta', variationSummary));
++			}
++		}
++
++		const foot = createEl(doc, 'div', 'ns-mini-cart__item-foot');
++		const qtyWrap = createEl(doc, 'div', 'ns-mini-cart__qty');
++		const qty = Math.max(1, Number(item.quantity) || 1);
++		const minQty = Number(item.quantity_limits?.minimum || 1);
++		const maxQty = Number(item.quantity_limits?.maximum || 9999);
++		const stepQty = Math.max(1, Number(item.quantity_limits?.multiple_of || 1));
++		const editable = item.quantity_limits?.editable !== false;
++
++		const decBtn = createEl(doc, 'button', 'ns-mini-cart__qty-btn', '−');
++		decBtn.type = 'button';
++		decBtn.setAttribute('aria-label', `${config.i18n.decreaseQty}: ${nameText}`);
++		decBtn.setAttribute('data-neora-cart-qty-key', String(item.key || ''));
++		decBtn.setAttribute('data-neora-cart-qty-next', String(Math.max(0, qty - stepQty)));
++		decBtn.disabled = !editable || qty <= minQty;
++
++		const qtyLabel = isRtlLocale(doc) ? toPersianDigits(qty) : String(qty);
++		const qtyVal = createEl(doc, 'span', 'ns-mini-cart__qty-val', qtyLabel);
++
++		const incBtn = createEl(doc, 'button', 'ns-mini-cart__qty-btn', '+');
++		incBtn.type = 'button';
++		incBtn.setAttribute('aria-label', `${config.i18n.increaseQty}: ${nameText}`);
++		incBtn.setAttribute('data-neora-cart-qty-key', String(item.key || ''));
++		incBtn.setAttribute('data-neora-cart-qty-next', String(qty + stepQty));
++		incBtn.disabled = !editable || qty + stepQty > maxQty;
++
++		qtyWrap.appendChild(decBtn);
++		qtyWrap.appendChild(qtyVal);
++		qtyWrap.appendChild(incBtn);
++
++		const currencyCtx = item.totals || item.prices || cartTotals || {};
++		const lineRaw = item.totals?.line_subtotal ?? item.totals?.line_total ?? 0;
++		const priceNode = createEl(
++			doc,
++			'span',
++			'ns-mini-cart__item-price',
++			formatStoreMinorAmount(lineRaw, currencyCtx, doc)
++		);
++
++		foot.appendChild(qtyWrap);
++		foot.appendChild(priceNode);
++		info.appendChild(foot);
++
++		li.appendChild(thumb);
++		li.appendChild(info);
++		return li;
++	};
++
++	const renderCart = (cart) => {
++		latestCart = cart || { items: [], items_count: 0, totals: {} };
++		const items = Array.isArray(latestCart.items) ? latestCart.items : [];
++		const count = Number.isFinite(Number(latestCart.items_count))
++			? Number(latestCart.items_count)
++			: items.reduce((sum, entry) => sum + (Number(entry.quantity) || 0), 0);
++
++		updateTriggerCount(count);
++
++		if (!itemsListEl || !emptyEl || !footerEl) {
++			return;
++		}
++
++		if (items.length === 0) {
++			itemsListEl.replaceChildren();
++			itemsListEl.setAttribute('hidden', '');
++			footerEl.setAttribute('hidden', '');
++			emptyEl.removeAttribute('hidden');
++			return;
++		}
++
++		const fragment = doc.createDocumentFragment();
++		for (const item of items) {
++			fragment.appendChild(buildItemNode(item, latestCart.totals || {}));
++		}
++		itemsListEl.replaceChildren(fragment);
++		emptyEl.setAttribute('hidden', '');
++		itemsListEl.removeAttribute('hidden');
++		footerEl.removeAttribute('hidden');
++
++		if (subtotalEl) {
++			const subtotalRaw = latestCart.totals?.total_items ?? latestCart.totals?.total_price ?? 0;
++			subtotalEl.textContent = formatStoreMinorAmount(subtotalRaw, latestCart.totals || {}, doc);
++		}
++	};
++
++	const captureResponseNonce = (response) => {
++		const nextNonce = response?.headers?.get?.('Nonce') || response?.headers?.get?.('nonce');
++		if (nextNonce) {
++			currentNonce = String(nextNonce);
++		}
++	};
++
++	const requestStoreApi = async (endpointPath, method = 'GET', payload = null, allowRetry = true) => {
++		if (!fetchImpl) {
++			throw new Error('Fetch API unavailable');
++		}
++
++		const url = endpointPath ? `${storeCartUrl}/${endpointPath.replace(/^\//, '')}` : storeCartUrl;
++		const headers = {
++			Accept: 'application/json',
++		};
++
++		if (method !== 'GET') {
++			headers['Content-Type'] = 'application/json';
++			if (currentNonce) {
++				headers.Nonce = currentNonce;
++			}
++		}
++
++		const response = await fetchImpl(url, {
++			method,
++			credentials: 'same-origin',
++			headers,
++			body: payload ? JSON.stringify(payload) : undefined,
++		});
++
++		captureResponseNonce(response);
++
++		if (response.status === 403 && method !== 'GET' && allowRetry) {
++			// Refresh Store API nonce via GET cart endpoint and retry the mutation once.
++			await requestStoreApi('', 'GET', null, false);
++			return requestStoreApi(endpointPath, method, payload, false);
++		}
++
++		if (!response.ok) {
++			let serverMessage = config.i18n.error;
++			try {
++				const errorBody = await response.json();
++				if (errorBody && typeof errorBody.message === 'string' && errorBody.message) {
++					serverMessage = errorBody.message;
++				}
++			} catch {
++				// Preserve fallback localized error message.
++			}
++			throw new Error(serverMessage);
++		}
++
++		return response.json();
++	};
++
++	const refreshCart = async ({ quiet = false } = {}) => {
++		setBusy(true);
++		showNotice('');
++		try {
++			const cart = await requestStoreApi('', 'GET');
++			hasHydrated = true;
++			renderCart(cart);
++			return cart;
++		} catch (err) {
++			if (!quiet) {
++				showNotice(err?.message || config.i18n.error);
++			}
++			return null;
++		} finally {
++			setBusy(false);
++		}
++	};
++
++	const updateItemQuantity = async (key, quantity) => {
++		if (!key || isBusy) {
++			return null;
++		}
++		setBusy(true);
++		showNotice('');
++		announce(config.i18n.loading);
++		try {
++			const endpoint = quantity <= 0 ? 'remove-item' : 'update-item';
++			const body = quantity <= 0 ? { key } : { key, quantity };
++			const cart = await requestStoreApi(endpoint, 'POST', body);
++			hasHydrated = true;
++			renderCart(cart);
++			announce(config.i18n.itemsUpdated);
++			return cart;
++		} catch (err) {
++			showNotice(err?.message || config.i18n.error);
++			return null;
++		} finally {
++			setBusy(false);
++		}
++	};
++
++	const openDrawer = async (triggerEl = null) => {
++		lastTrigger = triggerEl || doc.activeElement || null;
++		isOpen = true;
++		drawer.removeAttribute('hidden');
++		drawer.setAttribute('aria-hidden', 'false');
++		for (const trigger of triggers) {
++			trigger.setAttribute('aria-expanded', 'true');
++		}
++		if (panel && typeof panel.focus === 'function') {
++			panel.focus();
++		}
++		if (!hasHydrated) {
++			await refreshCart();
++		}
++	};
++
++	const closeDrawer = () => {
++		if (!isOpen) {
++			return;
++		}
++		isOpen = false;
++		drawer.setAttribute('hidden', '');
++		drawer.setAttribute('aria-hidden', 'true');
++		for (const trigger of triggers) {
++			trigger.setAttribute('aria-expanded', 'false');
++		}
++		if (lastTrigger && typeof lastTrigger.focus === 'function') {
++			lastTrigger.focus();
++		}
++	};
++
++	const onTriggerClick = (event) => {
++		event.preventDefault();
++		openDrawer(event.currentTarget);
++	};
++
++	const onCloseClick = () => {
++		closeDrawer();
++	};
++
++	const onKeyDown = (event) => {
++		if (!isOpen) {
++			return;
++		}
++		if (event.key === 'Escape') {
++			event.preventDefault();
++			closeDrawer();
++			return;
++		}
++		if (event.key === 'Tab' && panel) {
++			const focusables = getFocusableElements(panel);
++			if (focusables.length === 0) {
++				event.preventDefault();
++				return;
++			}
++			const first = focusables[0];
++			const last = focusables[focusables.length - 1];
++			if (event.shiftKey && (doc.activeElement === first || doc.activeElement === panel)) {
++				event.preventDefault();
++				last.focus();
++			} else if (!event.shiftKey && doc.activeElement === last) {
++				event.preventDefault();
++				first.focus();
++			}
++		}
++	};
++
++	const onListClick = (event) => {
++		const target = event.target?.closest?.('button');
++		if (!target) {
++			return;
++		}
++		const removeKey = target.getAttribute('data-neora-cart-remove');
++		if (removeKey) {
++			updateItemQuantity(removeKey, 0);
++			return;
++		}
++		const qtyKey = target.getAttribute('data-neora-cart-qty-key');
++		if (qtyKey) {
++			const nextQty = Number(target.getAttribute('data-neora-cart-qty-next') || '0');
++			updateItemQuantity(qtyKey, nextQty);
++		}
++	};
++
++	const onExternalCartRefresh = () => {
++		refreshCart({ quiet: true });
++	};
++
++	const onAddedToCart = async () => {
++		await refreshCart();
++		if (!isOpen) {
++			openDrawer(triggers[0] || null);
++		}
++	};
++
++	for (const trigger of triggers) {
++		trigger.addEventListener('click', onTriggerClick);
++	}
++	for (const closeEl of closeEls) {
++		closeEl.addEventListener('click', onCloseClick);
++	}
++	doc.addEventListener('keydown', onKeyDown);
++	itemsListEl?.addEventListener('click', onListClick);
++	doc.addEventListener('neora:cart:refresh', onExternalCartRefresh);
++	doc.addEventListener('wc_cart_emptied', onExternalCartRefresh);
++	doc.addEventListener('added_to_cart', onAddedToCart);
++
++	if (win?.jQuery && typeof win.jQuery === 'function') {
++		win.jQuery(doc.body).on('added_to_cart.neoraMiniCart', onAddedToCart);
++		win.jQuery(doc.body).on('wc_cart_emptied.neoraMiniCart', onExternalCartRefresh);
++	}
++
++	// Gate passive initial Store API hydration on WooCommerce's cart cookie.
++	if (options.hydrateImmediately || hasActiveCartCookie(doc.cookie)) {
++		refreshCart({ quiet: true });
++	}
++
++	return {
++		openDrawer,
++		closeDrawer,
++		refreshCart,
++		updateItemQuantity,
++		getState: () => ({
++			isOpen,
++			isBusy,
++			hasHydrated,
++			currentNonce,
++			cart: latestCart,
++		}),
++		destroy: () => {
++			for (const trigger of triggers) {
++				trigger.removeEventListener('click', onTriggerClick);
++			}
++			for (const closeEl of closeEls) {
++				closeEl.removeEventListener('click', onCloseClick);
++			}
++			doc.removeEventListener('keydown', onKeyDown);
++			itemsListEl?.removeEventListener('click', onListClick);
++			doc.removeEventListener('neora:cart:refresh', onExternalCartRefresh);
++			doc.removeEventListener('wc_cart_emptied', onExternalCartRefresh);
++			doc.removeEventListener('added_to_cart', onAddedToCart);
++			if (win?.jQuery && typeof win.jQuery === 'function') {
++				win.jQuery(doc.body).off('.neoraMiniCart');
++			}
++		},
++	};
++}
++
++if (typeof document !== 'undefined') {
++	if (document.readyState === 'loading') {
++		document.addEventListener('DOMContentLoaded', () => initMiniCart());
++	} else {
++		initMiniCart();
++	}
++}
+diff --git a/themes/neora-child-starter/template-parts/site-header.php b/themes/neora-child-starter/template-parts/site-header.php
+index 6a1e98b..95f54a4 100644
+--- a/themes/neora-child-starter/template-parts/site-header.php
++++ b/themes/neora-child-starter/template-parts/site-header.php
+@@ -61,6 +61,8 @@ $ns_fallback_links = [
+ ];
+ 
+ $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
++$ns_has_wc       = function_exists( 'neora_child_is_woocommerce_active' ) && neora_child_is_woocommerce_active();
++$ns_cart_url     = $ns_has_wc && function_exists( 'wc_get_cart_url' ) ? (string) wc_get_cart_url() : home_url( '/cart/' );
+ 
+ $ns_languages = [];
+ if ( function_exists( 'pll_the_languages' ) ) {
+@@ -197,6 +199,19 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
+ 				</div>
+ 
+ 				<div class="ns-nav__mobile-links">
++					<?php if ( $ns_has_wc ) : ?>
++						<a
++							class="ns-cart-trigger"
++							href="<?php echo esc_url( $ns_cart_url ); ?>"
++							data-neora-cart-trigger="1"
++							aria-controls="neora-mini-cart-drawer"
++							aria-expanded="false"
++							aria-label="<?php esc_attr_e( 'Open shopping bag', 'neora-studio' ); ?>"
++						>
++							<span class="ns-cart-trigger__label"><?php esc_html_e( 'Bag', 'neora-studio' ); ?></span>
++							<span class="ns-cart-trigger__count" data-neora-cart-count="1">0</span>
++						</a>
++					<?php endif; ?>
+ 					<a class="ns-header__account<?php echo $ns_is_account_cur ? ' is-active' : ''; ?>" href="<?php echo esc_url( $ns_account_url ); ?>"<?php echo $ns_is_account_cur ? ' aria-current="page"' : ''; ?>>
+ 						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+ 						<span><?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?></span>
+@@ -256,6 +271,20 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
+ 				</div>
+ 			<?php endif; ?>
+ 
++			<?php if ( $ns_has_wc ) : ?>
++				<a
++					class="ns-cart-trigger"
++					href="<?php echo esc_url( $ns_cart_url ); ?>"
++					data-neora-cart-trigger="1"
++					aria-controls="neora-mini-cart-drawer"
++					aria-expanded="false"
++					aria-label="<?php esc_attr_e( 'Open shopping bag', 'neora-studio' ); ?>"
++				>
++					<span class="ns-cart-trigger__label"><?php esc_html_e( 'Bag', 'neora-studio' ); ?></span>
++					<span class="ns-cart-trigger__count" data-neora-cart-count="1">0</span>
++				</a>
++			<?php endif; ?>
++
+ 			<a class="ns-header__account<?php echo $ns_is_account_cur ? ' is-active' : ''; ?>" href="<?php echo esc_url( $ns_account_url ); ?>"<?php echo $ns_is_account_cur ? ' aria-current="page"' : ''; ?>>
+ 				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+ 				<span><?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?></span>
+diff --git a/themes/neora-child-starter/tests/js/mini-cart.test.mjs b/themes/neora-child-starter/tests/js/mini-cart.test.mjs
+new file mode 100644
+index 0000000..2e153ce
+--- /dev/null
++++ b/themes/neora-child-starter/tests/js/mini-cart.test.mjs
+@@ -0,0 +1,359 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {
++	formatStoreMinorAmount,
++	hasActiveCartCookie,
++	initMiniCart,
++	isRtlLocale,
++	toPersianDigits,
++} from '../../src/components/mini-cart.js';
++
++function createFakeDom({ dir = 'ltr', lang = 'en-US', cookie = '' } = {}) {
++	const docListeners = new Map();
++	let activeEl = null;
++
++	class FakeNode {
++		constructor(tagName = 'div') {
++			this.tagName = tagName.toUpperCase();
++			this.className = '';
++			this.children = [];
++			this.attributes = new Map();
++			this.listeners = new Map();
++			this._textContent = '';
++			this.disabled = false;
++			this.focused = false;
++		}
++
++		get textContent() {
++			return this._textContent;
++		}
++
++		set textContent(val) {
++			this._textContent = String(val ?? '');
++		}
++
++		setAttribute(name, value) {
++			this.attributes.set(name, String(value));
++		}
++
++		getAttribute(name) {
++			return this.attributes.has(name) ? this.attributes.get(name) : null;
++		}
++
++		hasAttribute(name) {
++			return this.attributes.has(name);
++		}
++
++		removeAttribute(name) {
++			this.attributes.delete(name);
++		}
++
++		appendChild(child) {
++			if (child && child.isFragment) {
++				for (const c of child.children) {
++					this.children.push(c);
++				}
++			} else if (child) {
++				this.children.push(child);
++			}
++			return child;
++		}
++
++		replaceChildren(...nodes) {
++			this.children = [];
++			for (const node of nodes) {
++				this.appendChild(node);
++			}
++		}
++
++		addEventListener(type, fn) {
++			if (!this.listeners.has(type)) {
++				this.listeners.set(type, new Set());
++			}
++			this.listeners.get(type).add(fn);
++		}
++
++		removeEventListener(type, fn) {
++			this.listeners.get(type)?.delete(fn);
++		}
++
++		focus() {
++			this.focused = true;
++			activeEl = this;
++		}
++
++		querySelectorAll() {
++			return [];
++		}
++	}
++
++	const trigger = new FakeNode('a');
++	trigger.setAttribute('data-neora-cart-trigger', '1');
++	trigger.setAttribute('aria-expanded', 'false');
++
++	const countBadge = new FakeNode('span');
++	countBadge.setAttribute('data-neora-cart-count', '1');
++	countBadge.textContent = '0';
++
++	const panel = new FakeNode('div');
++	panel.setAttribute('data-neora-mini-cart-panel', '1');
++
++	const statusEl = new FakeNode('p');
++	statusEl.setAttribute('data-neora-mini-cart-status', '1');
++
++	const noticeEl = new FakeNode('div');
++	noticeEl.setAttribute('data-neora-mini-cart-notice', '1');
++	noticeEl.setAttribute('hidden', '');
++
++	const emptyEl = new FakeNode('div');
++	emptyEl.setAttribute('data-neora-mini-cart-empty', '1');
++
++	const itemsListEl = new FakeNode('ul');
++	itemsListEl.setAttribute('data-neora-mini-cart-items', '1');
++	itemsListEl.setAttribute('hidden', '');
++
++	const footerEl = new FakeNode('footer');
++	footerEl.setAttribute('data-neora-mini-cart-footer', '1');
++	footerEl.setAttribute('hidden', '');
++
++	const subtotalEl = new FakeNode('strong');
++	subtotalEl.setAttribute('data-neora-mini-cart-subtotal', '1');
++
++	const closeBtn = new FakeNode('button');
++	closeBtn.setAttribute('data-neora-mini-cart-close', '1');
++
++	const drawer = new FakeNode('div');
++	drawer.setAttribute('data-neora-mini-cart', '1');
++	drawer.setAttribute('hidden', '');
++	drawer.setAttribute('aria-hidden', 'true');
++	drawer.querySelector = (sel) => {
++		const map = {
++			'[data-neora-mini-cart-panel="1"]': panel,
++			'[data-neora-mini-cart-status="1"]': statusEl,
++			'[data-neora-mini-cart-notice="1"]': noticeEl,
++			'[data-neora-mini-cart-empty="1"]': emptyEl,
++			'[data-neora-mini-cart-items="1"]': itemsListEl,
++			'[data-neora-mini-cart-footer="1"]': footerEl,
++			'[data-neora-mini-cart-subtotal="1"]': subtotalEl,
++		};
++		return map[sel] || null;
++	};
++	drawer.querySelectorAll = (sel) => (sel === '[data-neora-mini-cart-close="1"]' ? [closeBtn] : []);
++	panel.querySelectorAll = () => [closeBtn];
++
++	const fakeDoc = {
++		readyState: 'complete',
++		cookie,
++		get activeElement() {
++			return activeEl;
++		},
++		documentElement: { dir, lang },
++		body: new FakeNode('body'),
++		createElement: (tag) => new FakeNode(tag),
++		createDocumentFragment: () => ({
++			isFragment: true,
++			children: [],
++			appendChild(c) {
++				this.children.push(c);
++				return c;
++			},
++		}),
++		querySelector: (sel) => (sel === '[data-neora-mini-cart="1"]' ? drawer : null),
++		querySelectorAll: (sel) => {
++			if (sel === '[data-neora-cart-trigger="1"]') return [trigger];
++			if (sel === '[data-neora-cart-count="1"]') return [countBadge];
++			return [];
++		},
++		addEventListener: (type, fn) => {
++			if (!docListeners.has(type)) docListeners.set(type, new Set());
++			docListeners.get(type).add(fn);
++		},
++		removeEventListener: (type, fn) => {
++			docListeners.get(type)?.delete(fn);
++		},
++		dispatchKeyDown: (key) => {
++			const event = { key, shiftKey: false, preventDefault() {} };
++			for (const fn of docListeners.get('keydown') || []) {
++				fn(event);
++			}
++		},
++	};
++
++	return {
++		fakeDoc,
++		drawer,
++		panel,
++		trigger,
++		countBadge,
++		itemsListEl,
++		emptyEl,
++		footerEl,
++		subtotalEl,
++		noticeEl,
++		statusEl,
++	};
++}
++
++test('formatStoreMinorAmount formats LTR USD and RTL Persian Toman currencies', () => {
++	assert.equal(
++		formatStoreMinorAmount('14900', {
++			currency_minor_unit: 2,
++			currency_prefix: '$',
++			currency_suffix: '',
++			currency_thousand_separator: ',',
++			currency_decimal_separator: '.',
++		}, { documentElement: { dir: 'ltr', lang: 'en-US' } }),
++		'$149.00'
++	);
++
++	const rtlDoc = { documentElement: { dir: 'rtl', lang: 'fa-IR' } };
++	assert.equal(isRtlLocale(rtlDoc), true);
++	assert.equal(toPersianDigits('250000'), '۲۵۰۰۰۰');
++	assert.equal(
++		formatStoreMinorAmount('250000', {
++			currency_minor_unit: 0,
++			currency_prefix: '',
++			currency_suffix: ' تومان',
++			currency_thousand_separator: '٬',
++		}, rtlDoc),
++		'۲۵۰٬۰۰۰ تومان'
++	);
++});
++
++test('hasActiveCartCookie gates initial Store API hydration on woocommerce_items_in_cart=1', async () => {
++	assert.equal(hasActiveCartCookie(''), false);
++	assert.equal(hasActiveCartCookie('wordpress_test_cookie=WP%20Cookie%20check'), false);
++	assert.equal(hasActiveCartCookie('foo=bar; woocommerce_items_in_cart=1; baz=qux'), true);
++
++	let fetchCalls = 0;
++	const { fakeDoc } = createFakeDom({ cookie: '' });
++	const controller = initMiniCart({
++		document: fakeDoc,
++		window: {},
++		config: { storeCartUrl: 'https://example.test/wp-json/wc/store/v1/cart', nonce: 'n1' },
++		fetch: async () => {
++			fetchCalls += 1;
++			return { ok: true, status: 200, headers: new Headers(), json: async () => ({ items: [], items_count: 0 }) };
++		},
++	});
++
++	assert.equal(fetchCalls, 0);
++	assert.equal(controller.getState().hasHydrated, false);
++	controller.destroy();
++});
++
++test('initMiniCart hydrates on open, renders safe nodes, retries 403 nonce once, and closes on Escape', async () => {
++	const { fakeDoc, drawer, trigger, countBadge, itemsListEl, emptyEl, footerEl, subtotalEl } = createFakeDom({
++		cookie: 'woocommerce_items_in_cart=1',
++	});
++
++	const requests = [];
++	let updateAttempts = 0;
++
++	const sampleCart = (qty = 1) => ({
++		items_count: qty,
++		totals: {
++			total_items: String(qty * 9900),
++			currency_minor_unit: 2,
++			currency_prefix: '$',
++			currency_suffix: '',
++		},
++		items: [
++			{
++				key: 'abc123',
++				name: 'Neora Brand Kit <script>',
++				permalink: 'https://example.test/product/brand-kit/',
++				quantity: qty,
++				quantity_limits: { minimum: 1, maximum: 10, multiple_of: 1, editable: true },
++				totals: { line_subtotal: String(qty * 9900), currency_minor_unit: 2, currency_prefix: '$' },
++				images: [],
++			},
++		],
++	});
++
++	const controller = initMiniCart({
++		document: fakeDoc,
++		window: {},
++		config: { storeCartUrl: 'https://example.test/wp-json/wc/store/v1/cart', nonce: 'stale-nonce' },
++		fetch: async (url, init) => {
++			requests.push({ url, method: init.method, nonce: init.headers?.Nonce });
++			if (url.endsWith('/update-item')) {
++				updateAttempts += 1;
++				if (updateAttempts === 1) {
++					return {
++						ok: false,
++						status: 403,
++						headers: new Headers(),
++						json: async () => ({ message: 'Invalid nonce' }),
++					};
++				}
++				return {
++					ok: true,
++					status: 200,
++					headers: new Headers({ Nonce: 'fresh-nonce-2' }),
++					json: async () => sampleCart(2),
++				};
++			}
++			return {
++				ok: true,
++				status: 200,
++				headers: new Headers({ Nonce: 'fresh-nonce-1' }),
++				json: async () => sampleCart(1),
++			};
++		},
++	});
++
++	// Wait for initial cookie-gated hydration microtask
++	await new Promise((r) => setTimeout(r, 10));
++	assert.equal(controller.getState().hasHydrated, true);
++	assert.equal(countBadge.textContent, '1');
++	assert.equal(trigger.getAttribute('data-neora-cart-has-items'), '1');
++	assert.equal(itemsListEl.children.length, 1);
++	assert.equal(emptyEl.hasAttribute('hidden'), true);
++	assert.equal(footerEl.hasAttribute('hidden'), false);
++	assert.equal(subtotalEl.textContent, '$99.00');
++
++	// Open drawer via trigger & verify accessibility state
++	trigger.focus();
++	await controller.openDrawer(trigger);
++	assert.equal(drawer.hasAttribute('hidden'), false);
++	assert.equal(drawer.getAttribute('aria-hidden'), 'false');
++	assert.equal(trigger.getAttribute('aria-expanded'), 'true');
++
++	// Update item hits 403 once, refreshes nonce via GET, and succeeds on retry
++	await controller.updateItemQuantity('abc123', 2);
++	assert.equal(updateAttempts, 2);
++	assert.equal(controller.getState().currentNonce, 'fresh-nonce-2');
++	assert.equal(countBadge.textContent, '2');
++	assert.equal(subtotalEl.textContent, '$198.00');
++	assert.equal(requests.some((r) => r.nonce === 'fresh-nonce-1'), true);
++
++	// Escape closes drawer and restores focus to trigger
++	fakeDoc.dispatchKeyDown('Escape');
++	assert.equal(drawer.hasAttribute('hidden'), true);
++	assert.equal(trigger.getAttribute('aria-expanded'), 'false');
++	assert.equal(fakeDoc.activeElement, trigger);
++
++	controller.destroy();
++});
++
++test('initMiniCart displays inline notice and resets busy state on Store API error', async () => {
++	const { fakeDoc, noticeEl, panel } = createFakeDom();
++	const controller = initMiniCart({
++		document: fakeDoc,
++		window: {},
++		config: { storeCartUrl: 'https://example.test/wp-json/wc/store/v1/cart', nonce: 'n1' },
++		fetch: async () => ({
++			ok: false,
++			status: 400,
++			headers: new Headers(),
++			json: async () => ({ message: 'Item is out of stock.' }),
++		}),
++	});
++
++	await controller.updateItemQuantity('missing-key', 1);
++	assert.equal(noticeEl.hasAttribute('hidden'), false);
++	assert.equal(noticeEl.textContent, 'Item is out of stock.');
++	assert.equal(panel.getAttribute('aria-busy'), 'false');
++	controller.destroy();
++});
+diff --git a/themes/neora-theme/inc/Core/ThemeKernel.php b/themes/neora-theme/inc/Core/ThemeKernel.php
+index ef34112..8720259 100644
+--- a/themes/neora-theme/inc/Core/ThemeKernel.php
++++ b/themes/neora-theme/inc/Core/ThemeKernel.php
+@@ -24,6 +24,7 @@ use NeoraTheme\DesignSystem\DesignSystemEngine;
+ use NeoraTheme\DesignSystem\ThemeMode;
+ use NeoraTheme\Integration\CorePresentationAdapter;
+ use NeoraTheme\Integration\CoreSurfaceRenderer;
++use NeoraTheme\Integration\WooCommerceCompat;
+ use NeoraTheme\Templates\TemplateLocator;
+ 
+ final class ThemeKernel {
+@@ -48,6 +49,7 @@ final class ThemeKernel {
+ 	private CoreSurfaceRenderer $core_renderer;
+ 
+ 	private ThemeMode $theme_mode;
++	private WooCommerceCompat $woocommerce;
+ 
+ 	private bool $booted = false;
+ 
+@@ -63,7 +65,8 @@ final class ThemeKernel {
+ 		?PageComposer $composer = null,
+ 		?ShortcodeRegistry $shortcodes = null,
+ 		?CoreSurfaceRenderer $core_renderer = null,
+-		?ThemeMode $theme_mode = null
++		?ThemeMode $theme_mode = null,
++		?WooCommerceCompat $woocommerce = null
+ 	) {
+ 		$this->i18n          = $i18n ?? new LocaleContext();
+ 		$this->seo           = $seo ?? new SeoCompat( $this->i18n );
+@@ -75,6 +78,7 @@ final class ThemeKernel {
+ 		$this->shortcodes    = $shortcodes ?? new ShortcodeRegistry( $this->components );
+ 		$this->core_renderer = $core_renderer ?? new CoreSurfaceRenderer( $this->templates, $this->assets );
+ 		$this->theme_mode    = $theme_mode ?? new ThemeMode();
++		$this->woocommerce   = $woocommerce ?? new WooCommerceCompat();
+ 	}
+ 
+ 	/**
+@@ -133,6 +137,8 @@ final class ThemeKernel {
+ 			add_filter( 'neora_theme_frontend_config', [ $this->theme_mode, 'filter_frontend_config' ], 10 );
+ 		}
+ 
++		$this->woocommerce->boot();
++
+ 		if ( function_exists( 'do_action' ) ) {
+ 			do_action( 'neora_theme_booted', $this );
+ 		}
+@@ -298,6 +304,10 @@ final class ThemeKernel {
+ 		return $this->theme_mode;
+ 	}
+ 
++	public function woocommerce(): WooCommerceCompat {
++		return $this->woocommerce;
++	}
++
+ 	/**
+ 	 * Register Neora Theme's adapter when Neora Core discovers presentation adapters.
+ 	 */
+diff --git a/themes/neora-theme/inc/Integration/WooCommerceCompat.php b/themes/neora-theme/inc/Integration/WooCommerceCompat.php
+new file mode 100644
+index 0000000..2cf61f7
+--- /dev/null
++++ b/themes/neora-theme/inc/Integration/WooCommerceCompat.php
+@@ -0,0 +1,83 @@
++<?php
++/**
++ * Neora Theme — Brand-Neutral WooCommerce Compatibility Bridge.
++ *
++ * Activates only when WooCommerce is active. Provides optional filterable
++ * removal of default WooCommerce stylesheets and clean <main> fallback wrappers
++ * without imposing child-theme visual styles or altering account portals.
++ *
++ * @package NeoraTheme\Integration
++ */
++
++declare(strict_types=1);
++
++namespace NeoraTheme\Integration;
++
++final class WooCommerceCompat {
++
++	private bool $booted = false;
++
++	public static function is_woocommerce_active(): bool {
++		return class_exists( 'WooCommerce' ) || function_exists( 'WC' );
++	}
++
++	public function boot(): void {
++		if ( $this->booted || ! self::is_woocommerce_active() ) {
++			return;
++		}
++		$this->booted = true;
++
++		if ( function_exists( 'add_filter' ) ) {
++			add_filter( 'woocommerce_enqueue_styles', [ $this, 'filter_enqueue_styles' ], 10, 1 );
++		}
++
++		if ( function_exists( 'add_action' ) ) {
++			add_action( 'wp', [ $this, 'configure_wrappers' ], 10 );
++		}
++	}
++
++	/**
++	 * Allow child themes to selectively dequeue WooCommerce default CSS.
++	 *
++	 * @param array<string, mixed> $styles Registered WooCommerce styles.
++	 * @return array<string, mixed>
++	 */
++	public function filter_enqueue_styles( array $styles ): array {
++		$dequeue = function_exists( 'apply_filters' )
++			&& (bool) apply_filters( 'neora_theme_dequeue_woocommerce_styles', false, $styles );
++
++		return $dequeue ? [] : $styles;
++	}
++
++	/**
++	 * Replace WooCommerce's default #container wrapper with Neora's semantic <main>
++	 * unless disabled via filter.
++	 */
++	public function configure_wrappers(): void {
++		$use_wrappers = function_exists( 'apply_filters' )
++			? (bool) apply_filters( 'neora_theme_use_woocommerce_wrappers', true )
++			: true;
++
++		if ( ! $use_wrappers ) {
++			return;
++		}
++
++		if ( function_exists( 'remove_action' ) ) {
++			remove_action( 'woocommerce_before_main_content', 'woocommerce_output_content_wrapper', 10 );
++			remove_action( 'woocommerce_after_main_content', 'woocommerce_output_content_wrapper_end', 10 );
++		}
++
++		if ( function_exists( 'add_action' ) ) {
++			add_action( 'woocommerce_before_main_content', [ $this, 'render_wrapper_start' ], 10 );
++			add_action( 'woocommerce_after_main_content', [ $this, 'render_wrapper_end' ], 10 );
++		}
++	}
++
++	public function render_wrapper_start(): void {
++		echo '<main id="primary" class="neora-main neora-container" tabindex="-1">';
++	}
++
++	public function render_wrapper_end(): void {
++		echo '</main>';
++	}
++}

@@ -1,0 +1,594 @@
+@layer neora.overrides {
+  .ns-commerce-page {
+    background: var(--neora-studio-bg, #fff);
+    color: var(--neora-studio-text, #384962);
+  }
+
+  .ns-commerce-band {
+    padding-block: clamp(36px, 5vi, 64px) clamp(64px, 7vi, 108px);
+  }
+
+  .ns-commerce-shell .woocommerce-notices-wrapper:empty {
+    display: none;
+  }
+
+  .ns-commerce-shell .woocommerce-message,
+  .ns-commerce-shell .woocommerce-info,
+  .ns-commerce-shell .woocommerce-error {
+    margin-block: 0 24px;
+    margin-inline: 0;
+    padding-block: 14px;
+    padding-inline: 20px;
+    border: 1px solid var(--neora-studio-line, #dce6f3);
+    border-radius: var(--neora-radius-sm, 12px);
+    background: var(--neora-studio-ice, #edf5ff);
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 14px;
+    line-height: 1.6;
+    list-style: none;
+  }
+
+  .ns-commerce-shell .woocommerce-error {
+    border-color: #f3c6c6;
+    background: #fff5f5;
+    color: #991b1b;
+  }
+
+  /* Two-Column Cart & Checkout Grids */
+  .ns-cart-layout,
+  .ns-checkout-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.82fr);
+    gap: clamp(24px, 3.5vi, 40px);
+    align-items: start;
+  }
+
+  .ns-cart-items-panel,
+  .ns-checkout-details,
+  .ns-order-summary-panel,
+  .ns-thankyou-panel,
+  .ns-cart-empty {
+    padding-block: clamp(22px, 3vi, 32px);
+    padding-inline: clamp(20px, 3vi, 32px);
+    border: 1px solid var(--neora-studio-line, #dce6f3);
+    border-radius: var(--neora-radius-md, 20px);
+    background: var(--neora-studio-surface-elevated, #fff);
+  }
+
+  .ns-cart-sidebar,
+  .ns-checkout-sidebar {
+    position: sticky;
+    inset-block-start: 96px;
+  }
+
+  /* Order Summary Framing Panel */
+  .ns-order-summary-panel {
+    display: grid;
+    gap: 18px;
+  }
+
+  .ns-order-summary-panel__head {
+    display: grid;
+    gap: 8px;
+    padding-block-end: 14px;
+    border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
+  }
+
+  .ns-order-summary-panel__title {
+    margin: 0;
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  .ns-order-summary-panel__note {
+    margin: 0;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--neora-studio-line, #e6edf5);
+    color: var(--neora-studio-muted, #607089);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  /* Classic Cart Table */
+  .ns-cart-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    margin: 0;
+  }
+
+  .ns-cart-table thead th {
+    padding-block: 0 12px;
+    padding-inline: 8px;
+    border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
+    color: var(--neora-studio-muted, #78869a);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: start;
+    text-transform: uppercase;
+  }
+
+  .ns-cart-table tbody td,
+  .ns-cart-table tbody th.product-name {
+    padding-block: 16px;
+    padding-inline: 8px;
+    border-block-end: 1px solid var(--neora-studio-line, #eef3f9);
+    vertical-align: middle;
+    text-align: start;
+  }
+
+  .ns-cart-table .product-remove a.remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: 999px;
+    color: var(--neora-studio-muted, #8ca0b8);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .ns-cart-table .product-remove a.remove:hover {
+    background: rgb(239 68 68 / 12%);
+    color: #ef4444;
+  }
+
+  .ns-cart-table .product-thumbnail img {
+    display: block;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+
+  .ns-cart-table .product-name a {
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .ns-cart-table .product-name a:hover {
+    color: var(--neora-studio-blue, #3977dc);
+  }
+
+  .ns-cart-table .product-price,
+  .ns-cart-table .product-subtotal {
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .ns-cart-table .quantity {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--neora-studio-line, #dce6f3);
+    border-radius: 999px;
+    background: var(--neora-studio-bg, #fff);
+    overflow: hidden;
+  }
+
+  .ns-cart-table .quantity input.qty {
+    inline-size: 42px;
+    block-size: 36px;
+    border: 0;
+    background: transparent;
+    color: var(--neora-studio-ink, #14243b);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .ns-cart-qty-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 30px;
+    block-size: 36px;
+    border: 0;
+    background: transparent;
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .ns-cart-qty-btn:hover {
+    background: var(--neora-studio-ice, #edf5ff);
+  }
+
+  .ns-cart-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-block-start: 12px;
+  }
+
+  .ns-cart-coupon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ns-cart-coupon input.input-text {
+    inline-size: 180px;
+    min-block-size: 40px;
+    padding-block: 8px;
+    padding-inline: 14px;
+    border: 1px solid var(--neora-studio-line, #dce6f3);
+    border-radius: 999px;
+    background: var(--neora-studio-bg, #fff);
+    color: var(--neora-studio-ink, #14243b);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  /* Cart Collaterals & Checkout Order Review Table */
+  .ns-commerce-shell .cart_totals h2 {
+    display: none;
+  }
+
+  .ns-order-summary-panel .shop_table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    margin-block: 0 18px;
+    margin-inline: 0;
+  }
+
+  .ns-order-summary-panel .shop_table th,
+  .ns-order-summary-panel .shop_table td {
+    padding-block: 11px;
+    padding-inline: 4px;
+    border-block-end: 1px solid var(--neora-studio-line, #eef3f9);
+    font-size: 14px;
+    text-align: start;
+  }
+
+  .ns-order-summary-panel .shop_table td {
+    text-align: end;
+    font-weight: 600;
+    color: var(--neora-studio-ink, #14243b);
+  }
+
+  .ns-commerce-shell .wc-proceed-to-checkout {
+    padding: 0;
+    margin: 0;
+  }
+
+  .ns-commerce-shell .wc-proceed-to-checkout a.checkout-button,
+  .ns-commerce-shell [id="place_order"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding-block: 12px;
+    padding-inline: 24px;
+    border: 1px solid var(--neora-studio-ink, #14243b);
+    border-radius: 999px;
+    background: var(--neora-studio-ink, #14243b);
+    color: var(--neora-studio-bg, #fff);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s var(--neora-motion-easing, ease),
+      border-color 0.2s var(--neora-motion-easing, ease);
+  }
+
+  .ns-commerce-shell .wc-proceed-to-checkout a.checkout-button:hover,
+  .ns-commerce-shell [id="place_order"]:hover {
+    background: var(--neora-studio-blue, #4f8df7);
+    border-color: var(--neora-studio-blue, #4f8df7);
+    color: #fff;
+  }
+
+  /* Classic Checkout Billing & Payment Gateway Fields */
+  .ns-checkout-fields-grid {
+    display: grid;
+    gap: 28px;
+  }
+
+  .ns-checkout-details .col-1,
+  .ns-checkout-details .col-2 {
+    inline-size: 100%;
+    float: none;
+  }
+
+  .ns-checkout-details h3 {
+    margin-block: 0 16px;
+    margin-inline: 0;
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .ns-checkout-details .form-row {
+    margin-block: 0 16px;
+    margin-inline: 0;
+  }
+
+  .ns-checkout-details .form-row label {
+    display: block;
+    margin-block-end: 6px;
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .ns-checkout-details .form-row input.input-text,
+  .ns-checkout-details .form-row select,
+  .ns-checkout-details .form-row textarea,
+  .ns-commerce-shell .select2-container--default .select2-selection--single {
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding-block: 10px;
+    padding-inline: 14px;
+    border: 1px solid var(--neora-studio-line, #dce6f3);
+    border-radius: 12px;
+    background: var(--neora-studio-bg, #fff);
+    color: var(--neora-studio-ink, #14243b);
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .ns-commerce-shell .woocommerce-checkout-payment {
+    border-radius: 16px;
+    background: var(--neora-studio-surface, #f7faff);
+    border: 1px solid var(--neora-studio-line, #dce6f3);
+    padding-block: 18px;
+    padding-inline: 18px;
+  }
+
+  .ns-commerce-shell ul.wc_payment_methods {
+    display: grid;
+    gap: 12px;
+    margin-block: 0 18px;
+    margin-inline: 0;
+    padding: 0;
+    border: 0;
+    list-style: none;
+  }
+
+  .ns-commerce-shell li.wc_payment_method {
+    padding-block: 12px;
+    padding-inline: 14px;
+    border: 1px solid var(--neora-studio-line, #dce6f3);
+    border-radius: 12px;
+    background: var(--neora-studio-surface-elevated, #fff);
+  }
+
+  .ns-commerce-shell li.wc_payment_method.is-selected-method {
+    border-color: var(--neora-studio-blue, #4f8df7);
+  }
+
+  .ns-commerce-shell li.wc_payment_method label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .ns-commerce-shell .payment_box {
+    margin-block: 10px 0;
+    margin-inline: 0;
+    padding-block: 12px;
+    padding-inline: 14px;
+    border-radius: 10px;
+    background: var(--neora-studio-ice, #edf5ff);
+    color: var(--neora-studio-text, #384962);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .ns-commerce-shell .payment_box::before {
+    display: none;
+  }
+
+  /* Order Confirmation (Thank You) */
+  .ns-thankyou-wrap {
+    display: grid;
+    gap: 28px;
+  }
+
+  .ns-thankyou-panel {
+    display: grid;
+    gap: 20px;
+  }
+
+  .ns-thankyou-overview {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding-block: 18px;
+    padding-inline: 0;
+    border-block: 1px solid var(--neora-studio-line, #e6edf5);
+    list-style: none;
+  }
+
+  .ns-thankyou-overview li {
+    display: grid;
+    gap: 4px;
+  }
+
+  .ns-thankyou-overview span {
+    color: var(--neora-studio-muted, #78869a);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .ns-thankyou-overview strong {
+    color: var(--neora-studio-ink, #14243b);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .ns-thankyou-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .ns-cart-empty {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+  }
+
+  .ns-cart-qty-btn:focus-visible,
+  .ns-commerce-shell .wc-proceed-to-checkout a.checkout-button:focus-visible,
+  .ns-commerce-shell [id="place_order"]:focus-visible,
+  .ns-checkout-details .form-row input.input-text:focus-visible,
+  .ns-checkout-details .form-row select:focus-visible {
+    outline: 2px solid var(--neora-focus-ring-color, #3977dc);
+    outline-offset: 2px;
+  }
+
+  [dir="rtl"] .ns-cart-table thead th,
+  [dir="rtl"] .ns-order-summary-panel__title,
+  [dir="rtl"] .ns-thankyou-overview span {
+    letter-spacing: 0;
+  }
+
+  /* Dark Mode Parity */
+  :root[data-neora-theme="dark"] .ns-cart-items-panel,
+  :root[data-neora-theme="dark"] .ns-checkout-details,
+  :root[data-neora-theme="dark"] .ns-order-summary-panel,
+  :root[data-neora-theme="dark"] .ns-thankyou-panel,
+  :root[data-neora-theme="dark"] .ns-cart-empty,
+  :root[data-neora-theme="dark"] .ns-commerce-shell li.wc_payment_method {
+    background: var(--neora-studio-surface-elevated, #16243b);
+    border-color: var(--neora-studio-line, #1e304d);
+  }
+
+  :root[data-neora-theme="dark"] .ns-commerce-shell .woocommerce-checkout-payment {
+    background: var(--neora-studio-surface, #101b2e);
+    border-color: var(--neora-studio-line, #1e304d);
+  }
+
+  :root[data-neora-theme="dark"] .ns-commerce-shell .payment_box,
+  :root[data-neora-theme="dark"] .ns-commerce-shell .woocommerce-message,
+  :root[data-neora-theme="dark"] .ns-commerce-shell .woocommerce-info {
+    background: var(--neora-studio-ice, #13223a);
+    border-color: var(--neora-studio-line, #1e304d);
+    color: var(--neora-studio-text, #d7e2f2);
+  }
+
+  :root[data-neora-theme="dark"] .ns-commerce-shell .woocommerce-error {
+    border-color: rgb(248 113 113 / 35%);
+    background: rgb(127 29 29 / 28%);
+    color: #fecaca;
+  }
+
+  :root[data-neora-theme="dark"] .ns-cart-table .product-name a,
+  :root[data-neora-theme="dark"] .ns-cart-table .product-price,
+  :root[data-neora-theme="dark"] .ns-cart-table .product-subtotal,
+  :root[data-neora-theme="dark"] .ns-cart-table .quantity input.qty,
+  :root[data-neora-theme="dark"] .ns-cart-qty-btn,
+  :root[data-neora-theme="dark"] .ns-order-summary-panel__title,
+  :root[data-neora-theme="dark"] .ns-checkout-details h3,
+  :root[data-neora-theme="dark"] .ns-checkout-details .form-row label,
+  :root[data-neora-theme="dark"] .ns-commerce-shell li.wc_payment_method label,
+  :root[data-neora-theme="dark"] .ns-thankyou-overview strong {
+    color: var(--neora-studio-ink, #edf3fc);
+  }
+
+  :root[data-neora-theme="dark"] .ns-cart-table .quantity,
+  :root[data-neora-theme="dark"] .ns-cart-coupon input.input-text,
+  :root[data-neora-theme="dark"] .ns-checkout-details .form-row input.input-text,
+  :root[data-neora-theme="dark"] .ns-checkout-details .form-row select,
+  :root[data-neora-theme="dark"] .ns-checkout-details .form-row textarea {
+    background: var(--neora-studio-bg, #0a111e);
+    border-color: var(--neora-studio-line, #1e304d);
+    color: var(--neora-studio-ink, #edf3fc);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-neora-theme="light"]) .ns-cart-items-panel,
+    :root:not([data-neora-theme="light"]) .ns-checkout-details,
+    :root:not([data-neora-theme="light"]) .ns-order-summary-panel,
+    :root:not([data-neora-theme="light"]) .ns-thankyou-panel,
+    :root:not([data-neora-theme="light"]) .ns-cart-empty,
+    :root:not([data-neora-theme="light"]) .ns-commerce-shell li.wc_payment_method {
+      background: var(--neora-studio-surface-elevated, #16243b);
+      border-color: var(--neora-studio-line, #1e304d);
+    }
+
+    :root:not([data-neora-theme="light"]) .ns-commerce-shell .woocommerce-checkout-payment {
+      background: var(--neora-studio-surface, #101b2e);
+      border-color: var(--neora-studio-line, #1e304d);
+    }
+
+    :root:not([data-neora-theme="light"]) .ns-commerce-shell .payment_box,
+    :root:not([data-neora-theme="light"]) .ns-commerce-shell .woocommerce-message,
+    :root:not([data-neora-theme="light"]) .ns-commerce-shell .woocommerce-info {
+      background: var(--neora-studio-ice, #13223a);
+      border-color: var(--neora-studio-line, #1e304d);
+      color: var(--neora-studio-text, #d7e2f2);
+    }
+
+    :root:not([data-neora-theme="light"]) .ns-commerce-shell .woocommerce-error {
+      border-color: rgb(248 113 113 / 35%);
+      background: rgb(127 29 29 / 28%);
+      color: #fecaca;
+    }
+
+    :root:not([data-neora-theme="light"]) .ns-cart-table .product-name a,
+    :root:not([data-neora-theme="light"]) .ns-cart-table .product-price,
+    :root:not([data-neora-theme="light"]) .ns-cart-table .product-subtotal,
+    :root:not([data-neora-theme="light"]) .ns-cart-table .quantity input.qty,
+    :root:not([data-neora-theme="light"]) .ns-cart-qty-btn,
+    :root:not([data-neora-theme="light"]) .ns-order-summary-panel__title,
+    :root:not([data-neora-theme="light"]) .ns-checkout-details h3,
+    :root:not([data-neora-theme="light"]) .ns-checkout-details .form-row label,
+    :root:not([data-neora-theme="light"]) .ns-commerce-shell li.wc_payment_method label,
+    :root:not([data-neora-theme="light"]) .ns-thankyou-overview strong {
+      color: var(--neora-studio-ink, #edf3fc);
+    }
+
+    :root:not([data-neora-theme="light"]) .ns-cart-table .quantity,
+    :root:not([data-neora-theme="light"]) .ns-cart-coupon input.input-text,
+    :root:not([data-neora-theme="light"]) .ns-checkout-details .form-row input.input-text,
+    :root:not([data-neora-theme="light"]) .ns-checkout-details .form-row select,
+    :root:not([data-neora-theme="light"]) .ns-checkout-details .form-row textarea {
+      background: var(--neora-studio-bg, #0a111e);
+      border-color: var(--neora-studio-line, #1e304d);
+      color: var(--neora-studio-ink, #edf3fc);
+    }
+  }
+
+  @media (width <= 960px) {
+    .ns-cart-layout,
+    .ns-checkout-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ns-cart-sidebar,
+    .ns-checkout-sidebar {
+      position: static;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ns-commerce-shell .wc-proceed-to-checkout a.checkout-button,
+    .ns-commerce-shell [id="place_order"] {
+      transition: none;
+    }
+  }
+}

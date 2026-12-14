@@ -16,6 +16,31 @@ if ( is_readable( $neora_child_data_file ) ) {
 	require_once $neora_child_data_file;
 }
 
+$neora_child_commerce_file = NEORA_CHILD_DIR . '/inc/commerce-hooks.php';
+if ( is_readable( $neora_child_commerce_file ) ) {
+	require_once $neora_child_commerce_file;
+}
+
+$neora_child_catalog_file = NEORA_CHILD_DIR . '/inc/commerce-catalog.php';
+if ( is_readable( $neora_child_catalog_file ) ) {
+	require_once $neora_child_catalog_file;
+}
+
+$neora_child_product_file = NEORA_CHILD_DIR . '/inc/commerce-product.php';
+if ( is_readable( $neora_child_product_file ) ) {
+	require_once $neora_child_product_file;
+}
+
+$neora_child_checkout_file = NEORA_CHILD_DIR . '/inc/commerce-checkout.php';
+if ( is_readable( $neora_child_checkout_file ) ) {
+	require_once $neora_child_checkout_file;
+}
+
+$neora_child_account_file = NEORA_CHILD_DIR . '/inc/commerce-account.php';
+if ( is_readable( $neora_child_account_file ) ) {
+	require_once $neora_child_account_file;
+}
+
 if ( ! function_exists( 'neora_child_setup_textdomain' ) ) {
 	function neora_child_setup_textdomain(): void {
 		if ( function_exists( 'load_child_theme_textdomain' ) ) {
@@ -53,7 +78,14 @@ if ( ! function_exists( 'neora_child_register_components' ) ) {
 			'child/feature-item'      => 'feature-item',
 			'child/process-step'      => 'process-step',
 			'child/final-cta'         => 'final-cta',
-			'child/cta-banner'        => 'cta-banner',
+			'child/cta-banner'          => 'cta-banner',
+			'child/mini-cart-drawer'    => 'mini-cart-drawer',
+			'child/product-card'         => 'product-card',
+			'child/commerce-filter-bar'  => 'commerce-filter-bar',
+			'child/product-hero'         => 'product-hero',
+			'child/pricing-tiers'        => 'pricing-tiers',
+			'child/product-deliverables' => 'product-deliverables',
+			'child/order-summary-panel'  => 'order-summary-panel',
 		];
 		foreach ( $components as $slug => $file ) {
 			$registry->register(
@@ -84,6 +116,12 @@ if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
 			'child/process-step',
 			'child/final-cta',
 			'child/cta-banner',
+			'child/product-card',
+			'child/commerce-filter-bar',
+			'child/product-hero',
+			'child/pricing-tiers',
+			'child/product-deliverables',
+			'child/order-summary-panel',
 		] as $slug ) {
 			if ( ! in_array( $slug, $allowed, true ) ) { $allowed[] = $slug; }
 		}

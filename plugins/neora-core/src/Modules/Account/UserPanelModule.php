@@ -2027,18 +2027,16 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			);
 		}
 
-		$tabs      = $this->get_tabs( $user_id );
-		$tab_keys  = array_keys( $tabs );
+		$tabs       = $this->get_tabs( $user_id );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$raw_tab   = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
-		$req_tab   = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
-		$arg_tab   = (string) ( $args['tab'] ?? '' );
-		$candidate = '' !== $req_tab ? $req_tab : $arg_tab;
-		$candidate = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $candidate ) ) ?? '';
-		if ( 'overview' === $candidate && isset( $tabs['dashboard'] ) ) {
-			$candidate = 'dashboard';
+		$raw_tab    = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
+		$req_tab    = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
+		$arg_tab    = (string) ( $args['tab'] ?? '' );
+		$candidate  = '' !== $req_tab ? $req_tab : $arg_tab;
+		if ( '' === $candidate ) {
+			$candidate = $this->detect_wc_endpoint_tab_slug();
 		}
-		$active_tab = in_array( $candidate, $tab_keys, true ) ? $candidate : ( $tab_keys[0] ?? 'dashboard' );
+		$active_tab = $this->resolve_requested_tab_slug( $candidate, $tabs );
 
 		$profile  = $this->accounts->get_profile( $user_id, $user );
 		$settings = $this->accounts->get_account_settings( $user_id, $user );
@@ -2168,17 +2166,16 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			return '';
 		}
 
-		$tabs      = $this->get_tabs( $user_id );
-		$tab_keys  = array_keys( $tabs );
-		$raw_tab   = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
-		$req_tab   = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
-		$arg_tab   = (string) ( $args['tab'] ?? '' );
-		$candidate = '' !== $req_tab ? $req_tab : $arg_tab;
-		$candidate = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $candidate ) ) ?? '';
-		if ( 'overview' === $candidate && isset( $tabs['dashboard'] ) ) {
-			$candidate = 'dashboard';
+		$tabs       = $this->get_tabs( $user_id );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$raw_tab    = isset( $_GET['neora_tab'] ) && is_scalar( $_GET['neora_tab'] ) ? (string) $_GET['neora_tab'] : '';
+		$req_tab    = '' !== $raw_tab && function_exists( 'wp_unslash' ) ? (string) wp_unslash( $raw_tab ) : $raw_tab;
+		$arg_tab    = (string) ( $args['tab'] ?? '' );
+		$candidate  = '' !== $req_tab ? $req_tab : $arg_tab;
+		if ( '' === $candidate ) {
+			$candidate = $this->detect_wc_endpoint_tab_slug();
 		}
-		$active_tab = in_array( $candidate, $tab_keys, true ) ? $candidate : ( $tab_keys[0] ?? 'dashboard' );
+		$active_tab = $this->resolve_requested_tab_slug( $candidate, $tabs );
 
 		$profile  = $this->accounts->get_profile( $user_id, $user );
 		$settings = $this->accounts->get_account_settings( $user_id, $user );
@@ -2343,7 +2340,7 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			}
 		}
 
-		$quick_slugs   = array_values( array_intersect( [ 'profile', 'security', 'orders', 'support', 'settings' ], array_keys( $all_tabs ) ) );
+		$quick_slugs   = array_values( array_intersect( [ 'profile', 'security', 'orders', 'services', 'support', 'settings' ], array_keys( $all_tabs ) ) );
 		$quick_actions = [];
 		foreach ( $quick_slugs as $q_slug ) {
 			$quick_actions[] = [
@@ -2438,6 +2435,12 @@ final class UserPanelModule implements ModuleMetadataInterface {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$raw_order  = isset( $_GET['neora_order'] ) && is_scalar( $_GET['neora_order'] ) ? (string) $_GET['neora_order'] : '';
 		$auto_order = '' !== $raw_order && function_exists( 'wp_unslash' ) ? max( 0, (int) wp_unslash( $raw_order ) ) : max( 0, (int) $raw_order );
+		if ( $auto_order <= 0 && function_exists( 'get_query_var' ) ) {
+			$endpoint_order = absint( get_query_var( 'view-order', 0 ) );
+			if ( $endpoint_order > 0 ) {
+				$auto_order = $endpoint_order;
+			}
+		}
 		return [
 			'paginated'  => $this->commerce->get_orders_paginated( $user_id, 'all', 1, 10 ),
 			'auto_order' => $auto_order,
@@ -2677,6 +2680,59 @@ final class UserPanelModule implements ModuleMetadataInterface {
 			'id'   => $user_id,
 			'user' => $user,
 		];
+	}
+
+	/**
+	 * Normalize requested tab slug (including legacy and WooCommerce endpoint aliases) against active tabs.
+	 *
+	 * @param array<string, array<string, mixed>> $tabs
+	 */
+	/**
+	 * Detect active WooCommerce My Account endpoint query var when no explicit tab is requested.
+	 */
+	private function detect_wc_endpoint_tab_slug(): string {
+		if ( ! function_exists( 'is_wc_endpoint_url' ) ) {
+			return '';
+		}
+		$map = [
+			'orders'            => 'orders',
+			'view-order'        => 'orders',
+			'downloads'         => 'services',
+			'subscriptions'     => 'services',
+			'view-subscription' => 'services',
+			'edit-address'      => 'addresses',
+			'edit-account'      => 'profile',
+		];
+		foreach ( $map as $endpoint => $tab_slug ) {
+			if ( is_wc_endpoint_url( $endpoint ) ) {
+				return $tab_slug;
+			}
+		}
+		return '';
+	}
+
+	private function resolve_requested_tab_slug( string $candidate, array $tabs ): string {
+		$clean    = preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $candidate ) ) ?? '';
+		$tab_keys = array_keys( $tabs );
+
+		$aliases = [
+			'overview'          => 'dashboard',
+			'downloads'         => 'services',
+			'subscriptions'     => 'services',
+			'view-subscription' => 'services',
+			'courses'           => 'services',
+			'edit-address'      => 'addresses',
+			'billing'           => 'addresses',
+			'shipping'          => 'addresses',
+			'edit-account'      => 'profile',
+			'view-order'        => 'orders',
+		];
+
+		if ( isset( $aliases[ $clean ] ) && isset( $tabs[ $aliases[ $clean ] ] ) ) {
+			$clean = $aliases[ $clean ];
+		}
+
+		return in_array( $clean, $tab_keys, true ) ? $clean : ( $tab_keys[0] ?? 'dashboard' );
 	}
 
 	private function build_tab_url( string $slug, string $base_url ): string {

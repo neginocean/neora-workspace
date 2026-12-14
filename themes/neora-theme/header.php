@@ -22,3 +22,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="neora-site" data-neora-site="1">
 	<a class="neora-skip-link" href="#primary"><?php esc_html_e( 'Skip to content', 'neora-theme' ); ?></a>
 	<?php neora_theme_render_template( 'template-parts/site-header', [], '', true ); ?>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	

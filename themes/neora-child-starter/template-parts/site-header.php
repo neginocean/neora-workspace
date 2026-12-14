@@ -61,6 +61,8 @@ $ns_fallback_links = [
 ];
 
 $ns_is_logged_in = function_exists( 'is_user_logged_in' ) && is_user_logged_in();
+$ns_has_wc       = function_exists( 'neora_child_is_woocommerce_active' ) && neora_child_is_woocommerce_active();
+$ns_cart_url     = $ns_has_wc && function_exists( 'wc_get_cart_url' ) ? (string) wc_get_cart_url() : home_url( '/cart/' );
 
 $ns_languages = [];
 if ( function_exists( 'pll_the_languages' ) ) {
@@ -197,6 +199,19 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
 				</div>
 
 				<div class="ns-nav__mobile-links">
+					<?php if ( $ns_has_wc ) : ?>
+						<a
+							class="ns-cart-trigger"
+							href="<?php echo esc_url( $ns_cart_url ); ?>"
+							data-neora-cart-trigger="1"
+							aria-controls="neora-mini-cart-drawer"
+							aria-expanded="false"
+							aria-label="<?php esc_attr_e( 'Open shopping bag', 'neora-studio' ); ?>"
+						>
+							<span class="ns-cart-trigger__label"><?php esc_html_e( 'Bag', 'neora-studio' ); ?></span>
+							<span class="ns-cart-trigger__count" data-neora-cart-count="1">0</span>
+						</a>
+					<?php endif; ?>
 					<a class="ns-header__account<?php echo $ns_is_account_cur ? ' is-active' : ''; ?>" href="<?php echo esc_url( $ns_account_url ); ?>"<?php echo $ns_is_account_cur ? ' aria-current="page"' : ''; ?>>
 						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
 						<span><?php echo esc_html( $ns_is_logged_in ? __( 'Client Portal', 'neora-studio' ) : __( 'Account', 'neora-studio' ) ); ?></span>
@@ -254,6 +269,20 @@ $ns_has_lang_switch = count( $ns_languages ) > 1;
 						</a>
 					<?php endforeach; ?>
 				</div>
+			<?php endif; ?>
+
+			<?php if ( $ns_has_wc ) : ?>
+				<a
+					class="ns-cart-trigger"
+					href="<?php echo esc_url( $ns_cart_url ); ?>"
+					data-neora-cart-trigger="1"
+					aria-controls="neora-mini-cart-drawer"
+					aria-expanded="false"
+					aria-label="<?php esc_attr_e( 'Open shopping bag', 'neora-studio' ); ?>"
+				>
+					<span class="ns-cart-trigger__label"><?php esc_html_e( 'Bag', 'neora-studio' ); ?></span>
+					<span class="ns-cart-trigger__count" data-neora-cart-count="1">0</span>
+				</a>
 			<?php endif; ?>
 
 			<a class="ns-header__account<?php echo $ns_is_account_cur ? ' is-active' : ''; ?>" href="<?php echo esc_url( $ns_account_url ); ?>"<?php echo $ns_is_account_cur ? ' aria-current="page"' : ''; ?>>

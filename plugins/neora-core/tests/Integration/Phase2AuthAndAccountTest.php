@@ -3193,4 +3193,107 @@ final class Phase2AuthAndAccountTest extends TestCase {
 		$this->assertStringContainsString( 'data-neora-devices-panel="1"', $sec_html );
 		$this->assertStringContainsString( 'data-neora-device-list="1"', $sec_html );
 	}
+
+	/**
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_services_and_content_enriches_downloads_subscriptions_and_tab_aliases(): void {
+		if ( ! class_exists( 'WooCommerce', false ) ) {
+			eval( 'class WooCommerce {}' );
+		}
+		if ( ! function_exists( 'wc_get_customer_available_downloads' ) ) {
+			eval(
+				'function wc_get_customer_available_downloads( int $user_id ): array {
+					return [
+						[
+							"download_name"       => "Neora Design System.fig",
+							"product_name"        => "UI Kit Pro",
+							"downloads_remaining" => "4",
+							"access_expires"      => "2027-05-01 00:00:00",
+							"download_url"        => "https://example.test/download/?file=uikit",
+						],
+					];
+				}'
+			);
+		}
+		if ( ! function_exists( 'wcs_get_users_subscriptions' ) ) {
+			eval(
+				'function wcs_get_users_subscriptions( int $user_id ): array {
+					return [
+						new class() {
+							public function get_id(): int { return 702; }
+							public function get_status(): string { return "active"; }
+							public function get_billing_period(): string { return "month"; }
+							public function get_billing_interval(): int { return 1; }
+							public function get_formatted_order_total(): string { return "1,200,000 IRT"; }
+							public function get_date( string $type ): string { return "next_payment" === $type ? "2027-01-15 10:00:00" : ""; }
+							public function get_view_order_url(): string { return "https://example.test/account/?neora_tab=orders&neora_order=702"; }
+							public function get_items(): array {
+								return [
+									new class() {
+										public function get_name(): string { return "Studio Retainer"; }
+									},
+								];
+							}
+						},
+					];
+				}'
+			);
+		}
+		Functions\when( 'get_user_meta' )->justReturn( [] );
+		Functions\when( 'apply_filters' )->alias(
+			static function ( string $hook, mixed $value ): mixed {
+				if ( 'neora_account_service_items' === $hook && is_array( $value ) ) {
+					$value[] = [
+						'type'           => 'Course',
+						'title'          => 'Design Systems Mastery',
+						'subtitle'       => '6 Lessons',
+						'status'         => 'Enrolled',
+						'status_variant' => 'info-invalid-falls-back',
+						'action_label'   => 'Open Course',
+						'action_url'     => 'https://lms.example.test/design-systems/',
+					];
+				}
+				return $value;
+			}
+		);
+
+		$commerce = new CommerceAccountService();
+		$items    = $commerce->get_services_and_content( 18 );
+		$this->assertCount( 3, $items );
+		$this->assertSame( 'success', $items[0]['status_variant'] );
+		$this->assertStringContainsString( 'UI Kit Pro', $items[0]['subtitle'] );
+		$this->assertStringContainsString( '4 remaining', $items[0]['subtitle'] );
+		$this->assertStringContainsString( '2027-05-01', $items[0]['subtitle'] );
+		$this->assertSame( 'Studio Retainer (#702)', $items[1]['title'] );
+		$this->assertStringContainsString( '2027-01-15', $items[1]['subtitle'] );
+		$this->assertSame( 'success', $items[1]['status_variant'] );
+		$this->assertSame( 'https://example.test/account/?neora_tab=orders&neora_order=702', $items[1]['action_url'] );
+		$this->assertSame( 'primary', $items[2]['status_variant'] );
+		$this->assertSame( 'https://lms.example.test/design-systems/', $items[2]['action_url'] );
+
+		// Alias query tabs (`downloads`, `subscriptions`, `edit-address`, `edit-account`) resolve onto existing sections.
+		Functions\when( 'is_user_logged_in' )->justReturn( true );
+		Functions\when( 'get_current_user_id' )->justReturn( 18 );
+		Functions\when( 'get_userdata' )->justReturn(
+			(object) [
+				'ID'           => 18,
+				'user_login'   => 'neora_18',
+				'user_email'   => 'member18@example.test',
+				'display_name' => 'Sara',
+			]
+		);
+		Functions\when( 'get_permalink' )->justReturn( 'https://example.test/account/' );
+		Functions\when( 'wp_logout_url' )->justReturn( 'https://example.test/logout/' );
+		Functions\when( 'add_query_arg' )->alias(
+			static fn( string $key, string $val, string $url ): string => $url . '?' . $key . '=' . $val
+		);
+
+		$panel = new UserPanelModule();
+		$this->assertStringContainsString( 'data-neora-active-tab="services"', $panel->render_panel( [ 'tab' => 'downloads' ] ) );
+		$this->assertStringContainsString( 'data-neora-active-tab="services"', $panel->render_panel( [ 'tab' => 'subscriptions' ] ) );
+		$this->assertStringContainsString( 'data-neora-active-tab="addresses"', $panel->render_panel( [ 'tab' => 'edit-address' ] ) );
+		$this->assertStringContainsString( 'data-neora-active-tab="profile"', $panel->render_panel( [ 'tab' => 'edit-account' ] ) );
+	}
 }
