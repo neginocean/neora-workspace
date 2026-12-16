@@ -78,7 +78,7 @@ if ( ! function_exists( 'neora_child_get_commerce_page_hero_args' ) ) {
 				'copy'       => __( 'Confirm your contact details, review selected offerings, and complete payment.', 'neora-studio' ),
 				'back_label' => __( 'Return to Bag', 'neora-studio' ),
 				'back_href'  => $cart_url,
-				'meta_label' => __( 'Classic WooCommerce Checkout', 'neora-studio' ),
+				'meta_label' => __( 'Secure Checkout', 'neora-studio' ),
 			];
 		}
 

@@ -2066,3 +2066,577 @@ msgstr ""
 #: neora-workspace/themes/neora-child-starter/search.php:109
 msgid "Try another keyword or explore our Services, Selected Work, and Insights."
 msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/commerce-filter-bar.php
+msgid "Filter offerings by category"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/commerce-filter-bar.php
+msgid "All Categories"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/commerce-filter-bar.php
+msgid "Filter by offering format"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/commerce-filter-bar.php
+msgid "Sort offerings"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/commerce-filter-bar.php
+msgid "Apply"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "SHOPPING BAG"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "Your Bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "Close shopping bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "Your bag is empty."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "Explore studio services, UI kits, and digital resources."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "Explore Store"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "Subtotal"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "Proceed to Checkout"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/mini-cart-drawer.php
+msgid "View Full Bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/order-summary-panel.php
+msgid "SUMMARY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/order-summary-panel.php
+msgid "Order Summary"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/order-summary-panel.php
+msgid "Orders, downloadable files, and invoices remain accessible in your Client Portal."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/pricing-tiers.php
+msgid "AVAILABLE OPTIONS"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/pricing-tiers.php
+msgid "Choose the tier that matches your scope."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/pricing-tiers.php
+msgid "Select a license or edition."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/pricing-tiers.php
+msgid "Inspect Option"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/pricing-tiers.php
+msgid "Select Option"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/pricing-tiers.php
+msgid "Unavailable"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-card.php
+msgid "View Details"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-card.php
+msgid "Special"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-card.php
+msgid "Custom Scope"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-card.php
+msgid "Add %s to bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-deliverables.php
+msgid "SPECIFICATIONS & SCOPE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-deliverables.php
+msgid "What is included in this engagement."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-deliverables.php
+msgid "Architecture, files & technical details."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-deliverables.php
+msgid "FILES"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-deliverables.php
+msgid "Included Download Package"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-hero.php
+msgid "All Offerings"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-hero.php
+msgid "Special Offer"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-hero.php
+msgid "Price"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-hero.php
+msgid "Product gallery thumbnails"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/components/child/product-hero.php
+msgid "%1$s preview %2$d"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-account.php
+msgid "Studio Service"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-account.php
+msgid "Order #%s"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-account.php
+msgid "Active"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-account.php
+msgid "In Progress"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-account.php
+msgid "Pending"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-account.php
+msgid "View Order"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Service"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Digital Kit"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Subscription"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Package"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Studio Offering"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Catalog"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Add to Bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "View Options"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Default sorting"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Sort by popularity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Sort by latest"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Price: low to high"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Price: high to low"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "All Formats"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "NEORA STUDIO STORE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Store"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Design systems, creative service packages, and digital resources crafted for modern brands."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "COLLECTION"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+#, php-format
+msgid "%d Offering"
+msgid_plural "%d Offerings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Adding…"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Added to Bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-catalog.php
+msgid "Could not add item. Redirecting to product…"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "ORDER CONFIRMATION"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Thank you for your order."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Your order summary, payment status, and available deliverables are confirmed below."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Client Portal Synced"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "PAYMENT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Complete Your Payment"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Review your order details and select a payment method to finalize this order."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Return to Store"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "CHECKOUT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Complete Your Order"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Confirm your contact details, review selected offerings, and complete payment."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Return to Bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Secure Checkout"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Adjust quantities, apply promo codes, and review your subtotal before checkout."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Continue Exploring"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+#, php-format
+msgid "%d Item"
+msgid_plural "%d Items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Decrease quantity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Increase quantity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-checkout.php
+msgid "Selected payment method:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-hooks.php
+msgid "Remove item"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-hooks.php
+msgid "Updating your bag…"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-hooks.php
+msgid "Could not update your bag. Please open the Cart page."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-hooks.php
+msgid "Shopping bag updated."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Instant Digital Download"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Recurring Studio Plan"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Remote Studio Delivery"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Guided Studio Engagement"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Curated Bundle / Multi-Tier"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Standard Fulfillment"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Offering"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "FORMAT"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "CATEGORY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "DELIVERY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "REFERENCE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "AVAILABILITY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Available"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Option"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Adding to Bag…"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Submitting standard bag request…"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Selected tier:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/inc/commerce-product.php
+msgid "Preview image updated."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php
+msgid "Open shopping bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/template-parts/site-header.php
+msgid "Bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/archive-product.php
+msgid "Catalog pagination"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/archive-product.php
+msgid "STORE"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/archive-product.php
+msgid "No offerings match this filter yet."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/archive-product.php
+msgid "Reset active category or format filters to view all Neora Studio services and digital kits."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/archive-product.php
+msgid "View All Offerings"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/single-product.php
+msgid "COMPLEMENTARY OFFERINGS"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/single-product.php
+msgid "Continue exploring the catalog."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart-empty.php
+msgid "Your bag is currently empty."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart-empty.php
+msgid "Browse studio services, UI kits, and digital packages to get started."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Thumbnail image"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Quantity"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Remove %s from bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Available on backorder"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Coupon:"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Promo code"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Apply code"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Update bag"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "BAG SUMMARY"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/cart/cart.php
+msgid "Totals & Checkout"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/form-checkout.php
+msgid "You must be logged in to checkout."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/form-checkout.php
+msgid "Checkout"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/form-checkout.php
+msgid "ORDER REVIEW"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/form-checkout.php
+msgid "Your Order & Payment"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Unfortunately your order cannot be processed as the originating payment method has declined your transaction. Please attempt your purchase again."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Pay Again"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "CONFIRMED"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Thank you. Your order has been received."
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Order number"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Date"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Email"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Total"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Payment method"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Open Client Portal"
+msgstr ""
+
+#: neora-workspace/themes/neora-child-starter/woocommerce/checkout/thankyou.php
+msgid "Access Downloads"
+msgstr ""

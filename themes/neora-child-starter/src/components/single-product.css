@@ -8,12 +8,48 @@
     display: none;
   }
 
+  .ns-product-stage {
+    position: relative;
+    background: radial-gradient(ellipse at 76% 24%, #eef5ff 0%, #f8fbff 42%, #fff 76%);
+    border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
+  }
+
+  .ns-product-topbar {
+    padding-block: clamp(24px, 3vi, 38px) 6px;
+  }
+
+  .ns-product-topbar__inner {
+    display: grid;
+    gap: 10px;
+  }
+
+  .ns-product-topbar .woocommerce-breadcrumb {
+    margin-block: 0;
+  }
+
   .ns-product-hero {
     position: relative;
     overflow: hidden;
     padding-block: clamp(104px, 12vi, 148px) clamp(48px, 6vi, 76px);
     background: radial-gradient(ellipse at 76% 24%, #eef5ff 0%, #f8fbff 42%, #fff 76%);
     border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
+  }
+
+  .ns-product-stage .ns-product-hero {
+    padding-block: clamp(22px, 3vi, 38px) clamp(48px, 6vi, 76px);
+    background: transparent;
+    border-block-end: 0;
+  }
+
+  .ns-product-purchase .stock {
+    margin-block: 0 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--neora-studio-muted, #607089);
+  }
+
+  .ns-product-purchase .stock.out-of-stock {
+    color: #b91c1c;
   }
 
   .ns-product-hero__inner {
@@ -576,9 +612,14 @@
   }
 
   /* Dark Mode Parity */
+  :root[data-neora-theme="dark"] .ns-product-stage,
   :root[data-neora-theme="dark"] .ns-product-hero {
     background: radial-gradient(ellipse at 76% 24%, #172b4d 0%, #0f1a2d 38%, #0a111e 74%);
     border-block-end-color: var(--neora-studio-line, #1e304d);
+  }
+
+  :root[data-neora-theme="dark"] .ns-product-stage .ns-product-hero {
+    background: transparent;
   }
 
   :root[data-neora-theme="dark"] .ns-product-tiers,
@@ -627,9 +668,14 @@
   }
 
   @media (prefers-color-scheme: dark) {
+    :root:not([data-neora-theme="light"]) .ns-product-stage,
     :root:not([data-neora-theme="light"]) .ns-product-hero {
       background: radial-gradient(ellipse at 76% 24%, #172b4d 0%, #0f1a2d 38%, #0a111e 74%);
       border-block-end-color: var(--neora-studio-line, #1e304d);
+    }
+
+    :root:not([data-neora-theme="light"]) .ns-product-stage .ns-product-hero {
+      background: transparent;
     }
 
     :root:not([data-neora-theme="light"]) .ns-product-tiers,

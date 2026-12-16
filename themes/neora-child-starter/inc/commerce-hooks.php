@@ -109,6 +109,14 @@ if ( ! function_exists( 'neora_child_request_mini_cart_assets' ) ) {
 
 		if ( method_exists( $assets, 'request_style' ) ) {
 			$assets->request_style(
+				'neora-child-commerce-notices',
+				'src/components/commerce-notices.css',
+				[ 'neora-child-styles' ],
+				NEORA_CHILD_DIR,
+				NEORA_CHILD_URI
+			);
+
+			$assets->request_style(
 				'neora-child-mini-cart',
 				'src/components/mini-cart.css',
 				[ 'neora-child-styles' ],
