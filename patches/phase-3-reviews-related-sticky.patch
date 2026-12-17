@@ -1,0 +1,1331 @@
+diff --git a/themes/neora-child-starter/components/child/product-card.php b/themes/neora-child-starter/components/child/product-card.php
+index 91035bf..10c197c 100644
+--- a/themes/neora-child-starter/components/child/product-card.php
++++ b/themes/neora-child-starter/components/child/product-card.php
+@@ -37,6 +37,11 @@ $add_to_cart_text   = (string) ( $neora_args['add_to_cart_text'] ?? __( 'View De
+ 		<?php elseif ( $is_on_sale ) : ?>
+ 			<span class="ns-product-card__flag"><?php esc_html_e( 'Special', 'neora-studio' ); ?></span>
+ 		<?php endif; ?>
++		<?php if ( '' !== trim( (string) ( $neora_args['wishlist_html'] ?? '' ) ) ) : ?>
++			<div class="ns-product-card__wishlist">
++				<?php echo wp_kses_post( (string) $neora_args['wishlist_html'] ); ?>
++			</div>
++		<?php endif; ?>
+ 
+ 		<?php if ( $image_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
+ 			<?php
+diff --git a/themes/neora-child-starter/components/child/product-reviews.php b/themes/neora-child-starter/components/child/product-reviews.php
+new file mode 100644
+index 0000000..68ec10f
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/product-reviews.php
+@@ -0,0 +1,174 @@
++<?php
++/**
++ * Neora Studio — Editorial Customer Reviews Summary, Carousel & Native Composer.
++ *
++ * Displays live WooCommerce product ratings, reviewer avatars, review quotes,
++ * and a toggleable native WooCommerce review submission form (zero mock reviews).
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$product_id      = (int) ( $neora_args['product_id'] ?? 0 );
++$product_title   = (string) ( $neora_args['product_title'] ?? '' );
++$ratings_enabled = ! empty( $neora_args['ratings_enabled'] );
++$reviews_allowed = ! empty( $neora_args['reviews_allowed'] );
++$average_rating  = (float) ( $neora_args['average_rating'] ?? 0.0 );
++$review_count    = (int) ( $neora_args['review_count'] ?? 0 );
++$reviews         = is_array( $neora_args['reviews'] ?? null ) ? $neora_args['reviews'] : [];
++
++if ( ! $ratings_enabled && ! $reviews_allowed && empty( $reviews ) ) {
++	return;
++}
++
++$has_reviews = ! empty( $reviews );
++$filled_avg  = (int) round( $average_rating );
++?>
++<section id="ns-product-reviews" class="ns-section ns-product-reviews" aria-labelledby="ns-product-reviews-heading" data-neora-reviews="1">
++	<div class="ns-container">
++		<h2 id="ns-product-reviews-heading" class="ns-sr-only"><?php esc_html_e( 'Customer Reviews', 'neora-studio' ); ?></h2>
++
++		<div class="ns-reviews-strip ns-glass-panel">
++			<div class="ns-reviews-strip__score">
++				<?php if ( $has_reviews && count( $reviews ) > 1 ) : ?>
++					<div class="ns-reviews-strip__nav">
++						<button
++							type="button"
++							class="ns-circle-nav"
++							data-neora-review-prev="1"
++							aria-label="<?php esc_attr_e( 'Previous review', 'neora-studio' ); ?>"
++						>
++							<span class="ns-dir-arrow" aria-hidden="true">←</span>
++						</button>
++						<button
++							type="button"
++							class="ns-circle-nav"
++							data-neora-review-next="1"
++							aria-label="<?php esc_attr_e( 'Next review', 'neora-studio' ); ?>"
++						>
++							<span class="ns-dir-arrow" aria-hidden="true">→</span>
++						</button>
++					</div>
++				<?php endif; ?>
++
++				<div class="ns-reviews-strip__metric">
++					<strong class="ns-reviews-strip__avg">
++						<?php echo esc_html( $review_count > 0 ? number_format_i18n( $average_rating, 1 ) : '0.0' ); ?>
++					</strong>
++					<div class="ns-rating-stars" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: average star rating. */ __( 'Average rating %s out of 5', 'neora-studio' ), number_format_i18n( $average_rating, 1 ) ) ); ?>">
++						<?php for ( $star = 1; $star <= 5; $star++ ) : ?>
++							<span class="ns-rating-star<?php echo $star <= $filled_avg ? ' is-filled' : ''; ?>" aria-hidden="true">★</span>
++						<?php endfor; ?>
++					</div>
++				</div>
++			</div>
++
++			<div class="ns-reviews-strip__avatars">
++				<?php if ( $has_reviews ) : ?>
++					<div class="ns-avatar-stack" role="group" aria-label="<?php esc_attr_e( 'Recent reviewers', 'neora-studio' ); ?>">
++						<?php foreach ( array_slice( $reviews, 0, 5 ) as $idx => $rev ) : ?>
++							<button
++								type="button"
++								class="ns-avatar-stack__btn<?php echo 0 === $idx ? ' is-active' : ''; ?>"
++								data-neora-review-dot="<?php echo esc_attr( (string) $idx ); ?>"
++								aria-pressed="<?php echo 0 === $idx ? 'true' : 'false'; ?>"
++								aria-label="<?php echo esc_attr( (string) ( $rev['author'] ?? '' ) ); ?>"
++							>
++								<?php if ( ! empty( $rev['avatar_url'] ) ) : ?>
++									<img src="<?php echo esc_url( (string) $rev['avatar_url'] ); ?>" alt="" loading="lazy" decoding="async" />
++								<?php else : ?>
++									<span class="ns-avatar-stack__initial" aria-hidden="true">
++										<?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( (string) $rev['author'], 0, 1 ) : substr( (string) $rev['author'], 0, 1 ) ); ?>
++									</span>
++								<?php endif; ?>
++							</button>
++						<?php endforeach; ?>
++					</div>
++				<?php endif; ?>
++
++				<p class="ns-reviews-strip__count">
++					<?php
++					if ( $review_count > 0 ) {
++						echo esc_html(
++							sprintf(
++								/* translators: %d: total customer review count. */
++								_n( '%d verified product review', '%d verified product reviews', $review_count, 'neora-studio' ),
++								$review_count
++							)
++						);
++					} else {
++						esc_html_e( 'No customer reviews yet.', 'neora-studio' );
++					}
++					?>
++				</p>
++
++				<?php if ( $reviews_allowed ) : ?>
++					<button
++						type="button"
++						class="ns-reviews-strip__compose-btn"
++						data-neora-review-toggle="1"
++						aria-expanded="false"
++						aria-controls="ns-review-form-panel-<?php echo esc_attr( (string) $product_id ); ?>"
++					>
++						<?php esc_html_e( 'Write a Review', 'neora-studio' ); ?>
++					</button>
++				<?php endif; ?>
++			</div>
++
++			<div class="ns-reviews-strip__quotes">
++				<?php if ( $has_reviews ) : ?>
++					<?php foreach ( $reviews as $idx => $rev ) : ?>
++						<blockquote
++							class="ns-review-quote<?php echo 0 === $idx ? ' is-active' : ''; ?>"
++							data-neora-review-slide="<?php echo esc_attr( (string) $idx ); ?>"
++							<?php echo 0 === $idx ? '' : 'hidden'; ?>
++						>
++							<header class="ns-review-quote__head">
++								<strong class="ns-review-quote__author"><?php echo esc_html( (string) ( $rev['author'] ?? '' ) ); ?></strong>
++								<?php if ( ! empty( $rev['verified'] ) ) : ?>
++									<span class="ns-review-quote__badge"><?php esc_html_e( 'Verified Owner', 'neora-studio' ); ?></span>
++								<?php endif; ?>
++								<?php if ( ! empty( $rev['date'] ) ) : ?>
++									<time class="ns-review-quote__date"><?php echo esc_html( (string) $rev['date'] ); ?></time>
++								<?php endif; ?>
++							</header>
++							<p class="ns-review-quote__body"><?php echo esc_html( (string) ( $rev['content'] ?? '' ) ); ?></p>
++						</blockquote>
++					<?php endforeach; ?>
++				<?php else : ?>
++					<p class="ns-review-quote__empty">
++						<?php
++						echo esc_html(
++							sprintf(
++								/* translators: %s: product title. */
++								__( 'Be the first to share your experience with %s.', 'neora-studio' ),
++								$product_title
++							)
++						);
++						?>
++					</p>
++				<?php endif; ?>
++			</div>
++		</div>
++
++		<?php if ( $reviews_allowed ) : ?>
++			<div
++				id="ns-review-form-panel-<?php echo esc_attr( (string) $product_id ); ?>"
++				class="ns-review-composer ns-glass-panel"
++				data-neora-review-panel="1"
++				hidden
++			>
++				<?php
++				if ( function_exists( 'comments_template' ) ) {
++					comments_template();
++				}
++				?>
++			</div>
++		<?php endif; ?>
++	</div>
++</section>
+diff --git a/themes/neora-child-starter/components/child/product-sticky-bar.php b/themes/neora-child-starter/components/child/product-sticky-bar.php
+new file mode 100644
+index 0000000..4b44b59
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/product-sticky-bar.php
+@@ -0,0 +1,59 @@
++<?php
++/**
++ * Neora Studio — Mobile Sticky Purchase Bar Component.
++ *
++ * Mirrors the primary WooCommerce add-to-cart / variation form state on mobile
++ * viewports (<= 960px) and renders the wishlist slot only if a real provider exists.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$product_id    = (int) ( $neora_args['id'] ?? 0 );
++$title         = (string) ( $neora_args['title'] ?? '' );
++$price_html    = (string) ( $neora_args['price_html'] ?? '' );
++$product_type  = (string) ( $neora_args['product_type'] ?? 'simple' );
++$is_in_stock   = array_key_exists( 'is_in_stock', $neora_args ) ? (bool) $neora_args['is_in_stock'] : true;
++$cta_label     = (string) ( $neora_args['cta_label'] ?? __( 'Add to Bag', 'neora-studio' ) );
++$wishlist_html = (string) ( $neora_args['wishlist_html'] ?? '' );
++
++if ( $product_id <= 0 ) {
++	return;
++}
++?>
++<div
++	class="ns-product-sticky-bar"
++	data-neora-sticky-bar="1"
++	data-product-id="<?php echo esc_attr( (string) $product_id ); ?>"
++	data-product-type="<?php echo esc_attr( $product_type ); ?>"
++>
++	<div class="ns-container ns-product-sticky-bar__inner">
++		<div class="ns-product-sticky-bar__meta">
++			<span class="ns-product-sticky-bar__title"><?php echo esc_html( $title ); ?></span>
++			<?php if ( '' !== $price_html ) : ?>
++				<span class="ns-product-sticky-bar__price" data-neora-sticky-price="1"><?php echo wp_kses_post( $price_html ); ?></span>
++			<?php endif; ?>
++		</div>
++		<div class="ns-product-sticky-bar__actions">
++			<?php if ( '' !== trim( $wishlist_html ) ) : ?>
++				<div class="ns-product-sticky-bar__wishlist">
++					<?php echo wp_kses_post( $wishlist_html ); ?>
++				</div>
++			<?php endif; ?>
++			<button
++				type="button"
++				class="ns-product-sticky-bar__cta"
++				data-neora-sticky-cta="1"
++				<?php echo $is_in_stock ? '' : 'disabled'; ?>
++			>
++				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
++				<span data-neora-sticky-cta-label="1"><?php echo esc_html( $cta_label ); ?></span>
++			</button>
++		</div>
++	</div>
++</div>
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index 535c795..7d40523 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -85,6 +85,8 @@ if ( ! function_exists( 'neora_child_register_components' ) ) {
+ 			'child/product-hero'         => 'product-hero',
+ 			'child/product-intro'        => 'product-intro',
+ 			'child/product-info-bento'   => 'product-info-bento',
++			'child/product-reviews'      => 'product-reviews',
++			'child/product-sticky-bar'   => 'product-sticky-bar',
+ 			'child/pricing-tiers'        => 'pricing-tiers',
+ 			'child/product-deliverables' => 'product-deliverables',
+ 			'child/order-summary-panel'  => 'order-summary-panel',
+@@ -123,6 +125,8 @@ if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
+ 			'child/product-hero',
+ 			'child/product-intro',
+ 			'child/product-info-bento',
++			'child/product-reviews',
++			'child/product-sticky-bar',
+ 			'child/pricing-tiers',
+ 			'child/product-deliverables',
+ 			'child/order-summary-panel',
+diff --git a/themes/neora-child-starter/inc/commerce-product.php b/themes/neora-child-starter/inc/commerce-product.php
+index 776fbc5..76fed84 100644
+--- a/themes/neora-child-starter/inc/commerce-product.php
++++ b/themes/neora-child-starter/inc/commerce-product.php
+@@ -696,6 +696,115 @@ if ( ! function_exists( 'neora_child_get_product_info_bento_data' ) ) {
+ 	}
+ }
+ 
++
++if ( ! function_exists( 'neora_child_get_product_reviews_data' ) ) {
++	/**
++	 * Gather real WooCommerce review stats, approved customer reviews, avatars,
++	 * and review submission status for child/product-reviews.
++	 *
++	 * @param mixed $product WooCommerce product object.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_get_product_reviews_data( mixed $product ): array {
++		if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
++			return [];
++		}
++		$ratings_enabled = function_exists( 'wc_review_ratings_enabled' ) ? wc_review_ratings_enabled() : true;
++		$product_id      = (int) $product->get_id();
++		$reviews_allowed = function_exists( 'comments_open' ) ? comments_open( $product_id ) : true;
++		$average_rating  = method_exists( $product, 'get_average_rating' ) ? (float) $product->get_average_rating() : 0.0;
++		$review_count    = method_exists( $product, 'get_review_count' ) ? (int) $product->get_review_count() : 0;
++
++		if ( ! $ratings_enabled && ! $reviews_allowed && 0 === $review_count ) {
++			return [];
++		}
++
++		$reviews = [];
++		if ( function_exists( 'get_comments' ) ) {
++			$comments = get_comments(
++				[
++					'post_id' => $product_id,
++					'status'  => 'approve',
++					'type'    => 'review',
++					'number'  => 12,
++					'orderby' => 'comment_date_gmt',
++					'order'   => 'DESC',
++				]
++			);
++			foreach ( (array) $comments as $comment ) {
++				if ( ! is_object( $comment ) || empty( $comment->comment_ID ) ) {
++					continue;
++				}
++				$cid        = (int) $comment->comment_ID;
++				$author     = (string) ( $comment->comment_author ?? '' );
++				$content    = trim( wp_strip_all_tags( (string) ( $comment->comment_content ?? '' ) ) );
++				$rating_raw = function_exists( 'get_comment_meta' ) ? get_comment_meta( $cid, 'rating', true ) : 0;
++				$rating     = max( 0, min( 5, (int) $rating_raw ) );
++				$avatar_url = function_exists( 'get_avatar_url' ) ? (string) get_avatar_url( $comment, [ 'size' => 88 ] ) : '';
++				$date_str   = function_exists( 'mysql2date' ) && ! empty( $comment->comment_date )
++					? (string) mysql2date( get_option( 'date_format', 'Y-m-d' ), (string) $comment->comment_date )
++					: '';
++				$verified   = function_exists( 'wc_review_is_from_verified_owner' ) && wc_review_is_from_verified_owner( $cid );
++
++				$reviews[] = [
++					'id'         => $cid,
++					'author'     => '' !== $author ? $author : __( 'Verified Customer', 'neora-studio' ),
++					'content'    => $content,
++					'rating'     => $rating,
++					'avatar_url' => $avatar_url,
++					'date'       => $date_str,
++					'verified'   => $verified,
++				];
++			}
++		}
++
++		return [
++			'product_id'      => $product_id,
++			'product_title'   => method_exists( $product, 'get_name' ) ? (string) $product->get_name() : '',
++			'ratings_enabled' => $ratings_enabled,
++			'reviews_allowed' => $reviews_allowed,
++			'average_rating'  => $average_rating,
++			'review_count'    => $review_count,
++			'reviews'         => $reviews,
++		];
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_product_sticky_bar_data' ) ) {
++	/**
++	 * Build mobile sticky purchase bar view model from live WooCommerce product state.
++	 *
++	 * @param mixed $product WooCommerce product object.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_get_product_sticky_bar_data( mixed $product ): array {
++		if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
++			return [];
++		}
++		$product_type  = method_exists( $product, 'get_type' ) ? (string) $product->get_type() : 'simple';
++		$is_in_stock   = method_exists( $product, 'is_in_stock' ) && $product->is_in_stock();
++		$cta_label     = method_exists( $product, 'single_add_to_cart_text' )
++			? (string) $product->single_add_to_cart_text()
++			: __( 'Add to Bag', 'neora-studio' );
++
++		if ( ! $is_in_stock ) {
++			$cta_label = __( 'Unavailable', 'neora-studio' );
++		} elseif ( 'variable' === $product_type ) {
++			$cta_label = __( 'Select Options', 'neora-studio' );
++		}
++
++		return [
++			'id'            => (int) $product->get_id(),
++			'title'         => method_exists( $product, 'get_name' ) ? (string) $product->get_name() : '',
++			'price_html'    => method_exists( $product, 'get_price_html' ) ? (string) $product->get_price_html() : '',
++			'product_type'  => $product_type,
++			'is_in_stock'   => $is_in_stock,
++			'cta_label'     => $cta_label,
++			'wishlist_html' => neora_child_get_wishlist_button_html( $product, 'sticky' ),
++		];
++	}
++}
++
+ if ( ! function_exists( 'neora_child_get_related_products_data' ) ) {
+ 	/**
+ 	 * Fetch up to 3 related WooCommerce products formatted for child/product-card.
+@@ -716,7 +825,9 @@ if ( ! function_exists( 'neora_child_get_related_products_data' ) ) {
+ 		foreach ( $related_ids as $rid ) {
+ 			$rel_product = wc_get_product( (int) $rid );
+ 			if ( is_object( $rel_product ) && ( ! method_exists( $rel_product, 'is_visible' ) || $rel_product->is_visible() ) ) {
+-				$cards[] = neora_child_get_product_card_data( $rel_product );
++				$card = neora_child_get_product_card_data( $rel_product );
++				$card['wishlist_html'] = neora_child_get_wishlist_button_html( $rel_product, 'related' );
++				$cards[]               = $card;
+ 			}
+ 		}
+ 		return $cards;
+@@ -786,6 +897,11 @@ if ( ! function_exists( 'neora_child_filter_single_product_frontend_config' ) )
+ 			'prevImage'     => __( 'Previous image', 'neora-studio' ),
+ 			'nextImage'     => __( 'Next image', 'neora-studio' ),
+ 			'tabSelected'   => __( 'Section selected:', 'neora-studio' ),
++			'prevReview'    => __( 'Previous review', 'neora-studio' ),
++			'nextReview'    => __( 'Next review', 'neora-studio' ),
++			'prevRelated'   => __( 'Previous related products', 'neora-studio' ),
++			'nextRelated'   => __( 'Next related products', 'neora-studio' ),
++			'selectOptions' => __( 'Select Options', 'neora-studio' ),
+ 		];
+ 
+ 		return $config;
+diff --git a/themes/neora-child-starter/src/components/product-actions.js b/themes/neora-child-starter/src/components/product-actions.js
+index 10700ef..77aad32 100644
+--- a/themes/neora-child-starter/src/components/product-actions.js
++++ b/themes/neora-child-starter/src/components/product-actions.js
+@@ -21,6 +21,11 @@ const DEFAULT_PRODUCT_I18N = {
+ 	prevImage: 'Previous image',
+ 	nextImage: 'Next image',
+ 	tabSelected: 'Section selected:',
++	prevReview: 'Previous review',
++	nextReview: 'Next review',
++	prevRelated: 'Previous related products',
++	nextRelated: 'Next related products',
++	selectOptions: 'Select Options',
+ };
+ 
+ const VISIBLE_RAIL_COUNT = 4;
+@@ -87,7 +92,10 @@ export function initProductActions(options = {}) {
+ 	const galleryBox = doc.querySelector('[data-neora-product-gallery="1"]');
+ 	const tierGrid = doc.querySelector('[data-neora-tier-grid="1"]');
+ 	const tabsRoot = doc.querySelector('[data-neora-tabs="1"]');
+-	if (!purchaseBox && !galleryBox && !tierGrid && !tabsRoot) {
++	const reviewsRoot = doc.querySelector('[data-neora-reviews="1"]');
++	const relatedRoot = doc.querySelector('[data-neora-related-carousel="1"]');
++	const stickyBar = doc.querySelector('[data-neora-sticky-bar="1"]');
++	if (!purchaseBox && !galleryBox && !tierGrid && !tabsRoot && !reviewsRoot && !relatedRoot && !stickyBar) {
+ 		return null;
+ 	}
+ 
+@@ -558,8 +566,180 @@ export function initProductActions(options = {}) {
+ 		});
+ 	}
+ 
++
++	// 6. Customer Reviews Quote Carousel & Native Form Toggle
++	const reviewSlides = reviewsRoot ? Array.from(reviewsRoot.querySelectorAll('[data-neora-review-slide]')) : [];
++	const reviewDots = reviewsRoot ? Array.from(reviewsRoot.querySelectorAll('[data-neora-review-dot]')) : [];
++	const reviewPrevBtn = reviewsRoot?.querySelector('[data-neora-review-prev="1"]') || null;
++	const reviewNextBtn = reviewsRoot?.querySelector('[data-neora-review-next="1"]') || null;
++	const reviewToggleBtn = reviewsRoot?.querySelector('[data-neora-review-toggle="1"]') || null;
++	const reviewPanel = reviewsRoot?.querySelector('[data-neora-review-panel="1"]') || null;
++	let reviewIndex = 0;
++
++	const selectReviewIndex = (nextIdx) => {
++		if (!reviewSlides.length) {
++			return;
++		}
++		reviewIndex = ((nextIdx % reviewSlides.length) + reviewSlides.length) % reviewSlides.length;
++		for (let i = 0; i < reviewSlides.length; i += 1) {
++			const active = i === reviewIndex;
++			const slide = reviewSlides[i];
++			slide.classList?.toggle?.('is-active', active);
++			if (active) {
++				slide.removeAttribute('hidden');
++			} else {
++				slide.setAttribute('hidden', 'hidden');
++			}
++		}
++		for (let i = 0; i < reviewDots.length; i += 1) {
++			const active = i === reviewIndex;
++			reviewDots[i].classList?.toggle?.('is-active', active);
++			reviewDots[i].setAttribute('aria-pressed', active ? 'true' : 'false');
++		}
++	};
++
++	if (reviewPrevBtn) {
++		const onRevPrev = () => selectReviewIndex(reviewIndex - 1);
++		reviewPrevBtn.addEventListener('click', onRevPrev);
++		cleanups.push(() => reviewPrevBtn.removeEventListener('click', onRevPrev));
++	}
++	if (reviewNextBtn) {
++		const onRevNext = () => selectReviewIndex(reviewIndex + 1);
++		reviewNextBtn.addEventListener('click', onRevNext);
++		cleanups.push(() => reviewNextBtn.removeEventListener('click', onRevNext));
++	}
++	for (let i = 0; i < reviewDots.length; i += 1) {
++		const dot = reviewDots[i];
++		const onDotClick = () => selectReviewIndex(i);
++		dot.addEventListener('click', onDotClick);
++		cleanups.push(() => dot.removeEventListener('click', onDotClick));
++	}
++	if (reviewToggleBtn && reviewPanel) {
++		const onRevToggle = () => {
++			const isHidden = reviewPanel.getAttribute('hidden') !== null;
++			if (isHidden) {
++				reviewPanel.removeAttribute('hidden');
++				reviewToggleBtn.setAttribute('aria-expanded', 'true');
++			} else {
++				reviewPanel.setAttribute('hidden', 'hidden');
++				reviewToggleBtn.setAttribute('aria-expanded', 'false');
++			}
++		};
++		reviewToggleBtn.addEventListener('click', onRevToggle);
++		cleanups.push(() => reviewToggleBtn.removeEventListener('click', onRevToggle));
++	}
++
++	// 7. Related Products 4-Column Carousel Paging
++	const relatedItems = relatedRoot ? Array.from(relatedRoot.querySelectorAll('[data-neora-related-item]')) : [];
++	const relatedPrevBtn = relatedRoot?.querySelector('[data-neora-related-prev="1"]') || null;
++	const relatedNextBtn = relatedRoot?.querySelector('[data-neora-related-next="1"]') || null;
++	const RELATED_PAGE_SIZE = 4;
++	let relatedOffset = 0;
++
++	const syncRelatedWindow = (nextOffset = relatedOffset) => {
++		if (!relatedItems.length) {
++			return;
++		}
++		const maxOffset = Math.max(0, relatedItems.length - RELATED_PAGE_SIZE);
++		relatedOffset = Math.min(maxOffset, Math.max(0, nextOffset));
++		for (let i = 0; i < relatedItems.length; i += 1) {
++			const inWindow =
++				relatedItems.length <= RELATED_PAGE_SIZE ||
++				(i >= relatedOffset && i < relatedOffset + RELATED_PAGE_SIZE);
++			if (inWindow) {
++				relatedItems[i].removeAttribute('hidden');
++			} else {
++				relatedItems[i].setAttribute('hidden', 'hidden');
++			}
++		}
++		if (relatedPrevBtn) {
++			relatedPrevBtn.disabled = relatedOffset <= 0;
++		}
++		if (relatedNextBtn) {
++			relatedNextBtn.disabled = relatedOffset >= maxOffset;
++		}
++	};
++
++	syncRelatedWindow(0);
++	if (relatedPrevBtn) {
++		const onRelPrev = () => syncRelatedWindow(relatedOffset - RELATED_PAGE_SIZE);
++		relatedPrevBtn.addEventListener('click', onRelPrev);
++		cleanups.push(() => relatedPrevBtn.removeEventListener('click', onRelPrev));
++	}
++	if (relatedNextBtn) {
++		const onRelNext = () => syncRelatedWindow(relatedOffset + RELATED_PAGE_SIZE);
++		relatedNextBtn.addEventListener('click', onRelNext);
++		cleanups.push(() => relatedNextBtn.removeEventListener('click', onRelNext));
++	}
++
++	// 8. Mobile Sticky Bar Synchronization
++	const stickyCta = stickyBar?.querySelector('[data-neora-sticky-cta="1"]') || null;
++	const stickyCtaLabel = stickyBar?.querySelector('[data-neora-sticky-cta-label="1"]') || null;
++	const mainSubmitBtn = cartForm?.querySelector('.single_add_to_cart_button') || null;
++
++	const syncStickyBarState = () => {
++		if (!stickyCta || !mainSubmitBtn) {
++			return;
++		}
++		const isDisabled = Boolean(mainSubmitBtn.disabled || mainSubmitBtn.classList?.contains?.('disabled'));
++		if (productType === 'variable') {
++			const varIdInput = cartForm?.querySelector('input[name="variation_id"]') || null;
++			const hasVariation = Boolean(varIdInput && Number(varIdInput.value || 0) > 0);
++			stickyCta.disabled = hasVariation ? isDisabled : false;
++			if (stickyCtaLabel) {
++				stickyCtaLabel.textContent = hasVariation
++					? String(mainSubmitBtn.textContent || '').trim()
++					: config.productI18n.selectOptions;
++			}
++		} else {
++			stickyCta.disabled = isDisabled;
++			if (stickyCtaLabel && mainSubmitBtn.textContent) {
++				stickyCtaLabel.textContent = String(mainSubmitBtn.textContent).trim();
++			}
++		}
++	};
++
++	if (stickyCta) {
++		const onStickyClick = async () => {
++			if (productType === 'simple' && cartForm && !hasThirdPartyFormInputs(cartForm)) {
++				const ok = await submitSimplePurchase();
++				syncStickyBarState();
++				if (!ok && typeof cartForm.submit === 'function') {
++					cartForm.setAttribute('data-neora-native-submit', '1');
++					cartForm.submit();
++				}
++				return;
++			}
++			if (productType === 'variable') {
++				const varIdInput = cartForm?.querySelector('input[name="variation_id"]') || null;
++				const hasVariation = Boolean(varIdInput && Number(varIdInput.value || 0) > 0);
++				if (!hasVariation) {
++					purchaseBox?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
++					return;
++				}
++			}
++			if (mainSubmitBtn && typeof mainSubmitBtn.click === 'function') {
++				mainSubmitBtn.click();
++			} else {
++				purchaseBox?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
++			}
++		};
++		stickyCta.addEventListener('click', onStickyClick);
++		cleanups.push(() => stickyCta.removeEventListener('click', onStickyClick));
++
++		if (cartForm && win?.jQuery && typeof win.jQuery === 'function') {
++			const $form = win.jQuery(cartForm);
++			const onVarSync = () => syncStickyBarState();
++			$form.on?.('found_variation reset_data woocommerce_variation_has_changed', onVarSync);
++			cleanups.push(() => $form.off?.('found_variation reset_data woocommerce_variation_has_changed', onVarSync));
++		}
++	}
++
+ 	return {
+ 		submitSimplePurchase,
++		selectReviewIndex,
++		syncRelatedWindow,
++		syncStickyBarState,
+ 		activateTab,
+ 		selectGalleryIndex,
+ 		openLightbox,
+diff --git a/themes/neora-child-starter/src/components/single-product.css b/themes/neora-child-starter/src/components/single-product.css
+index 95934c3..ec16c56 100644
+--- a/themes/neora-child-starter/src/components/single-product.css
++++ b/themes/neora-child-starter/src/components/single-product.css
+@@ -1264,6 +1264,322 @@
+   }
+ 
+   /* Related Offerings Grid & Cards */
++
++  /* Customer Reviews Editorial Strip */
++  .ns-product-reviews {
++    padding-block: clamp(16px, 2.6vi, 32px) clamp(36px, 4.6vi, 56px);
++  }
++
++  .ns-reviews-strip {
++    display: grid;
++    grid-template-columns: auto minmax(200px, 0.34fr) minmax(0, 1fr);
++    align-items: center;
++    gap: 20px 28px;
++    padding-block: 22px;
++    padding-inline: 26px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: var(--neora-radius-lg, 24px);
++    background: var(--neora-studio-surface, #f7faff);
++  }
++
++  .ns-reviews-strip__score {
++    display: flex;
++    align-items: center;
++    gap: 18px;
++    padding-inline-end: 24px;
++    border-inline-end: 1px solid var(--neora-studio-line, #dce6f3);
++  }
++
++  .ns-reviews-strip__nav,
++  .ns-related-products__controls {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++  }
++
++  .ns-circle-nav {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    inline-size: 36px;
++    block-size: 36px;
++    padding: 0;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: var(--neora-studio-surface-elevated, #fff);
++    color: var(--neora-studio-ink, #14243b);
++    font: inherit;
++    font-size: 14px;
++    cursor: pointer;
++    transition: border-color 0.2s var(--neora-motion-easing, ease),
++      background-color 0.2s var(--neora-motion-easing, ease);
++  }
++
++  .ns-circle-nav:disabled {
++    opacity: 0.36;
++    cursor: default;
++  }
++
++  .ns-circle-nav:hover:not(:disabled) {
++    border-color: var(--neora-studio-blue, #4f8df7);
++    color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-reviews-strip__metric {
++    display: grid;
++    gap: 4px;
++    justify-items: center;
++  }
++
++  .ns-reviews-strip__avg {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 28px;
++    font-weight: 700;
++    line-height: 1;
++  }
++
++  .ns-reviews-strip__avatars {
++    display: grid;
++    gap: 8px;
++    justify-items: start;
++  }
++
++  .ns-avatar-stack {
++    display: flex;
++    align-items: center;
++  }
++
++  .ns-avatar-stack__btn {
++    position: relative;
++    inline-size: 38px;
++    block-size: 38px;
++    padding: 0;
++    margin-inline-start: -8px;
++    overflow: hidden;
++    border: 2px solid var(--neora-studio-bg, #fff);
++    border-radius: 999px;
++    background: var(--neora-studio-ice, #edf5ff);
++    color: var(--neora-studio-ink, #14243b);
++    font: inherit;
++    font-size: 13px;
++    font-weight: 700;
++    cursor: pointer;
++    transition: transform 0.2s var(--neora-motion-easing, ease),
++      border-color 0.2s var(--neora-motion-easing, ease);
++  }
++
++  .ns-avatar-stack__btn:first-child {
++    margin-inline-start: 0;
++  }
++
++  .ns-avatar-stack__btn.is-active {
++    z-index: 2;
++    border-color: var(--neora-studio-blue, #3977dc);
++    transform: translateY(-2px);
++  }
++
++  .ns-avatar-stack__btn img {
++    display: block;
++    inline-size: 100%;
++    block-size: 100%;
++    object-fit: cover;
++  }
++
++  .ns-reviews-strip__count {
++    margin: 0;
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12.5px;
++    font-weight: 500;
++  }
++
++  .ns-reviews-strip__compose-btn {
++    padding-block: 6px;
++    padding-inline: 14px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: var(--neora-studio-surface-elevated, #fff);
++    color: var(--neora-studio-ink, #14243b);
++    font: inherit;
++    font-size: 12px;
++    font-weight: 600;
++    cursor: pointer;
++  }
++
++  .ns-reviews-strip__quotes {
++    min-inline-size: 0;
++  }
++
++  .ns-review-quote {
++    margin: 0;
++    display: grid;
++    gap: 8px;
++  }
++
++  .ns-review-quote[hidden] {
++    display: none;
++  }
++
++  .ns-review-quote__head {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: center;
++    gap: 8px 12px;
++  }
++
++  .ns-review-quote__author {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 14px;
++    font-weight: 700;
++  }
++
++  .ns-review-quote__badge {
++    padding-block: 2px;
++    padding-inline: 8px;
++    border-radius: 999px;
++    background: var(--neora-studio-ice, #edf5ff);
++    color: var(--neora-studio-blue, #3977dc);
++    font-size: 11px;
++    font-weight: 600;
++  }
++
++  .ns-review-quote__date {
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12px;
++  }
++
++  .ns-review-quote__body,
++  .ns-review-quote__empty {
++    margin: 0;
++    color: var(--neora-studio-text, #384962);
++    font-size: 13.5px;
++    line-height: 1.7;
++  }
++
++  .ns-review-composer {
++    margin-block-start: 16px;
++    padding-block: 24px;
++    padding-inline: 26px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: var(--neora-radius-md, 20px);
++    background: var(--neora-studio-surface-elevated, #fff);
++  }
++
++  .ns-review-composer[hidden] {
++    display: none;
++  }
++
++  /* Related Products Carousel Header & 4-Column Desktop Grid */
++  .ns-related-products__head {
++    display: flex;
++    flex-wrap: wrap;
++    align-items: flex-end;
++    justify-content: space-between;
++    gap: 16px;
++    margin-block-end: 26px;
++  }
++
++  .ns-related-products__titles {
++    display: grid;
++    gap: 8px;
++  }
++
++  .ns-related-products__all {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    inline-size: 36px;
++    block-size: 36px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: var(--neora-studio-surface-elevated, #fff);
++    color: var(--neora-studio-ink, #14243b);
++    text-decoration: none;
++  }
++
++  .ns-product-grid--related {
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++    gap: 20px;
++  }
++
++  .ns-product-grid__item[hidden] {
++    display: none;
++  }
++
++  .ns-product-card__wishlist {
++    position: absolute;
++    inset-block-start: 12px;
++    inset-inline-end: 12px;
++    z-index: 3;
++  }
++
++  /* Mobile Sticky Purchase Bar */
++  .ns-product-sticky-bar {
++    display: none;
++  }
++
++  .ns-product-sticky-bar__inner {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 12px;
++  }
++
++  .ns-product-sticky-bar__meta {
++    display: grid;
++    gap: 2px;
++    min-inline-size: 0;
++  }
++
++  .ns-product-sticky-bar__title {
++    overflow: hidden;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 12.5px;
++    font-weight: 600;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++  }
++
++  .ns-product-sticky-bar__price {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 14px;
++    font-weight: 700;
++  }
++
++  .ns-product-sticky-bar__actions {
++    display: flex;
++    align-items: center;
++    gap: 10px;
++    flex: 0 0 auto;
++  }
++
++  .ns-product-sticky-bar__cta {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    gap: 8px;
++    min-block-size: 44px;
++    padding-block: 10px;
++    padding-inline: 20px;
++    border: 0;
++    border-radius: 999px;
++    background: var(--neora-studio-ink, #14243b);
++    color: var(--neora-studio-bg, #fff);
++    font: inherit;
++    font-size: 13.5px;
++    font-weight: 600;
++    cursor: pointer;
++  }
++
++  .ns-product-sticky-bar__cta svg {
++    inline-size: 16px;
++    block-size: 16px;
++  }
++
++  .ns-product-sticky-bar__cta:disabled {
++    opacity: 0.48;
++    cursor: not-allowed;
++  }
++
+   .ns-related-products {
+     padding-block: clamp(48px, 6vi, 88px);
+     background: var(--neora-studio-surface, #f7faff);
+@@ -1488,6 +1804,37 @@
+     background: rgb(79 141 247 / 16%);
+   }
+ 
++  :root[data-neora-theme="dark"] .ns-reviews-strip,
++  :root[data-neora-theme="dark"] .ns-product-sticky-bar {
++    background: var(--neora-studio-surface, #101b2e);
++    border-color: var(--neora-studio-line, #1e304d);
++  }
++
++  :root[data-neora-theme="dark"] .ns-circle-nav,
++  :root[data-neora-theme="dark"] .ns-reviews-strip__compose-btn,
++  :root[data-neora-theme="dark"] .ns-review-composer,
++  :root[data-neora-theme="dark"] .ns-related-products__all {
++    background: var(--neora-studio-surface-elevated, #16243b);
++    border-color: var(--neora-studio-line, #1e304d);
++    color: var(--neora-studio-ink, #edf3fc);
++  }
++
++  :root[data-neora-theme="dark"] .ns-reviews-strip__score {
++    border-color: var(--neora-studio-line, #1e304d);
++  }
++
++  :root[data-neora-theme="dark"] .ns-reviews-strip__avg,
++  :root[data-neora-theme="dark"] .ns-review-quote__author,
++  :root[data-neora-theme="dark"] .ns-product-sticky-bar__title,
++  :root[data-neora-theme="dark"] .ns-product-sticky-bar__price {
++    color: var(--neora-studio-ink, #edf3fc);
++  }
++
++  :root[data-neora-theme="dark"] .ns-review-quote__body,
++  :root[data-neora-theme="dark"] .ns-review-quote__empty {
++    color: var(--neora-studio-text, #cbd8eb);
++  }
++
+   :root[data-neora-theme="dark"] .ns-product-hero__title,
+   :root[data-neora-theme="dark"] .ns-product-hero__price,
+   :root[data-neora-theme="dark"] .ns-tier-card__title,
+@@ -1612,6 +1959,37 @@
+       background: rgb(79 141 247 / 16%);
+     }
+ 
++    :root:not([data-neora-theme="light"]) .ns-reviews-strip,
++    :root:not([data-neora-theme="light"]) .ns-product-sticky-bar {
++      background: var(--neora-studio-surface, #101b2e);
++      border-color: var(--neora-studio-line, #1e304d);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-circle-nav,
++    :root:not([data-neora-theme="light"]) .ns-reviews-strip__compose-btn,
++    :root:not([data-neora-theme="light"]) .ns-review-composer,
++    :root:not([data-neora-theme="light"]) .ns-related-products__all {
++      background: var(--neora-studio-surface-elevated, #16243b);
++      border-color: var(--neora-studio-line, #1e304d);
++      color: var(--neora-studio-ink, #edf3fc);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-reviews-strip__score {
++      border-color: var(--neora-studio-line, #1e304d);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-reviews-strip__avg,
++    :root:not([data-neora-theme="light"]) .ns-review-quote__author,
++    :root:not([data-neora-theme="light"]) .ns-product-sticky-bar__title,
++    :root:not([data-neora-theme="light"]) .ns-product-sticky-bar__price {
++      color: var(--neora-studio-ink, #edf3fc);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-review-quote__body,
++    :root:not([data-neora-theme="light"]) .ns-review-quote__empty {
++      color: var(--neora-studio-text, #cbd8eb);
++    }
++
+     :root:not([data-neora-theme="light"]) .ns-product-hero__title,
+     :root:not([data-neora-theme="light"]) .ns-product-hero__price,
+     :root:not([data-neora-theme="light"]) .ns-tier-card__title,
+@@ -1646,6 +2024,43 @@
+   }
+ 
+   @media (width <= 960px) {
++    .ns-single-product {
++      padding-block-end: 82px;
++    }
++
++    .ns-reviews-strip {
++      grid-template-columns: minmax(0, 1fr);
++      gap: 14px;
++      padding-block: 18px;
++      padding-inline: 18px;
++    }
++
++    .ns-reviews-strip__score {
++      justify-content: space-between;
++      padding-inline-end: 0;
++      padding-block-end: 12px;
++      border-inline-end: 0;
++      border-block-end: 1px solid var(--neora-studio-line, #dce6f3);
++    }
++
++    .ns-product-grid--related {
++      grid-template-columns: repeat(2, minmax(0, 1fr));
++      gap: 12px;
++    }
++
++    .ns-product-sticky-bar {
++      position: fixed;
++      inset-block-end: 0;
++      inset-inline: 0;
++      z-index: 45;
++      display: block;
++      padding-block: 10px max(12px, env(safe-area-inset-bottom));
++      border-block-start: 1px solid var(--neora-studio-line, #dce6f3);
++      background: rgb(255 255 255 / 96%);
++      backdrop-filter: blur(10px);
++      box-shadow: 0 -8px 24px rgb(20 36 59 / 8%);
++    }
++
+     .ns-product-intro__frame {
+       grid-template-columns: minmax(0, 1fr);
+     }
+@@ -1731,6 +2146,11 @@
+     .ns-product-grid {
+       grid-template-columns: minmax(0, 1fr);
+     }
++
++    .ns-product-grid--related {
++      grid-template-columns: repeat(2, minmax(0, 1fr));
++      gap: 10px;
++    }
+   }
+ 
+   @media (prefers-reduced-motion: reduce) {
+diff --git a/themes/neora-child-starter/tests/js/product-actions.test.mjs b/themes/neora-child-starter/tests/js/product-actions.test.mjs
+index b68d978..62135aa 100644
+--- a/themes/neora-child-starter/tests/js/product-actions.test.mjs
++++ b/themes/neora-child-starter/tests/js/product-actions.test.mjs
+@@ -444,3 +444,159 @@ test('initProductActions switches custom ARIA tabs via click and RTL/LTR keyboar
+ 
+ 	controller.destroy();
+ });
++
++test('initProductActions controls review carousel, related 4-card paging, and mobile sticky CTA sync', async () => {
++	class FakeEl {
++		constructor(tagName = 'div') {
++			this.tagName = tagName.toUpperCase();
++			this.attributes = new Map();
++			this.listeners = new Map();
++			this.classList = {
++				set: new Set(),
++				toggle: (name, force) => {
++					if (force) this.classList.set.add(name);
++					else this.classList.set.delete(name);
++				},
++				contains: (name) => this.classList.set.has(name),
++			};
++			this._text = '';
++			this.value = '';
++			this.disabled = false;
++			this.scrolled = false;
++		}
++		get textContent() { return this._text; }
++		set textContent(v) { this._text = String(v ?? ''); }
++		setAttribute(k, v) { this.attributes.set(k, String(v)); }
++		getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
++		removeAttribute(k) { this.attributes.delete(k); }
++		addEventListener(type, fn) {
++			if (!this.listeners.has(type)) this.listeners.set(type, new Set());
++			this.listeners.get(type).add(fn);
++		}
++		removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); }
++		scrollIntoView() { this.scrolled = true; }
++		querySelector() { return null; }
++		querySelectorAll() { return []; }
++	}
++
++	// Reviews fixture
++	const slides = [0, 1].map((idx) => {
++		const el = new FakeEl('blockquote');
++		el.setAttribute('data-neora-review-slide', String(idx));
++		if (idx !== 0) el.setAttribute('hidden', 'hidden');
++		return el;
++	});
++	const dots = [0, 1].map((idx) => {
++		const el = new FakeEl('button');
++		el.setAttribute('data-neora-review-dot', String(idx));
++		el.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
++		return el;
++	});
++	const revPrev = new FakeEl('button');
++	const revNext = new FakeEl('button');
++	const revToggle = new FakeEl('button');
++	const revPanel = new FakeEl('div');
++	revPanel.setAttribute('hidden', 'hidden');
++
++	const reviewsRoot = new FakeEl('section');
++	reviewsRoot.querySelector = (sel) => {
++		if (sel === '[data-neora-review-prev="1"]') return revPrev;
++		if (sel === '[data-neora-review-next="1"]') return revNext;
++		if (sel === '[data-neora-review-toggle="1"]') return revToggle;
++		if (sel === '[data-neora-review-panel="1"]') return revPanel;
++		return null;
++	};
++	reviewsRoot.querySelectorAll = (sel) => {
++		if (sel === '[data-neora-review-slide]') return slides;
++		if (sel === '[data-neora-review-dot]') return dots;
++		return [];
++	};
++
++	// Related 6 items -> page size 4
++	const relItems = [0, 1, 2, 3, 4, 5].map((idx) => {
++		const li = new FakeEl('li');
++		li.setAttribute('data-neora-related-item', String(idx));
++		return li;
++	});
++	const relPrev = new FakeEl('button');
++	const relNext = new FakeEl('button');
++	const relatedRoot = new FakeEl('section');
++	relatedRoot.querySelector = (sel) => {
++		if (sel === '[data-neora-related-prev="1"]') return relPrev;
++		if (sel === '[data-neora-related-next="1"]') return relNext;
++		return null;
++	};
++	relatedRoot.querySelectorAll = (sel) => (sel === '[data-neora-related-item]' ? relItems : []);
++
++	// Variable sticky bar sync fixture
++	const varInput = new FakeEl('input');
++	varInput.value = '';
++	const mainSubmit = new FakeEl('button');
++	mainSubmit.textContent = 'Add to Bag';
++	const cartForm = new FakeEl('form');
++	cartForm.querySelector = (sel) => {
++		if (sel === '.single_add_to_cart_button') return mainSubmit;
++		if (sel === 'input[name="variation_id"]') return varInput;
++		return null;
++	};
++	const purchaseBox = new FakeEl('div');
++	purchaseBox.setAttribute('data-product-id', '91');
++	purchaseBox.setAttribute('data-product-type', 'variable');
++	purchaseBox.querySelector = (sel) => (sel === 'form.cart' ? cartForm : null);
++
++	const stickyCta = new FakeEl('button');
++	const stickyCtaLabel = new FakeEl('span');
++	const stickyBar = new FakeEl('div');
++	stickyBar.querySelector = (sel) => {
++		if (sel === '[data-neora-sticky-cta="1"]') return stickyCta;
++		if (sel === '[data-neora-sticky-cta-label="1"]') return stickyCtaLabel;
++		return null;
++	};
++
++	const fakeDoc = {
++		readyState: 'complete',
++		querySelector: (sel) => {
++			if (sel === '[data-neora-reviews="1"]') return reviewsRoot;
++			if (sel === '[data-neora-related-carousel="1"]') return relatedRoot;
++			if (sel === '[data-neora-product-purchase="1"]') return purchaseBox;
++			if (sel === '[data-neora-sticky-bar="1"]') return stickyBar;
++			return null;
++		},
++	};
++
++	const controller = initProductActions({ document: fakeDoc, window: {} });
++
++	// Reviews carousel + composer toggle
++	for (const fn of revNext.listeners.get('click') || []) fn({});
++	assert.equal(slides[0].getAttribute('hidden'), 'hidden');
++	assert.equal(slides[1].getAttribute('hidden'), null);
++	assert.equal(dots[1].getAttribute('aria-pressed'), 'true');
++
++	for (const fn of revToggle.listeners.get('click') || []) fn({});
++	assert.equal(revPanel.getAttribute('hidden'), null);
++	assert.equal(revToggle.getAttribute('aria-expanded'), 'true');
++
++	// Related 4-card window paging
++	assert.equal(relItems[3].getAttribute('hidden'), null);
++	assert.equal(relItems[4].getAttribute('hidden'), 'hidden');
++	assert.equal(relPrev.disabled, true);
++	assert.equal(relNext.disabled, false);
++
++	for (const fn of relNext.listeners.get('click') || []) fn({});
++	assert.equal(relItems[0].getAttribute('hidden'), 'hidden');
++	assert.equal(relItems[4].getAttribute('hidden'), null);
++	assert.equal(relItems[5].getAttribute('hidden'), null);
++	assert.equal(relPrev.disabled, false);
++	assert.equal(relNext.disabled, true);
++
++	// Sticky bar scrolls to variable options when no variation selected
++	for (const fn of stickyCta.listeners.get('click') || []) await fn({});
++	assert.equal(purchaseBox.scrolled, true);
++
++	// Sticky bar mirrors variation selection label
++	varInput.value = '501';
++	controller.syncStickyBarState();
++	assert.equal(stickyCtaLabel.textContent, 'Add to Bag');
++
++	controller.destroy();
++});
+diff --git a/themes/neora-child-starter/woocommerce/single-product.php b/themes/neora-child-starter/woocommerce/single-product.php
+index d5a27a0..ea5ce95 100644
+--- a/themes/neora-child-starter/woocommerce/single-product.php
++++ b/themes/neora-child-starter/woocommerce/single-product.php
+@@ -54,7 +54,9 @@ get_header( 'shop' );
+ 					$hero_args     = function_exists( 'neora_child_get_product_hero_data' ) ? neora_child_get_product_hero_data( $product ) : [];
+ 					$intro_args    = function_exists( 'neora_child_get_product_intro_data' ) ? neora_child_get_product_intro_data( $product ) : [];
+ 					$bento_args    = function_exists( 'neora_child_get_product_info_bento_data' ) ? neora_child_get_product_info_bento_data( $product ) : [];
+-					$related_cards = function_exists( 'neora_child_get_related_products_data' ) ? neora_child_get_related_products_data( $product, 3 ) : [];
++					$reviews_args  = function_exists( 'neora_child_get_product_reviews_data' ) ? neora_child_get_product_reviews_data( $product ) : [];
++					$sticky_args   = function_exists( 'neora_child_get_product_sticky_bar_data' ) ? neora_child_get_product_sticky_bar_data( $product ) : [];
++					$related_cards = function_exists( 'neora_child_get_related_products_data' ) ? neora_child_get_related_products_data( $product, 8 ) : [];
+ 					if ( function_exists( 'neora_theme_render_component' ) ) {
+ 						echo neora_theme_render_component( 'child/product-hero', $hero_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+ 					}
+@@ -68,18 +70,38 @@ get_header( 'shop' );
+ 						if ( ! empty( $bento_args ) ) {
+ 							echo neora_theme_render_component( 'child/product-info-bento', $bento_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+ 						}
++						if ( ! empty( $reviews_args ) ) {
++							echo neora_theme_render_component( 'child/product-reviews', $reviews_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
++						}
+ 					}
+ 					?>
+ 					<?php if ( ! empty( $related_cards ) && function_exists( 'neora_theme_render_component' ) ) : ?>
+-						<section class="ns-section ns-related-products" aria-labelledby="ns-related-products-heading">
++						<section class="ns-section ns-related-products" aria-labelledby="ns-related-products-heading" data-neora-related-carousel="1">
+ 							<div class="ns-container">
+ 								<div class="ns-related-products__head">
+-									<p class="ns-eyebrow"><span class="ns-eyebrow__dot" aria-hidden="true"></span><?php esc_html_e( 'COMPLEMENTARY OFFERINGS', 'neora-studio' ); ?></p>
+-									<h2 id="ns-related-products-heading" class="ns-heading"><?php esc_html_e( 'Continue exploring the catalog.', 'neora-studio' ); ?></h2>
++									<div class="ns-related-products__titles">
++										<p class="ns-eyebrow"><span class="ns-eyebrow__dot" aria-hidden="true"></span><?php esc_html_e( 'COMPLEMENTARY OFFERINGS', 'neora-studio' ); ?></p>
++										<h2 id="ns-related-products-heading" class="ns-heading"><?php esc_html_e( 'Continue exploring the catalog.', 'neora-studio' ); ?></h2>
++									</div>
++									<div class="ns-related-products__controls">
++										<?php if ( count( $related_cards ) > 4 ) : ?>
++											<button type="button" class="ns-circle-nav" data-neora-related-prev="1" aria-label="<?php esc_attr_e( 'Previous related products', 'neora-studio' ); ?>">
++												<span class="ns-dir-arrow" aria-hidden="true">←</span>
++											</button>
++											<button type="button" class="ns-circle-nav" data-neora-related-next="1" aria-label="<?php esc_attr_e( 'Next related products', 'neora-studio' ); ?>">
++												<span class="ns-dir-arrow" aria-hidden="true">→</span>
++											</button>
++										<?php endif; ?>
++										<?php if ( ! empty( $hero_args['shop_url'] ) ) : ?>
++											<a class="ns-related-products__all" href="<?php echo esc_url( (string) $hero_args['shop_url'] ); ?>" aria-label="<?php esc_attr_e( 'Explore Store', 'neora-studio' ); ?>">
++												<span class="ns-dir-arrow" aria-hidden="true">→</span>
++											</a>
++										<?php endif; ?>
++									</div>
+ 								</div>
+-								<ul class="ns-product-grid">
+-									<?php foreach ( $related_cards as $card ) : ?>
+-										<li class="ns-product-grid__item">
++								<ul class="ns-product-grid ns-product-grid--related">
++									<?php foreach ( $related_cards as $rel_idx => $card ) : ?>
++										<li class="ns-product-grid__item" data-neora-related-item="<?php echo esc_attr( (string) $rel_idx ); ?>">
+ 											<?php echo neora_theme_render_component( 'child/product-card', $card ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component. ?>
+ 										</li>
+ 									<?php endforeach; ?>
+@@ -87,7 +109,11 @@ get_header( 'shop' );
+ 							</div>
+ 						</section>
+ 					<?php endif; ?>
+-
++					<?php
++					if ( ! empty( $sticky_args ) && function_exists( 'neora_theme_render_component' ) ) {
++						echo neora_theme_render_component( 'child/product-sticky-bar', $sticky_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
++					}
++					?>
+ 					<?php do_action( 'woocommerce_after_single_product' ); ?>
+ 				<?php endif; ?>
+ 

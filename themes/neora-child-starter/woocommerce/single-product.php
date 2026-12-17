@@ -51,12 +51,12 @@ get_header( 'shop' );
 			</div>
 				<?php else : ?>
 					<?php
-					$hero_args                      = function_exists( 'neora_child_get_product_hero_data' ) ? neora_child_get_product_hero_data( $product ) : [];
-					$tiers                          = function_exists( 'neora_child_get_product_tiers_data' ) ? neora_child_get_product_tiers_data( $product ) : [];
-					$deliverables_args              = function_exists( 'neora_child_get_product_deliverables_data' ) ? neora_child_get_product_deliverables_data( $product ) : [];
-					$deliverables_args['archetype'] = (string) ( $hero_args['archetype'] ?? 'digital' );
-					$related_cards                  = function_exists( 'neora_child_get_related_products_data' ) ? neora_child_get_related_products_data( $product, 3 ) : [];
-
+					$hero_args     = function_exists( 'neora_child_get_product_hero_data' ) ? neora_child_get_product_hero_data( $product ) : [];
+					$intro_args    = function_exists( 'neora_child_get_product_intro_data' ) ? neora_child_get_product_intro_data( $product ) : [];
+					$bento_args    = function_exists( 'neora_child_get_product_info_bento_data' ) ? neora_child_get_product_info_bento_data( $product ) : [];
+					$reviews_args  = function_exists( 'neora_child_get_product_reviews_data' ) ? neora_child_get_product_reviews_data( $product ) : [];
+					$sticky_args   = function_exists( 'neora_child_get_product_sticky_bar_data' ) ? neora_child_get_product_sticky_bar_data( $product ) : [];
+					$related_cards = function_exists( 'neora_child_get_related_products_data' ) ? neora_child_get_related_products_data( $product, 8 ) : [];
 					if ( function_exists( 'neora_theme_render_component' ) ) {
 						echo neora_theme_render_component( 'child/product-hero', $hero_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
 					}
@@ -64,27 +64,44 @@ get_header( 'shop' );
 			</div>
 					<?php
 					if ( function_exists( 'neora_theme_render_component' ) ) {
-						echo neora_theme_render_component(
-							'child/pricing-tiers',
-							[
-								'tiers'     => $tiers,
-								'archetype' => (string) ( $hero_args['archetype'] ?? 'package' ),
-							]
-						); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
-						echo neora_theme_render_component( 'child/product-deliverables', $deliverables_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+						if ( ! empty( $intro_args ) ) {
+							echo neora_theme_render_component( 'child/product-intro', $intro_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+						}
+						if ( ! empty( $bento_args ) ) {
+							echo neora_theme_render_component( 'child/product-info-bento', $bento_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+						}
+						if ( ! empty( $reviews_args ) ) {
+							echo neora_theme_render_component( 'child/product-reviews', $reviews_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+						}
 					}
 					?>
-
 					<?php if ( ! empty( $related_cards ) && function_exists( 'neora_theme_render_component' ) ) : ?>
-						<section class="ns-section ns-related-products" aria-labelledby="ns-related-products-heading">
+						<section class="ns-section ns-related-products" aria-labelledby="ns-related-products-heading" data-neora-related-carousel="1">
 							<div class="ns-container">
 								<div class="ns-related-products__head">
-									<p class="ns-eyebrow"><span class="ns-eyebrow__dot" aria-hidden="true"></span><?php esc_html_e( 'COMPLEMENTARY OFFERINGS', 'neora-studio' ); ?></p>
-									<h2 id="ns-related-products-heading" class="ns-heading"><?php esc_html_e( 'Continue exploring the catalog.', 'neora-studio' ); ?></h2>
+									<div class="ns-related-products__titles">
+										<p class="ns-eyebrow"><span class="ns-eyebrow__dot" aria-hidden="true"></span><?php esc_html_e( 'COMPLEMENTARY OFFERINGS', 'neora-studio' ); ?></p>
+										<h2 id="ns-related-products-heading" class="ns-heading"><?php esc_html_e( 'Continue exploring the catalog.', 'neora-studio' ); ?></h2>
+									</div>
+									<div class="ns-related-products__controls">
+										<?php if ( count( $related_cards ) > 4 ) : ?>
+											<button type="button" class="ns-circle-nav" data-neora-related-prev="1" aria-label="<?php esc_attr_e( 'Previous related products', 'neora-studio' ); ?>">
+												<span class="ns-dir-arrow" aria-hidden="true">←</span>
+											</button>
+											<button type="button" class="ns-circle-nav" data-neora-related-next="1" aria-label="<?php esc_attr_e( 'Next related products', 'neora-studio' ); ?>">
+												<span class="ns-dir-arrow" aria-hidden="true">→</span>
+											</button>
+										<?php endif; ?>
+										<?php if ( ! empty( $hero_args['shop_url'] ) ) : ?>
+											<a class="ns-related-products__all" href="<?php echo esc_url( (string) $hero_args['shop_url'] ); ?>" aria-label="<?php esc_attr_e( 'Explore Store', 'neora-studio' ); ?>">
+												<span class="ns-dir-arrow" aria-hidden="true">→</span>
+											</a>
+										<?php endif; ?>
+									</div>
 								</div>
-								<ul class="ns-product-grid">
-									<?php foreach ( $related_cards as $card ) : ?>
-										<li class="ns-product-grid__item">
+								<ul class="ns-product-grid ns-product-grid--related">
+									<?php foreach ( $related_cards as $rel_idx => $card ) : ?>
+										<li class="ns-product-grid__item" data-neora-related-item="<?php echo esc_attr( (string) $rel_idx ); ?>">
 											<?php echo neora_theme_render_component( 'child/product-card', $card ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component. ?>
 										</li>
 									<?php endforeach; ?>
@@ -92,7 +109,11 @@ get_header( 'shop' );
 							</div>
 						</section>
 					<?php endif; ?>
-
+					<?php
+					if ( ! empty( $sticky_args ) && function_exists( 'neora_theme_render_component' ) ) {
+						echo neora_theme_render_component( 'child/product-sticky-bar', $sticky_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+					}
+					?>
 					<?php do_action( 'woocommerce_after_single_product' ); ?>
 				<?php endif; ?>
 

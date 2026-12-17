@@ -1,0 +1,117 @@
+diff --git a/themes/neora-child-starter/src/components/single-product.css b/themes/neora-child-starter/src/components/single-product.css
+index ec16c56..71515e0 100644
+--- a/themes/neora-child-starter/src/components/single-product.css
++++ b/themes/neora-child-starter/src/components/single-product.css
+@@ -2056,11 +2056,21 @@
+       display: block;
+       padding-block: 10px max(12px, env(safe-area-inset-bottom));
+       border-block-start: 1px solid var(--neora-studio-line, #dce6f3);
+-      background: rgb(255 255 255 / 96%);
++      background: var(--neora-studio-surface-elevated, rgb(255 255 255 / 96%));
+       backdrop-filter: blur(10px);
+       box-shadow: 0 -8px 24px rgb(20 36 59 / 8%);
+     }
+ 
++    :root[data-neora-theme="dark"] .ns-product-sticky-bar {
++      border-block-start-color: var(--neora-studio-line, #1e304d);
++      background: rgb(16 27 46 / 96%);
++    }
++
++    .ns-intro-benefit {
++      padding-block: 12px;
++      padding-inline: 10px;
++    }
++
+     .ns-product-intro__frame {
+       grid-template-columns: minmax(0, 1fr);
+     }
+@@ -2151,6 +2161,41 @@
+       grid-template-columns: repeat(2, minmax(0, 1fr));
+       gap: 10px;
+     }
++
++    .ns-product-grid--related .ns-product-card__body {
++      padding-block: 12px 10px;
++      padding-inline: 12px;
++    }
++
++    .ns-product-grid--related .ns-product-card__title {
++      font-size: 14.5px;
++      line-height: 1.35;
++    }
++
++    .ns-product-grid--related .ns-product-card__excerpt {
++      display: none;
++    }
++
++    .ns-product-grid--related .ns-product-card__foot {
++      flex-wrap: wrap;
++      gap: 8px;
++      padding-block: 10px 12px;
++      padding-inline: 12px;
++    }
++
++    .ns-product-grid--related .ns-product-card__cta {
++      inline-size: 100%;
++      justify-content: center;
++      padding-inline: 10px;
++      font-size: 12px;
++    }
++
++    @media (prefers-color-scheme: dark) {
++      :root:not([data-neora-theme="light"]) .ns-product-sticky-bar {
++        border-block-start-color: var(--neora-studio-line, #1e304d);
++        background: rgb(16 27 46 / 96%);
++      }
++    }
+   }
+ 
+   @media (prefers-reduced-motion: reduce) {
+diff --git a/themes/neora-child-starter/tests/js/commerce-qa.test.mjs b/themes/neora-child-starter/tests/js/commerce-qa.test.mjs
+index a2284fa..9fed190 100644
+--- a/themes/neora-child-starter/tests/js/commerce-qa.test.mjs
++++ b/themes/neora-child-starter/tests/js/commerce-qa.test.mjs
+@@ -127,3 +127,43 @@ test('Security & gateway hygiene: no unsafe DOM sinks or unsanitized superglobal
+ 		}
+ 	}
+ });
++
++test('Single product editorial architecture integrates all wireframe sections cleanly without fake wishlist or archive regression', () => {
++	const functionsPhp = readRel('functions.php');
++	const singleProductPhp = readRel('woocommerce/single-product.php');
++	const commerceProductPhp = readRel('inc/commerce-product.php');
++	const productHeroPhp = readRel('components/child/product-hero.php');
++	const productIntroPhp = readRel('components/child/product-intro.php');
++	const productBentoPhp = readRel('components/child/product-info-bento.php');
++	const productReviewsPhp = readRel('components/child/product-reviews.php');
++	const productStickyPhp = readRel('components/child/product-sticky-bar.php');
++	const singleProductCss = readRel('src/components/single-product.css');
++	const productActionsJs = readRel('src/components/product-actions.js');
++
++	for (const slug of [
++		'child/product-hero',
++		'child/product-intro',
++		'child/product-info-bento',
++		'child/product-reviews',
++		'child/product-sticky-bar',
++	]) {
++		assert.equal(functionsPhp.includes(`'${slug}'`), true, `Missing component registration: ${slug}`);
++		assert.equal(singleProductPhp.includes(slug), true, `Missing single-product render: ${slug}`);
++	}
++
++	// Wishlist must be strictly filter-gated with zero fake localStorage implementation
++	assert.equal(commerceProductPhp.includes('neora_commerce_wishlist_button_html'), true);
++	assert.doesNotMatch(productActionsJs, /localStorage/i);
++	assert.doesNotMatch(productHeroPhp, /localStorage/i);
++
++	// Real-data-only guards across components
++	assert.equal(productIntroPhp.includes('ns-product-intro__benefits'), true);
++	assert.equal(productBentoPhp.includes('role="tablist"'), true);
++	assert.equal(productReviewsPhp.includes('comments_template'), true);
++	assert.equal(productStickyPhp.includes('data-neora-sticky-cta="1"'), true);
++
++	// Responsive desktop 4-col / mobile 2-col related grid & safe-area mobile sticky bar
++	assert.equal(singleProductCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr))'), true);
++	assert.equal(singleProductCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), true);
++	assert.equal(singleProductCss.includes('env(safe-area-inset-bottom)'), true);
++});

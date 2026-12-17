@@ -127,3 +127,43 @@ test('Security & gateway hygiene: no unsafe DOM sinks or unsanitized superglobal
 		}
 	}
 });
+
+test('Single product editorial architecture integrates all wireframe sections cleanly without fake wishlist or archive regression', () => {
+	const functionsPhp = readRel('functions.php');
+	const singleProductPhp = readRel('woocommerce/single-product.php');
+	const commerceProductPhp = readRel('inc/commerce-product.php');
+	const productHeroPhp = readRel('components/child/product-hero.php');
+	const productIntroPhp = readRel('components/child/product-intro.php');
+	const productBentoPhp = readRel('components/child/product-info-bento.php');
+	const productReviewsPhp = readRel('components/child/product-reviews.php');
+	const productStickyPhp = readRel('components/child/product-sticky-bar.php');
+	const singleProductCss = readRel('src/components/single-product.css');
+	const productActionsJs = readRel('src/components/product-actions.js');
+
+	for (const slug of [
+		'child/product-hero',
+		'child/product-intro',
+		'child/product-info-bento',
+		'child/product-reviews',
+		'child/product-sticky-bar',
+	]) {
+		assert.equal(functionsPhp.includes(`'${slug}'`), true, `Missing component registration: ${slug}`);
+		assert.equal(singleProductPhp.includes(slug), true, `Missing single-product render: ${slug}`);
+	}
+
+	// Wishlist must be strictly filter-gated with zero fake localStorage implementation
+	assert.equal(commerceProductPhp.includes('neora_commerce_wishlist_button_html'), true);
+	assert.doesNotMatch(productActionsJs, /localStorage/i);
+	assert.doesNotMatch(productHeroPhp, /localStorage/i);
+
+	// Real-data-only guards across components
+	assert.equal(productIntroPhp.includes('ns-product-intro__benefits'), true);
+	assert.equal(productBentoPhp.includes('role="tablist"'), true);
+	assert.equal(productReviewsPhp.includes('comments_template'), true);
+	assert.equal(productStickyPhp.includes('data-neora-sticky-cta="1"'), true);
+
+	// Responsive desktop 4-col / mobile 2-col related grid & safe-area mobile sticky bar
+	assert.equal(singleProductCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr))'), true);
+	assert.equal(singleProductCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr))'), true);
+	assert.equal(singleProductCss.includes('env(safe-area-inset-bottom)'), true);
+});

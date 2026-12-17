@@ -37,6 +37,11 @@ $add_to_cart_text   = (string) ( $neora_args['add_to_cart_text'] ?? __( 'View De
 		<?php elseif ( $is_on_sale ) : ?>
 			<span class="ns-product-card__flag"><?php esc_html_e( 'Special', 'neora-studio' ); ?></span>
 		<?php endif; ?>
+		<?php if ( '' !== trim( (string) ( $neora_args['wishlist_html'] ?? '' ) ) ) : ?>
+			<div class="ns-product-card__wishlist">
+				<?php echo wp_kses_post( (string) $neora_args['wishlist_html'] ); ?>
+			</div>
+		<?php endif; ?>
 
 		<?php if ( $image_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
 			<?php

@@ -1,0 +1,1516 @@
+diff --git a/themes/neora-child-starter/components/child/product-info-bento.php b/themes/neora-child-starter/components/child/product-info-bento.php
+new file mode 100644
+index 0000000..4784d32
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/product-info-bento.php
+@@ -0,0 +1,261 @@
++<?php
++/**
++ * Neora Studio — Structured Product Information Bento & Custom ARIA Tabs.
++ *
++ * Desktop renders a 3-column bento (Specs + Support | Visual | 3-Tab Panel).
++ * Mobile collapses into a single unified tabbed card matching the mobile wireframe.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$title         = (string) ( $neora_args['title'] ?? '' );
++$category_name = (string) ( $neora_args['category_name'] ?? '' );
++$archetype     = sanitize_key( (string) ( $neora_args['archetype'] ?? 'digital' ) );
++$specs         = is_array( $neora_args['specs'] ?? null ) ? $neora_args['specs'] : [];
++$support       = is_array( $neora_args['support'] ?? null ) ? $neora_args['support'] : [];
++$visual_id     = (int) ( $neora_args['visual_id'] ?? 0 );
++$tabs          = is_array( $neora_args['tabs'] ?? null ) ? $neora_args['tabs'] : [];
++
++if ( empty( $specs ) && empty( $tabs ) && empty( $support ) ) {
++	return;
++}
++
++$has_support = ! empty( $support['title'] ) && ! empty( $support['url'] );
++?>
++<section class="ns-section ns-product-bento ns-product-bento--<?php echo esc_attr( $archetype ); ?>" aria-labelledby="ns-product-bento-heading">
++	<div class="ns-container">
++		<h2 id="ns-product-bento-heading" class="ns-sr-only"><?php esc_html_e( 'Product Information & Specifications', 'neora-studio' ); ?></h2>
++
++		<div class="ns-bento-grid">
++			<?php if ( ! empty( $specs ) || $has_support ) : ?>
++				<div class="ns-bento-aside">
++					<?php if ( ! empty( $specs ) ) : ?>
++						<div class="ns-bento-card ns-bento-specs ns-glass-panel">
++							<div class="ns-bento-specs__head">
++								<h3 class="ns-bento-card__title"><?php esc_html_e( 'Specifications', 'neora-studio' ); ?></h3>
++								<span class="ns-bento-specs__icon" aria-hidden="true">
++									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
++								</span>
++							</div>
++							<dl class="ns-bento-specs__list">
++								<?php foreach ( $specs as $row ) : ?>
++									<?php if ( empty( $row['label'] ) || empty( $row['value'] ) ) : continue; endif; ?>
++									<div class="ns-bento-specs__row">
++										<dt><?php echo esc_html( (string) $row['label'] ); ?></dt>
++										<dd><?php echo esc_html( (string) $row['value'] ); ?></dd>
++									</div>
++								<?php endforeach; ?>
++							</dl>
++						</div>
++					<?php endif; ?>
++
++					<?php if ( $has_support ) : ?>
++						<a class="ns-bento-card ns-bento-support ns-glass-panel" href="<?php echo esc_url( (string) $support['url'] ); ?>">
++							<span class="ns-bento-support__icon" aria-hidden="true">
++								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
++							</span>
++							<div class="ns-bento-support__body">
++								<strong class="ns-bento-support__title"><?php echo esc_html( (string) $support['title'] ); ?></strong>
++								<?php if ( ! empty( $support['copy'] ) ) : ?>
++									<span class="ns-bento-support__copy"><?php echo esc_html( (string) $support['copy'] ); ?></span>
++								<?php endif; ?>
++							</div>
++						</a>
++					<?php endif; ?>
++				</div>
++			<?php endif; ?>
++
++			<div class="ns-bento-visual ns-glass-panel">
++				<?php if ( $visual_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
++					<?php
++					echo wp_get_attachment_image(
++						$visual_id,
++						'large',
++						false,
++						[
++							'class'    => 'ns-bento-visual__img',
++							'loading'  => 'lazy',
++							'decoding' => 'async',
++							'sizes'    => '(max-width: 960px) 100vw, 24vw',
++							'alt'      => $title,
++						]
++					);
++					?>
++				<?php else : ?>
++					<div class="ns-project-monogram ns-bento-visual__monogram" aria-hidden="true">
++						<?php if ( '' !== $category_name ) : ?>
++							<span class="ns-project-monogram__cat"><?php echo esc_html( $category_name ); ?></span>
++						<?php endif; ?>
++						<strong class="ns-project-monogram__title"><?php echo esc_html( $title ); ?></strong>
++					</div>
++				<?php endif; ?>
++			</div>
++
++			<?php if ( ! empty( $tabs ) ) : ?>
++				<div class="ns-bento-card ns-bento-tabs-card ns-glass-panel" data-neora-tabs="1">
++					<div class="ns-bento-tablist" role="tablist" aria-label="<?php esc_attr_e( 'Product details sections', 'neora-studio' ); ?>">
++						<?php foreach ( $tabs as $index => $tab ) : ?>
++							<?php
++							$tab_id   = sanitize_key( (string) ( $tab['id'] ?? 'tab-' . $index ) );
++							$is_first = 0 === $index;
++							?>
++							<button
++								type="button"
++								class="ns-bento-tab<?php echo $is_first ? ' is-active' : ''; ?>"
++								role="tab"
++								id="ns-tab-<?php echo esc_attr( $tab_id ); ?>"
++								aria-selected="<?php echo $is_first ? 'true' : 'false'; ?>"
++								aria-controls="ns-tabpanel-<?php echo esc_attr( $tab_id ); ?>"
++								tabindex="<?php echo $is_first ? '0' : '-1'; ?>"
++								data-neora-tab-trigger="<?php echo esc_attr( $tab_id ); ?>"
++							>
++								<?php echo esc_html( (string) ( $tab['label'] ?? '' ) ); ?>
++							</button>
++						<?php endforeach; ?>
++					</div>
++
++					<div class="ns-bento-panels">
++						<?php foreach ( $tabs as $index => $tab ) : ?>
++							<?php
++							$tab_id      = sanitize_key( (string) ( $tab['id'] ?? 'tab-' . $index ) );
++							$is_first    = 0 === $index;
++							$tab_heading = (string) ( $tab['heading'] ?? '' );
++							$desc_html   = (string) ( $tab['description_html'] ?? '' );
++							$checklist   = is_array( $tab['checklist'] ?? null ) ? $tab['checklist'] : [];
++							$downloads   = is_array( $tab['downloads'] ?? null ) ? $tab['downloads'] : [];
++							$attributes  = is_array( $tab['attributes'] ?? null ) ? $tab['attributes'] : [];
++							$tiers       = is_array( $tab['tiers'] ?? null ) ? $tab['tiers'] : [];
++							?>
++							<div
++								class="ns-bento-tabpanel<?php echo $is_first ? ' is-active' : ''; ?>"
++								role="tabpanel"
++								id="ns-tabpanel-<?php echo esc_attr( $tab_id ); ?>"
++								aria-labelledby="ns-tab-<?php echo esc_attr( $tab_id ); ?>"
++								tabindex="0"
++								data-neora-tab-panel="<?php echo esc_attr( $tab_id ); ?>"
++								<?php echo $is_first ? '' : 'hidden'; ?>
++							>
++								<?php if ( '' !== $tab_heading ) : ?>
++									<h3 class="ns-bento-tabpanel__heading"><?php echo esc_html( $tab_heading ); ?></h3>
++								<?php endif; ?>
++
++								<?php if ( '' !== trim( $desc_html ) ) : ?>
++									<div class="ns-editorial-body ns-bento-tabpanel__prose">
++										<?php echo wp_kses_post( $desc_html ); ?>
++									</div>
++								<?php endif; ?>
++
++								<?php if ( ! empty( $checklist ) ) : ?>
++									<ul class="ns-bento-checklist">
++										<?php foreach ( $checklist as $item ) : ?>
++											<?php if ( empty( $item['title'] ) ) : continue; endif; ?>
++											<li class="ns-bento-checklist__item">
++												<span class="ns-bento-checklist__check" aria-hidden="true">
++													<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
++												</span>
++												<div class="ns-bento-checklist__text">
++													<strong><?php echo esc_html( (string) $item['title'] ); ?></strong>
++													<?php if ( ! empty( $item['copy'] ) ) : ?>
++														<span><?php echo esc_html( (string) $item['copy'] ); ?></span>
++													<?php endif; ?>
++												</div>
++											</li>
++										<?php endforeach; ?>
++									</ul>
++								<?php endif; ?>
++
++								<?php if ( ! empty( $downloads ) ) : ?>
++									<div class="ns-bento-downloads">
++										<p class="ns-bento-downloads__label"><?php esc_html_e( 'Included Files', 'neora-studio' ); ?></p>
++										<ul class="ns-tag-list">
++											<?php foreach ( $downloads as $file ) : ?>
++												<li>
++													<?php
++													$fname = (string) ( $file['name'] ?? '' );
++													$fext  = (string) ( $file['ext'] ?? '' );
++													echo esc_html( '' !== $fext ? "{$fname} ({$fext})" : $fname );
++													?>
++												</li>
++											<?php endforeach; ?>
++										</ul>
++									</div>
++								<?php endif; ?>
++
++								<?php if ( ! empty( $attributes ) ) : ?>
++									<dl class="ns-bento-specs__list ns-bento-specs__list--panel">
++										<?php foreach ( $attributes as $attr ) : ?>
++											<?php if ( empty( $attr['label'] ) || empty( $attr['value'] ) ) : continue; endif; ?>
++											<div class="ns-bento-specs__row">
++												<dt><?php echo esc_html( (string) $attr['label'] ); ?></dt>
++												<dd><?php echo esc_html( (string) $attr['value'] ); ?></dd>
++											</div>
++										<?php endforeach; ?>
++									</dl>
++								<?php endif; ?>
++
++								<?php if ( ! empty( $tiers ) ) : ?>
++									<div class="ns-bento-tiers" data-neora-tier-grid="1">
++										<?php foreach ( $tiers as $tier ) : ?>
++											<?php
++											$tier_title  = (string) ( $tier['title'] ?? '' );
++											$tier_price  = (string) ( $tier['price_html'] ?? '' );
++											$tier_desc   = (string) ( $tier['description'] ?? '' );
++											$tier_attrs  = is_array( $tier['attributes'] ?? null ) ? $tier['attributes'] : [];
++											$action_type = (string) ( $tier['action_type'] ?? 'variation' );
++											$tier_url    = (string) ( $tier['url'] ?? '#' );
++											$in_stock    = ! empty( $tier['in_stock'] );
++											?>
++											<article class="ns-bento-tier">
++												<div class="ns-bento-tier__head">
++													<strong><?php echo esc_html( $tier_title ); ?></strong>
++													<?php if ( '' !== $tier_price ) : ?>
++														<span class="ns-bento-tier__price"><?php echo wp_kses_post( $tier_price ); ?></span>
++													<?php endif; ?>
++												</div>
++												<?php if ( '' !== $tier_desc ) : ?>
++													<p class="ns-bento-tier__desc"><?php echo esc_html( $tier_desc ); ?></p>
++												<?php endif; ?>
++												<?php if ( 'link' === $action_type ) : ?>
++													<a class="ns-button ns-button--ghost ns-bento-tier__btn" href="<?php echo esc_url( $tier_url ); ?>">
++														<?php esc_html_e( 'Explore Option', 'neora-studio' ); ?>
++													</a>
++												<?php else : ?>
++													<button
++														type="button"
++														class="ns-button ns-button--ghost ns-bento-tier__btn"
++														data-neora-select-variation="1"
++														data-tier-label="<?php echo esc_attr( $tier_title ); ?>"
++														data-attributes="<?php echo esc_attr( (string) wp_json_encode( $tier_attrs ) ); ?>"
++														aria-pressed="false"
++														<?php echo $in_stock ? '' : 'disabled'; ?>
++													>
++														<?php echo esc_html( $in_stock ? __( 'Select Option', 'neora-studio' ) : __( 'Unavailable', 'neora-studio' ) ); ?>
++													</button>
++												<?php endif; ?>
++											</article>
++										<?php endforeach; ?>
++									</div>
++								<?php endif; ?>
++							</div>
++						<?php endforeach; ?>
++					</div>
++
++					<?php if ( $has_support ) : ?>
++						<div class="ns-bento-mobile-support">
++							<a href="<?php echo esc_url( (string) $support['url'] ); ?>">
++								<span><?php echo esc_html( (string) $support['title'] ); ?></span>
++								<span class="ns-dir-arrow" aria-hidden="true">→</span>
++							</a>
++						</div>
++					<?php endif; ?>
++				</div>
++			<?php endif; ?>
++		</div>
++	</div>
++</section>
+diff --git a/themes/neora-child-starter/components/child/product-intro.php b/themes/neora-child-starter/components/child/product-intro.php
+new file mode 100644
+index 0000000..bdfc64a
+--- /dev/null
++++ b/themes/neora-child-starter/components/child/product-intro.php
+@@ -0,0 +1,104 @@
++<?php
++/**
++ * Neora Studio — Wide Editorial Product Introduction & Independent Benefit Cards.
++ *
++ * Renders strictly real product copy, secondary media, and deliverables/benefits.
++ *
++ * @package NeoraChildStarter
++ */
++
++declare(strict_types=1);
++
++if ( ! defined( 'ABSPATH' ) ) {
++	exit;
++}
++
++$eyebrow    = (string) ( $neora_args['eyebrow'] ?? '' );
++$title      = (string) ( $neora_args['title'] ?? '' );
++$copy       = (string) ( $neora_args['copy'] ?? '' );
++$visual_id  = (int) ( $neora_args['visual_id'] ?? 0 );
++$demo_url   = (string) ( $neora_args['demo_url'] ?? '' );
++$demo_label = (string) ( $neora_args['demo_label'] ?? '' );
++$benefits   = is_array( $neora_args['benefits'] ?? null ) ? $neora_args['benefits'] : [];
++$archetype  = sanitize_key( (string) ( $neora_args['archetype'] ?? 'digital' ) );
++
++if ( '' === trim( $copy ) && empty( $benefits ) && '' === trim( $demo_url ) ) {
++	return;
++}
++
++$render_benefit_icon = static function ( string $icon ): string {
++	return match ( $icon ) {
++		'cloud'   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>',
++		'monitor' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
++		default   => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
++	};
++};
++?>
++<section class="ns-section ns-product-intro ns-product-intro--<?php echo esc_attr( $archetype ); ?>" aria-labelledby="ns-product-intro-heading">
++	<div class="ns-container">
++		<div class="ns-product-intro__frame ns-glass-panel">
++			<div class="ns-product-intro__visual">
++				<?php if ( $visual_id > 0 && function_exists( 'wp_get_attachment_image' ) ) : ?>
++					<?php
++					echo wp_get_attachment_image(
++						$visual_id,
++						'large',
++						false,
++						[
++							'class'    => 'ns-product-intro__img',
++							'loading'  => 'lazy',
++							'decoding' => 'async',
++							'sizes'    => '(max-width: 960px) 100vw, 46vw',
++							'alt'      => $title,
++						]
++					);
++					?>
++				<?php else : ?>
++					<div class="ns-project-monogram ns-product-intro__monogram" aria-hidden="true">
++						<?php if ( '' !== $eyebrow ) : ?>
++							<span class="ns-project-monogram__cat"><?php echo esc_html( $eyebrow ); ?></span>
++						<?php endif; ?>
++						<strong class="ns-project-monogram__title"><?php echo esc_html( $title ); ?></strong>
++					</div>
++				<?php endif; ?>
++				<?php if ( '' !== trim( $demo_url ) ) : ?>
++					<a class="ns-product-intro__demo-pill" href="<?php echo esc_url( $demo_url ); ?>" target="_blank" rel="noopener noreferrer">
++						<span class="ns-product-intro__demo-icon" aria-hidden="true">▶</span>
++						<span><?php echo esc_html( '' !== trim( $demo_label ) ? $demo_label : __( 'Interactive Preview', 'neora-studio' ) ); ?></span>
++					</a>
++				<?php endif; ?>
++			</div>
++
++			<div class="ns-product-intro__body">
++				<?php if ( '' !== $eyebrow ) : ?>
++					<p class="ns-eyebrow">
++						<span class="ns-eyebrow__dot" aria-hidden="true"></span>
++						<?php echo esc_html( $eyebrow ); ?>
++					</p>
++				<?php endif; ?>
++				<?php if ( '' !== $title ) : ?>
++					<h2 id="ns-product-intro-heading" class="ns-heading ns-product-intro__title"><?php echo esc_html( $title ); ?></h2>
++				<?php endif; ?>
++				<?php if ( '' !== trim( $copy ) ) : ?>
++					<p class="ns-product-intro__copy"><?php echo esc_html( $copy ); ?></p>
++				<?php endif; ?>
++
++				<?php if ( ! empty( $benefits ) ) : ?>
++					<div class="ns-product-intro__benefits">
++						<?php foreach ( $benefits as $benefit ) : ?>
++							<article class="ns-intro-benefit">
++								<span class="ns-intro-benefit__icon" aria-hidden="true">
++									<?php echo $render_benefit_icon( (string) ( $benefit['icon'] ?? 'layers' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
++								</span>
++								<h3 class="ns-intro-benefit__title"><?php echo esc_html( (string) ( $benefit['title'] ?? '' ) ); ?></h3>
++								<?php if ( ! empty( $benefit['copy'] ) ) : ?>
++									<p class="ns-intro-benefit__copy"><?php echo esc_html( (string) $benefit['copy'] ); ?></p>
++								<?php endif; ?>
++							</article>
++						<?php endforeach; ?>
++					</div>
++				<?php endif; ?>
++			</div>
++		</div>
++	</div>
++</section>
+diff --git a/themes/neora-child-starter/functions.php b/themes/neora-child-starter/functions.php
+index 67d0682..535c795 100644
+--- a/themes/neora-child-starter/functions.php
++++ b/themes/neora-child-starter/functions.php
+@@ -83,6 +83,8 @@ if ( ! function_exists( 'neora_child_register_components' ) ) {
+ 			'child/product-card'         => 'product-card',
+ 			'child/commerce-filter-bar'  => 'commerce-filter-bar',
+ 			'child/product-hero'         => 'product-hero',
++			'child/product-intro'        => 'product-intro',
++			'child/product-info-bento'   => 'product-info-bento',
+ 			'child/pricing-tiers'        => 'pricing-tiers',
+ 			'child/product-deliverables' => 'product-deliverables',
+ 			'child/order-summary-panel'  => 'order-summary-panel',
+@@ -119,6 +121,8 @@ if ( ! function_exists( 'neora_child_allow_shortcodes' ) ) {
+ 			'child/product-card',
+ 			'child/commerce-filter-bar',
+ 			'child/product-hero',
++			'child/product-intro',
++			'child/product-info-bento',
+ 			'child/pricing-tiers',
+ 			'child/product-deliverables',
+ 			'child/order-summary-panel',
+diff --git a/themes/neora-child-starter/inc/commerce-product.php b/themes/neora-child-starter/inc/commerce-product.php
+index ba209e5..776fbc5 100644
+--- a/themes/neora-child-starter/inc/commerce-product.php
++++ b/themes/neora-child-starter/inc/commerce-product.php
+@@ -473,6 +473,229 @@ if ( ! function_exists( 'neora_child_get_product_deliverables_data' ) ) {
+ 	}
+ }
+ 
++
++if ( ! function_exists( 'neora_child_get_product_intro_data' ) ) {
++	/**
++	 * Build editorial product introduction data strictly from live WooCommerce
++	 * fields, _neora_deliverables meta, and client filters (zero mock data).
++	 *
++	 * @param mixed $product WooCommerce product object.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_get_product_intro_data( mixed $product ): array {
++		if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
++			return [];
++		}
++		$product_id   = (int) $product->get_id();
++		$archetype    = function_exists( 'neora_child_resolve_product_archetype' )
++			? neora_child_resolve_product_archetype( $product )
++			: 'digital';
++		$arch_label   = function_exists( 'neora_child_get_archetype_label' )
++			? neora_child_get_archetype_label( $archetype )
++			: __( 'Offering', 'neora-studio' );
++		$title        = method_exists( $product, 'get_name' ) ? (string) $product->get_name() : '';
++		$short_desc   = method_exists( $product, 'get_short_description' ) ? wp_strip_all_tags( (string) $product->get_short_description() ) : '';
++		$full_desc    = method_exists( $product, 'get_description' ) ? wp_strip_all_tags( (string) $product->get_description() ) : '';
++		$image_id     = method_exists( $product, 'get_image_id' ) ? (int) $product->get_image_id() : 0;
++		$gallery_ids  = method_exists( $product, 'get_gallery_image_ids' ) ? array_values( array_filter( array_map( 'intval', (array) $product->get_gallery_image_ids() ) ) ) : [];
++		$visual_id    = ! empty( $gallery_ids ) ? (int) $gallery_ids[0] : $image_id;
++
++		$copy = trim( $short_desc );
++		if ( '' === $copy && '' !== trim( $full_desc ) ) {
++			$copy = function_exists( 'wp_trim_words' ) ? (string) wp_trim_words( trim( $full_desc ), 28, '…' ) : trim( $full_desc );
++		}
++
++		$deliverables_data = neora_child_get_product_deliverables_data( $product );
++		$deliverables      = is_array( $deliverables_data['deliverables'] ?? null ) ? $deliverables_data['deliverables'] : [];
++		$icons             = [ 'cloud', 'monitor', 'layers' ];
++		$benefits          = [];
++		foreach ( array_slice( $deliverables, 0, 3 ) as $idx => $item ) {
++			$item_title = trim( (string) ( $item['title'] ?? '' ) );
++			if ( '' === $item_title ) {
++				continue;
++			}
++			$benefits[] = [
++				'icon'  => $icons[ $idx % count( $icons ) ],
++				'title' => $item_title,
++				'copy'  => trim( (string) ( $item['copy'] ?? '' ) ),
++			];
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_benefits = apply_filters( 'neora_commerce_product_benefits', $benefits, $product, $archetype );
++			if ( is_array( $filtered_benefits ) ) {
++				$benefits = array_values(
++					array_filter(
++						$filtered_benefits,
++						static fn( $b ): bool => is_array( $b ) && '' !== trim( (string) ( $b['title'] ?? '' ) )
++					)
++				);
++			}
++		}
++
++		$intro = [
++			'eyebrow'    => $arch_label,
++			'title'      => $title,
++			'copy'       => $copy,
++			'visual_id'  => $visual_id,
++			'demo_url'   => '',
++			'demo_label' => '',
++			'benefits'   => array_slice( $benefits, 0, 3 ),
++			'archetype'  => $archetype,
++		];
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_intro = apply_filters( 'neora_commerce_product_intro', $intro, $product );
++			if ( is_array( $filtered_intro ) ) {
++				$intro = array_merge( $intro, $filtered_intro );
++			}
++		}
++
++		if ( '' === trim( (string) $intro['copy'] ) && empty( $intro['benefits'] ) && empty( $intro['demo_url'] ) ) {
++			return [];
++		}
++
++		return $intro;
++	}
++}
++
++if ( ! function_exists( 'neora_child_get_product_info_bento_data' ) ) {
++	/**
++	 * Assemble the 3-panel Product Information Bento (Specs + Support, Secondary Visual,
++	 * and dynamic Custom ARIA Tabs) strictly from real WooCommerce product data.
++	 *
++	 * @param mixed $product WooCommerce product object.
++	 * @return array<string, mixed>
++	 */
++	function neora_child_get_product_info_bento_data( mixed $product ): array {
++		if ( ! is_object( $product ) || ! method_exists( $product, 'get_id' ) ) {
++			return [];
++		}
++		$hero_data         = neora_child_get_product_hero_data( $product );
++		$deliverables_data = neora_child_get_product_deliverables_data( $product );
++		$tiers             = neora_child_get_product_tiers_data( $product );
++
++		$attributes       = is_array( $deliverables_data['attributes'] ?? null ) ? $deliverables_data['attributes'] : [];
++		$downloads        = is_array( $deliverables_data['downloads'] ?? null ) ? $deliverables_data['downloads'] : [];
++		$deliverables     = is_array( $deliverables_data['deliverables'] ?? null ) ? $deliverables_data['deliverables'] : [];
++		$description_html = (string) ( $deliverables_data['description_html'] ?? '' );
++
++		// Specifications key-value list from native WooCommerce attributes + physical/meta specs.
++		$spec_rows = [];
++		$seen      = [];
++		$push_spec = static function ( string $label, string $value ) use ( &$spec_rows, &$seen ): void {
++			$clean_label = trim( $label );
++			$clean_value = trim( $value );
++			$key         = function_exists( 'mb_strtolower' ) ? mb_strtolower( $clean_label ) : strtolower( $clean_label );
++			if ( '' === $clean_label || '' === $clean_value || isset( $seen[ $key ] ) ) {
++				return;
++			}
++			$seen[ $key ] = true;
++			$spec_rows[]  = [
++				'label' => $clean_label,
++				'value' => $clean_value,
++			];
++		};
++
++		foreach ( $attributes as $attr ) {
++			$push_spec( (string) ( $attr['label'] ?? '' ), (string) ( $attr['value'] ?? '' ) );
++		}
++		if ( method_exists( $product, 'has_weight' ) && $product->has_weight() && function_exists( 'wc_format_weight' ) && method_exists( $product, 'get_weight' ) ) {
++			$push_spec( __( 'Weight', 'neora-studio' ), (string) wc_format_weight( $product->get_weight() ) );
++		}
++		if ( method_exists( $product, 'has_dimensions' ) && $product->has_dimensions() && function_exists( 'wc_format_dimensions' ) && method_exists( $product, 'get_dimensions' ) ) {
++			$push_spec( __( 'Dimensions', 'neora-studio' ), (string) wc_format_dimensions( $product->get_dimensions( false ) ) );
++		}
++		foreach ( (array) ( $hero_data['specs'] ?? [] ) as $base_spec ) {
++			if ( is_array( $base_spec ) ) {
++				$push_spec( (string) ( $base_spec['label'] ?? '' ), (string) ( $base_spec['value'] ?? '' ) );
++			}
++		}
++
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_specs = apply_filters( 'neora_commerce_product_bento_specs', $spec_rows, $product );
++			if ( is_array( $filtered_specs ) ) {
++				$spec_rows = $filtered_specs;
++			}
++		}
++
++		// Optional Support card linked to existing site contact page if present (filterable).
++		$support = [];
++		if ( function_exists( 'get_page_by_path' ) && function_exists( 'get_permalink' ) ) {
++			$contact_page = get_page_by_path( 'contact' );
++			if ( is_object( $contact_page ) && isset( $contact_page->ID ) ) {
++				$support = [
++					'title' => __( 'Technical & Pre-Order Support', 'neora-studio' ),
++					'copy'  => __( 'Have questions on licensing, compatibility, or scope?', 'neora-studio' ),
++					'url'   => (string) get_permalink( (int) $contact_page->ID ),
++					'cta'   => __( 'Contact Studio', 'neora-studio' ),
++				];
++			}
++		}
++		if ( function_exists( 'apply_filters' ) ) {
++			$filtered_support = apply_filters( 'neora_commerce_product_support', $support, $product );
++			$support          = is_array( $filtered_support ) ? $filtered_support : [];
++		}
++
++		// Center visual image (prefer second gallery image, fall back to primary image).
++		$media_ids = is_array( $hero_data['media_ids'] ?? null ) ? $hero_data['media_ids'] : [];
++		$visual_id = isset( $media_ids[1] ) ? (int) $media_ids[1] : (int) ( $media_ids[0] ?? 0 );
++
++		// Dynamic Custom Tabs (only populated tabs are included).
++		$tabs = [];
++		if ( '' !== trim( $description_html ) || ! empty( $deliverables ) ) {
++			$tabs[] = [
++				'id'               => 'description',
++				'label'            => __( 'Description', 'neora-studio' ),
++				'heading'          => (string) ( $hero_data['title'] ?? '' ),
++				'description_html' => $description_html,
++				'checklist'        => $deliverables,
++				'downloads'        => [],
++				'tiers'            => [],
++				'attributes'       => [],
++			];
++		}
++		if ( ! empty( $deliverables ) || ! empty( $downloads ) ) {
++			$tabs[] = [
++				'id'               => 'features',
++				'label'            => __( 'Features & Files', 'neora-studio' ),
++				'heading'          => __( 'Included Deliverables & Downloads', 'neora-studio' ),
++				'description_html' => '',
++				'checklist'        => $deliverables,
++				'downloads'        => $downloads,
++				'tiers'            => [],
++				'attributes'       => [],
++			];
++		}
++		if ( ! empty( $attributes ) || ! empty( $tiers ) || ! empty( $spec_rows ) ) {
++			$tabs[] = [
++				'id'               => 'technical',
++				'label'            => __( 'Technical Details', 'neora-studio' ),
++				'heading'          => __( 'Specifications & Available Options', 'neora-studio' ),
++				'description_html' => '',
++				'checklist'        => [],
++				'downloads'        => [],
++				'tiers'            => $tiers,
++				'attributes'       => ! empty( $attributes ) ? $attributes : $spec_rows,
++			];
++		}
++
++		if ( empty( $spec_rows ) && empty( $tabs ) && empty( $support ) ) {
++			return [];
++		}
++
++		return [
++			'title'         => (string) ( $hero_data['title'] ?? '' ),
++			'category_name' => (string) ( $hero_data['category_name'] ?? '' ),
++			'archetype'     => (string) ( $hero_data['archetype'] ?? 'digital' ),
++			'specs'         => $spec_rows,
++			'support'       => $support,
++			'visual_id'     => $visual_id,
++			'tabs'          => $tabs,
++		];
++	}
++}
++
+ if ( ! function_exists( 'neora_child_get_related_products_data' ) ) {
+ 	/**
+ 	 * Fetch up to 3 related WooCommerce products formatted for child/product-card.
+@@ -562,6 +785,7 @@ if ( ! function_exists( 'neora_child_filter_single_product_frontend_config' ) )
+ 			'closeLightbox' => __( 'Close product preview', 'neora-studio' ),
+ 			'prevImage'     => __( 'Previous image', 'neora-studio' ),
+ 			'nextImage'     => __( 'Next image', 'neora-studio' ),
++			'tabSelected'   => __( 'Section selected:', 'neora-studio' ),
+ 		];
+ 
+ 		return $config;
+diff --git a/themes/neora-child-starter/src/components/product-actions.js b/themes/neora-child-starter/src/components/product-actions.js
+index b4eca96..10700ef 100644
+--- a/themes/neora-child-starter/src/components/product-actions.js
++++ b/themes/neora-child-starter/src/components/product-actions.js
+@@ -20,6 +20,7 @@ const DEFAULT_PRODUCT_I18N = {
+ 	closeLightbox: 'Close product preview',
+ 	prevImage: 'Previous image',
+ 	nextImage: 'Next image',
++	tabSelected: 'Section selected:',
+ };
+ 
+ const VISIBLE_RAIL_COUNT = 4;
+@@ -85,7 +86,8 @@ export function initProductActions(options = {}) {
+ 	const purchaseBox = doc.querySelector('[data-neora-product-purchase="1"]');
+ 	const galleryBox = doc.querySelector('[data-neora-product-gallery="1"]');
+ 	const tierGrid = doc.querySelector('[data-neora-tier-grid="1"]');
+-	if (!purchaseBox && !galleryBox && !tierGrid) {
++	const tabsRoot = doc.querySelector('[data-neora-tabs="1"]');
++	if (!purchaseBox && !galleryBox && !tierGrid && !tabsRoot) {
+ 		return null;
+ 	}
+ 
+@@ -482,8 +484,83 @@ export function initProductActions(options = {}) {
+ 		cleanups.push(() => cartForm.removeEventListener('submit', onSubmit));
+ 	}
+ 
++
++	// 5. Custom WAI-ARIA Product Information Tabs
++	const tabButtons = tabsRoot ? Array.from(tabsRoot.querySelectorAll('[data-neora-tab-trigger]')) : [];
++	const tabPanels = tabsRoot ? Array.from(tabsRoot.querySelectorAll('[data-neora-tab-panel]')) : [];
++	const activateTab = (targetId, moveFocus = false) => {
++		if (!tabButtons.length || !tabPanels.length) {
++			return;
++		}
++		let activeLabel = '';
++		for (const btn of tabButtons) {
++			const id = btn.getAttribute('data-neora-tab-trigger') || '';
++			const isActive = id === targetId;
++			btn.classList?.toggle?.('is-active', isActive);
++			btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
++			btn.setAttribute('tabindex', isActive ? '0' : '-1');
++			if (isActive) {
++				activeLabel = String(btn.textContent || '').trim();
++				if (moveFocus) {
++					btn.focus?.();
++				}
++			}
++		}
++		for (const panel of tabPanels) {
++			const id = panel.getAttribute('data-neora-tab-panel') || '';
++			const isActive = id === targetId;
++			panel.classList?.toggle?.('is-active', isActive);
++			if (isActive) {
++				panel.removeAttribute('hidden');
++			} else {
++				panel.setAttribute('hidden', 'hidden');
++			}
++		}
++		if (activeLabel) {
++			announce(`${config.productI18n.tabSelected} ${activeLabel}`.trim());
++		}
++	};
++
++	for (let i = 0; i < tabButtons.length; i += 1) {
++		const btn = tabButtons[i];
++		const tabId = btn.getAttribute('data-neora-tab-trigger') || '';
++		const onTabClick = () => activateTab(tabId, false);
++		const onTabKeyDown = (event) => {
++			if (!event || !tabButtons.length) {
++				return;
++			}
++			const isRtl = String(doc.documentElement?.getAttribute?.('dir') || '').toLowerCase() === 'rtl';
++			let nextIdx = null;
++			if (event.key === 'ArrowRight') {
++				nextIdx = isRtl
++					? (i - 1 + tabButtons.length) % tabButtons.length
++					: (i + 1) % tabButtons.length;
++			} else if (event.key === 'ArrowLeft') {
++				nextIdx = isRtl
++					? (i + 1) % tabButtons.length
++					: (i - 1 + tabButtons.length) % tabButtons.length;
++			} else if (event.key === 'Home') {
++				nextIdx = 0;
++			} else if (event.key === 'End') {
++				nextIdx = tabButtons.length - 1;
++			}
++			if (nextIdx !== null) {
++				event.preventDefault?.();
++				const nextId = tabButtons[nextIdx].getAttribute('data-neora-tab-trigger') || '';
++				activateTab(nextId, true);
++			}
++		};
++		btn.addEventListener('click', onTabClick);
++		btn.addEventListener('keydown', onTabKeyDown);
++		cleanups.push(() => {
++			btn.removeEventListener('click', onTabClick);
++			btn.removeEventListener('keydown', onTabKeyDown);
++		});
++	}
++
+ 	return {
+ 		submitSimplePurchase,
++		activateTab,
+ 		selectGalleryIndex,
+ 		openLightbox,
+ 		closeLightbox,
+diff --git a/themes/neora-child-starter/src/components/single-product.css b/themes/neora-child-starter/src/components/single-product.css
+index c5d34cc..95934c3 100644
+--- a/themes/neora-child-starter/src/components/single-product.css
++++ b/themes/neora-child-starter/src/components/single-product.css
+@@ -654,6 +654,484 @@
+     font-weight: 600;
+   }
+ 
++
++  /* Wide Editorial Product Introduction */
++  .ns-product-intro {
++    padding-block: clamp(32px, 4.5vi, 56px);
++  }
++
++  .ns-product-intro__frame {
++    display: grid;
++    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
++    overflow: hidden;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: var(--neora-radius-lg, 24px);
++    background: var(--neora-studio-surface, #f7faff);
++  }
++
++  .ns-product-intro__visual {
++    position: relative;
++    min-block-size: 320px;
++    overflow: hidden;
++    background: linear-gradient(145deg, var(--neora-studio-ice, #edf5ff) 0%, #dbeafe 100%);
++  }
++
++  .ns-product-intro__img {
++    display: block;
++    inline-size: 100%;
++    block-size: 100%;
++    object-fit: cover;
++  }
++
++  .ns-product-intro__monogram {
++    block-size: 100%;
++    padding-block: 36px;
++    padding-inline: 36px;
++  }
++
++  .ns-product-intro__demo-pill {
++    position: absolute;
++    inset-block-end: 18px;
++    inset-inline-start: 18px;
++    display: inline-flex;
++    align-items: center;
++    gap: 10px;
++    padding-block: 8px;
++    padding-inline: 16px 18px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 999px;
++    background: rgb(255 255 255 / 92%);
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 13px;
++    font-weight: 600;
++    text-decoration: none;
++    box-shadow: 0 8px 22px rgb(20 36 59 / 12%);
++  }
++
++  .ns-product-intro__demo-icon {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    inline-size: 24px;
++    block-size: 24px;
++    border-radius: 999px;
++    background: var(--neora-studio-ink, #14243b);
++    color: #fff;
++    font-size: 10px;
++  }
++
++  .ns-product-intro__body {
++    display: grid;
++    gap: 14px;
++    align-content: center;
++    padding-block: clamp(26px, 3.6vi, 44px);
++    padding-inline: clamp(24px, 3.6vi, 44px);
++  }
++
++  .ns-product-intro__title {
++    margin: 0;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: clamp(22px, 2.4vi, 30px);
++    line-height: 1.25;
++  }
++
++  .ns-product-intro__copy {
++    margin: 0;
++    color: var(--neora-studio-muted, #607089);
++    font-size: 14.5px;
++    line-height: 1.75;
++  }
++
++  .ns-product-intro__benefits {
++    display: grid;
++    grid-template-columns: repeat(3, minmax(0, 1fr));
++    gap: 12px;
++    margin-block-start: 8px;
++  }
++
++  .ns-intro-benefit {
++    display: grid;
++    gap: 8px;
++    align-content: start;
++    padding-block: 16px;
++    padding-inline: 14px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: 16px;
++    background: var(--neora-studio-surface-elevated, #fff);
++  }
++
++  .ns-intro-benefit__icon {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    inline-size: 34px;
++    block-size: 34px;
++    border-radius: 10px;
++    background: var(--neora-studio-ice, #edf5ff);
++    color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-intro-benefit__icon svg {
++    inline-size: 18px;
++    block-size: 18px;
++  }
++
++  .ns-intro-benefit__title {
++    margin: 0;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 13.5px;
++    font-weight: 600;
++    line-height: 1.35;
++  }
++
++  .ns-intro-benefit__copy {
++    margin: 0;
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12px;
++    line-height: 1.55;
++  }
++
++  /* 3-Panel Structured Product Information Bento & Custom Tabs */
++  .ns-product-bento {
++    padding-block: clamp(20px, 3vi, 40px) clamp(44px, 5.5vi, 72px);
++  }
++
++  .ns-bento-grid {
++    display: grid;
++    grid-template-columns: minmax(230px, 0.3fr) minmax(190px, 0.24fr) minmax(0, 0.46fr);
++    gap: 18px;
++    align-items: stretch;
++  }
++
++  .ns-bento-aside {
++    display: grid;
++    gap: 16px;
++    align-content: start;
++  }
++
++  .ns-bento-card {
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: var(--neora-radius-md, 20px);
++    background: var(--neora-studio-surface-elevated, #fff);
++  }
++
++  .ns-bento-specs {
++    display: grid;
++    gap: 14px;
++    padding-block: 20px;
++    padding-inline: 20px;
++  }
++
++  .ns-bento-specs__head {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 10px;
++    padding-block-end: 10px;
++    border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
++  }
++
++  .ns-bento-card__title {
++    margin: 0;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 15px;
++    font-weight: 700;
++  }
++
++  .ns-bento-specs__icon {
++    color: var(--neora-studio-muted, #607089);
++  }
++
++  .ns-bento-specs__icon svg {
++    display: block;
++    inline-size: 16px;
++    block-size: 16px;
++  }
++
++  .ns-bento-specs__list {
++    display: grid;
++    gap: 10px;
++    margin: 0;
++  }
++
++  .ns-bento-specs__list--panel {
++    margin-block-start: 14px;
++  }
++
++  .ns-bento-specs__row {
++    display: flex;
++    justify-content: space-between;
++    align-items: baseline;
++    gap: 12px;
++    padding-block-end: 9px;
++    border-block-end: 1px solid var(--neora-studio-line, #eef3f9);
++  }
++
++  .ns-bento-specs__row:last-child {
++    padding-block-end: 0;
++    border-block-end: 0;
++  }
++
++  .ns-bento-specs__row dt {
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12.5px;
++    font-weight: 500;
++  }
++
++  .ns-bento-specs__row dd {
++    margin: 0;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 12.5px;
++    font-weight: 600;
++    text-align: end;
++  }
++
++  .ns-bento-support {
++    display: flex;
++    align-items: center;
++    gap: 14px;
++    padding-block: 16px;
++    padding-inline: 18px;
++    text-decoration: none;
++    transition: border-color 0.2s var(--neora-motion-easing, ease);
++  }
++
++  .ns-bento-support:hover {
++    border-color: var(--neora-studio-blue, #4f8df7);
++  }
++
++  .ns-bento-support__icon {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    flex: 0 0 auto;
++    inline-size: 42px;
++    block-size: 42px;
++    border-radius: 12px;
++    background: var(--neora-studio-ice, #edf5ff);
++    color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-bento-support__icon svg {
++    inline-size: 20px;
++    block-size: 20px;
++  }
++
++  .ns-bento-support__body {
++    display: grid;
++    gap: 3px;
++  }
++
++  .ns-bento-support__title {
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 13.5px;
++    font-weight: 700;
++  }
++
++  .ns-bento-support__copy {
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12px;
++    line-height: 1.5;
++  }
++
++  .ns-bento-visual {
++    overflow: hidden;
++    min-block-size: 300px;
++    border: 1px solid var(--neora-studio-line, #dce6f3);
++    border-radius: var(--neora-radius-md, 20px);
++    background: linear-gradient(155deg, var(--neora-studio-ice, #edf5ff) 0%, #dbeafe 100%);
++  }
++
++  .ns-bento-visual__img {
++    display: block;
++    inline-size: 100%;
++    block-size: 100%;
++    object-fit: cover;
++  }
++
++  .ns-bento-visual__monogram {
++    block-size: 100%;
++    padding-block: 28px;
++    padding-inline: 24px;
++  }
++
++  .ns-bento-tabs-card {
++    display: grid;
++    grid-template-rows: auto 1fr;
++    gap: 18px;
++    padding-block: 20px 24px;
++    padding-inline: 24px;
++  }
++
++  .ns-bento-tablist {
++    display: flex;
++    flex-wrap: nowrap;
++    gap: 6px;
++    overflow-inline: auto;
++    border-block-end: 1px solid var(--neora-studio-line, #e6edf5);
++  }
++
++  .ns-bento-tab {
++    position: relative;
++    flex: 1 0 auto;
++    min-block-size: 44px;
++    padding-block: 10px 12px;
++    padding-inline: 14px;
++    border: 0;
++    border-block-end: 2px solid transparent;
++    background: transparent;
++    color: var(--neora-studio-muted, #607089);
++    font: inherit;
++    font-size: 13.5px;
++    font-weight: 600;
++    white-space: nowrap;
++    cursor: pointer;
++    transition: color 0.2s var(--neora-motion-easing, ease),
++      border-color 0.2s var(--neora-motion-easing, ease);
++  }
++
++  .ns-bento-tab:hover,
++  .ns-bento-tab.is-active {
++    color: var(--neora-studio-ink, #14243b);
++    border-block-end-color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-bento-tab:focus-visible {
++    outline: 2px solid var(--neora-focus-ring-color, #3977dc);
++    outline-offset: -2px;
++  }
++
++  .ns-bento-tabpanel[hidden] {
++    display: none;
++  }
++
++  .ns-bento-tabpanel__heading {
++    margin-block: 0 12px;
++    margin-inline: 0;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 17px;
++    font-weight: 700;
++  }
++
++  .ns-bento-tabpanel__prose {
++    color: var(--neora-studio-text, #384962);
++    font-size: 14.5px;
++    line-height: 1.8;
++  }
++
++  .ns-bento-checklist {
++    display: grid;
++    gap: 10px;
++    margin-block: 14px 0;
++    margin-inline: 0;
++    padding: 0;
++    list-style: none;
++  }
++
++  .ns-bento-checklist__item {
++    display: flex;
++    align-items: flex-start;
++    gap: 10px;
++  }
++
++  .ns-bento-checklist__check {
++    display: inline-flex;
++    align-items: center;
++    justify-content: center;
++    flex: 0 0 auto;
++    margin-block-start: 2px;
++    inline-size: 20px;
++    block-size: 20px;
++    border-radius: 999px;
++    background: var(--neora-studio-ice, #edf5ff);
++    color: var(--neora-studio-blue, #3977dc);
++  }
++
++  .ns-bento-checklist__check svg {
++    inline-size: 12px;
++    block-size: 12px;
++  }
++
++  .ns-bento-checklist__text {
++    display: grid;
++    gap: 2px;
++    font-size: 13.5px;
++    color: var(--neora-studio-ink, #14243b);
++  }
++
++  .ns-bento-checklist__text span {
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12.5px;
++  }
++
++  .ns-bento-downloads {
++    margin-block-start: 16px;
++  }
++
++  .ns-bento-downloads__label {
++    margin-block: 0 8px;
++    margin-inline: 0;
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12px;
++    font-weight: 700;
++    text-transform: uppercase;
++  }
++
++  .ns-bento-tiers {
++    display: grid;
++    gap: 10px;
++    margin-block-start: 16px;
++  }
++
++  .ns-bento-tier {
++    display: grid;
++    gap: 6px;
++    padding-block: 12px;
++    padding-inline: 14px;
++    border: 1px solid var(--neora-studio-line, #e6edf5);
++    border-radius: 14px;
++    background: var(--neora-studio-surface, #f7faff);
++  }
++
++  .ns-bento-tier__head {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    gap: 10px;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 13.5px;
++  }
++
++  .ns-bento-tier__desc {
++    margin: 0;
++    color: var(--neora-studio-muted, #607089);
++    font-size: 12.5px;
++  }
++
++  .ns-bento-tier__btn {
++    justify-self: start;
++    min-block-size: 36px;
++    padding-block: 6px;
++    padding-inline: 14px;
++    font-size: 12.5px;
++  }
++
++  .ns-bento-mobile-support {
++    display: none;
++    padding-block-start: 12px;
++    border-block-start: 1px solid var(--neora-studio-line, #e6edf5);
++  }
++
++  .ns-bento-mobile-support a {
++    display: flex;
++    align-items: center;
++    justify-content: space-between;
++    color: var(--neora-studio-ink, #14243b);
++    font-size: 13.5px;
++    font-weight: 600;
++    text-decoration: none;
++  }
++
+   /* Pricing Tiers Comparison */
+   .ns-product-tiers {
+     padding-block: clamp(48px, 6vi, 84px);
+@@ -935,6 +1413,50 @@
+     border-color: var(--neora-studio-line, #1e304d);
+   }
+ 
++  :root[data-neora-theme="dark"] .ns-product-intro__frame,
++  :root[data-neora-theme="dark"] .ns-bento-tier {
++    background: var(--neora-studio-surface, #101b2e);
++    border-color: var(--neora-studio-line, #1e304d);
++  }
++
++  :root[data-neora-theme="dark"] .ns-intro-benefit,
++  :root[data-neora-theme="dark"] .ns-bento-card,
++  :root[data-neora-theme="dark"] .ns-product-intro__demo-pill {
++    background: var(--neora-studio-surface-elevated, #16243b);
++    border-color: var(--neora-studio-line, #1e304d);
++    color: var(--neora-studio-ink, #edf3fc);
++  }
++
++  :root[data-neora-theme="dark"] .ns-product-intro__title,
++  :root[data-neora-theme="dark"] .ns-intro-benefit__title,
++  :root[data-neora-theme="dark"] .ns-bento-card__title,
++  :root[data-neora-theme="dark"] .ns-bento-specs__row dd,
++  :root[data-neora-theme="dark"] .ns-bento-support__title,
++  :root[data-neora-theme="dark"] .ns-bento-tab.is-active,
++  :root[data-neora-theme="dark"] .ns-bento-tabpanel__heading,
++  :root[data-neora-theme="dark"] .ns-bento-checklist__text,
++  :root[data-neora-theme="dark"] .ns-bento-tier__head,
++  :root[data-neora-theme="dark"] .ns-bento-mobile-support a {
++    color: var(--neora-studio-ink, #edf3fc);
++  }
++
++  :root[data-neora-theme="dark"] .ns-bento-tabpanel__prose {
++    color: var(--neora-studio-text, #cbd8eb);
++  }
++
++  :root[data-neora-theme="dark"] .ns-bento-specs__head,
++  :root[data-neora-theme="dark"] .ns-bento-specs__row,
++  :root[data-neora-theme="dark"] .ns-bento-tablist,
++  :root[data-neora-theme="dark"] .ns-bento-mobile-support {
++    border-color: var(--neora-studio-line, #1e304d);
++  }
++
++  :root[data-neora-theme="dark"] .ns-intro-benefit__icon,
++  :root[data-neora-theme="dark"] .ns-bento-support__icon,
++  :root[data-neora-theme="dark"] .ns-bento-checklist__check {
++    background: rgb(79 141 247 / 16%);
++  }
++
+   :root[data-neora-theme="dark"] .ns-product-purchase,
+   :root[data-neora-theme="dark"] .ns-tier-card,
+   :root[data-neora-theme="dark"] .ns-product-card {
+@@ -1015,6 +1537,50 @@
+       border-color: var(--neora-studio-line, #1e304d);
+     }
+ 
++    :root:not([data-neora-theme="light"]) .ns-product-intro__frame,
++    :root:not([data-neora-theme="light"]) .ns-bento-tier {
++      background: var(--neora-studio-surface, #101b2e);
++      border-color: var(--neora-studio-line, #1e304d);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-intro-benefit,
++    :root:not([data-neora-theme="light"]) .ns-bento-card,
++    :root:not([data-neora-theme="light"]) .ns-product-intro__demo-pill {
++      background: var(--neora-studio-surface-elevated, #16243b);
++      border-color: var(--neora-studio-line, #1e304d);
++      color: var(--neora-studio-ink, #edf3fc);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-product-intro__title,
++    :root:not([data-neora-theme="light"]) .ns-intro-benefit__title,
++    :root:not([data-neora-theme="light"]) .ns-bento-card__title,
++    :root:not([data-neora-theme="light"]) .ns-bento-specs__row dd,
++    :root:not([data-neora-theme="light"]) .ns-bento-support__title,
++    :root:not([data-neora-theme="light"]) .ns-bento-tab.is-active,
++    :root:not([data-neora-theme="light"]) .ns-bento-tabpanel__heading,
++    :root:not([data-neora-theme="light"]) .ns-bento-checklist__text,
++    :root:not([data-neora-theme="light"]) .ns-bento-tier__head,
++    :root:not([data-neora-theme="light"]) .ns-bento-mobile-support a {
++      color: var(--neora-studio-ink, #edf3fc);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-bento-tabpanel__prose {
++      color: var(--neora-studio-text, #cbd8eb);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-bento-specs__head,
++    :root:not([data-neora-theme="light"]) .ns-bento-specs__row,
++    :root:not([data-neora-theme="light"]) .ns-bento-tablist,
++    :root:not([data-neora-theme="light"]) .ns-bento-mobile-support {
++      border-color: var(--neora-studio-line, #1e304d);
++    }
++
++    :root:not([data-neora-theme="light"]) .ns-intro-benefit__icon,
++    :root:not([data-neora-theme="light"]) .ns-bento-support__icon,
++    :root:not([data-neora-theme="light"]) .ns-bento-checklist__check {
++      background: rgb(79 141 247 / 16%);
++    }
++
+     :root:not([data-neora-theme="light"]) .ns-product-purchase,
+     :root:not([data-neora-theme="light"]) .ns-tier-card,
+     :root:not([data-neora-theme="light"]) .ns-product-card {
+@@ -1080,6 +1646,37 @@
+   }
+ 
+   @media (width <= 960px) {
++    .ns-product-intro__frame {
++      grid-template-columns: minmax(0, 1fr);
++    }
++
++    .ns-product-intro__visual {
++      min-block-size: 220px;
++    }
++
++    .ns-product-intro__benefits {
++      grid-template-columns: repeat(3, minmax(0, 1fr));
++      gap: 8px;
++    }
++
++    .ns-bento-grid {
++      grid-template-columns: minmax(0, 1fr);
++    }
++
++    .ns-bento-aside,
++    .ns-bento-visual {
++      display: none;
++    }
++
++    .ns-bento-tabs-card {
++      padding-block: 16px 20px;
++      padding-inline: 16px;
++    }
++
++    .ns-bento-mobile-support {
++      display: block;
++    }
++
+     .ns-product-hero__grid {
+       grid-template-columns: minmax(0, 1fr);
+     }
+diff --git a/themes/neora-child-starter/tests/js/product-actions.test.mjs b/themes/neora-child-starter/tests/js/product-actions.test.mjs
+index adcf3eb..b68d978 100644
+--- a/themes/neora-child-starter/tests/js/product-actions.test.mjs
++++ b/themes/neora-child-starter/tests/js/product-actions.test.mjs
+@@ -357,3 +357,90 @@ test('initProductActions pages vertical gallery rail and controls accessible lig
+ 
+ 	controller.destroy();
+ });
++
++test('initProductActions switches custom ARIA tabs via click and RTL/LTR keyboard arrows', () => {
++	class FakeEl {
++		constructor(tagName = 'div') {
++			this.tagName = tagName.toUpperCase();
++			this.attributes = new Map();
++			this.listeners = new Map();
++			this.classList = {
++				set: new Set(),
++				toggle: (name, force) => {
++					if (force) this.classList.set.add(name);
++					else this.classList.set.delete(name);
++				},
++			};
++			this._text = '';
++			this.focused = false;
++		}
++		get textContent() { return this._text; }
++		set textContent(v) { this._text = String(v ?? ''); }
++		setAttribute(k, v) { this.attributes.set(k, String(v)); }
++		getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
++		removeAttribute(k) { this.attributes.delete(k); }
++		addEventListener(type, fn) {
++			if (!this.listeners.has(type)) this.listeners.set(type, new Set());
++			this.listeners.get(type).add(fn);
++		}
++		removeEventListener(type, fn) { this.listeners.get(type)?.delete(fn); }
++		focus() { this.focused = true; }
++	}
++
++	const ids = ['description', 'features', 'technical'];
++	const tabBtns = ids.map((id, idx) => {
++		const b = new FakeEl('button');
++		b.textContent = id;
++		b.setAttribute('data-neora-tab-trigger', id);
++		b.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
++		b.setAttribute('tabindex', idx === 0 ? '0' : '-1');
++		return b;
++	});
++	const tabPanels = ids.map((id, idx) => {
++		const p = new FakeEl('div');
++		p.setAttribute('data-neora-tab-panel', id);
++		if (idx !== 0) p.setAttribute('hidden', 'hidden');
++		return p;
++	});
++
++	const tabsRoot = new FakeEl('div');
++	tabsRoot.querySelectorAll = (sel) => {
++		if (sel === '[data-neora-tab-trigger]') return tabBtns;
++		if (sel === '[data-neora-tab-panel]') return tabPanels;
++		return [];
++	};
++
++	const statusEl = new FakeEl('p');
++	const fakeDoc = {
++		readyState: 'complete',
++		documentElement: { getAttribute: () => 'ltr' },
++		querySelector: (sel) => {
++			if (sel === '[data-neora-tabs="1"]') return tabsRoot;
++			if (sel === '[data-neora-product-status="1"]') return statusEl;
++			return null;
++		},
++	};
++
++	const controller = initProductActions({ document: fakeDoc, window: {} });
++
++	// Click second tab
++	for (const fn of tabBtns[1].listeners.get('click') || []) fn({});
++	assert.equal(tabBtns[0].getAttribute('aria-selected'), 'false');
++	assert.equal(tabBtns[1].getAttribute('aria-selected'), 'true');
++	assert.equal(tabBtns[1].getAttribute('tabindex'), '0');
++	assert.equal(tabPanels[0].getAttribute('hidden'), 'hidden');
++	assert.equal(tabPanels[1].getAttribute('hidden'), null);
++
++	// ArrowRight moves to third tab and focuses it
++	for (const fn of tabBtns[1].listeners.get('keydown') || []) fn({ key: 'ArrowRight', preventDefault() {} });
++	assert.equal(tabBtns[2].getAttribute('aria-selected'), 'true');
++	assert.equal(tabBtns[2].focused, true);
++	assert.equal(tabPanels[2].getAttribute('hidden'), null);
++
++	// Home returns to first tab
++	for (const fn of tabBtns[2].listeners.get('keydown') || []) fn({ key: 'Home', preventDefault() {} });
++	assert.equal(tabBtns[0].getAttribute('aria-selected'), 'true');
++	assert.equal(tabPanels[0].getAttribute('hidden'), null);
++
++	controller.destroy();
++});
+diff --git a/themes/neora-child-starter/woocommerce/single-product.php b/themes/neora-child-starter/woocommerce/single-product.php
+index aa83432..d5a27a0 100644
+--- a/themes/neora-child-starter/woocommerce/single-product.php
++++ b/themes/neora-child-starter/woocommerce/single-product.php
+@@ -51,12 +51,10 @@ get_header( 'shop' );
+ 			</div>
+ 				<?php else : ?>
+ 					<?php
+-					$hero_args                      = function_exists( 'neora_child_get_product_hero_data' ) ? neora_child_get_product_hero_data( $product ) : [];
+-					$tiers                          = function_exists( 'neora_child_get_product_tiers_data' ) ? neora_child_get_product_tiers_data( $product ) : [];
+-					$deliverables_args              = function_exists( 'neora_child_get_product_deliverables_data' ) ? neora_child_get_product_deliverables_data( $product ) : [];
+-					$deliverables_args['archetype'] = (string) ( $hero_args['archetype'] ?? 'digital' );
+-					$related_cards                  = function_exists( 'neora_child_get_related_products_data' ) ? neora_child_get_related_products_data( $product, 3 ) : [];
+-
++					$hero_args     = function_exists( 'neora_child_get_product_hero_data' ) ? neora_child_get_product_hero_data( $product ) : [];
++					$intro_args    = function_exists( 'neora_child_get_product_intro_data' ) ? neora_child_get_product_intro_data( $product ) : [];
++					$bento_args    = function_exists( 'neora_child_get_product_info_bento_data' ) ? neora_child_get_product_info_bento_data( $product ) : [];
++					$related_cards = function_exists( 'neora_child_get_related_products_data' ) ? neora_child_get_related_products_data( $product, 3 ) : [];
+ 					if ( function_exists( 'neora_theme_render_component' ) ) {
+ 						echo neora_theme_render_component( 'child/product-hero', $hero_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+ 					}
+@@ -64,17 +62,14 @@ get_header( 'shop' );
+ 			</div>
+ 					<?php
+ 					if ( function_exists( 'neora_theme_render_component' ) ) {
+-						echo neora_theme_render_component(
+-							'child/pricing-tiers',
+-							[
+-								'tiers'     => $tiers,
+-								'archetype' => (string) ( $hero_args['archetype'] ?? 'package' ),
+-							]
+-						); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
+-						echo neora_theme_render_component( 'child/product-deliverables', $deliverables_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
++						if ( ! empty( $intro_args ) ) {
++							echo neora_theme_render_component( 'child/product-intro', $intro_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
++						}
++						if ( ! empty( $bento_args ) ) {
++							echo neora_theme_render_component( 'child/product-info-bento', $bento_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside component.
++						}
+ 					}
+ 					?>
+-
+ 					<?php if ( ! empty( $related_cards ) && function_exists( 'neora_theme_render_component' ) ) : ?>
+ 						<section class="ns-section ns-related-products" aria-labelledby="ns-related-products-heading">
+ 							<div class="ns-container">
